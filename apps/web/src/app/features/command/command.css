@@ -562,6 +562,7 @@
     inset: auto;
     width: auto;
     margin: 0 12px;
+    flex: none;
   }
   .hud {
     order: 0;
