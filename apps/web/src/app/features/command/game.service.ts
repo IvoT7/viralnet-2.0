@@ -69,6 +69,10 @@ export class GameService {
       unlocked: Object.fromEntries(POLICIES.map((p) => [p.id, isUnlocked(g, p.id)])) as Record<PolicyId, boolean>,
       endReason: g.endReason,
       baseline: g.baseline,
+      variants: [...g.variants],
+      r0: g.world.disease.r0,
+      ifr: g.world.disease.ifr,
+      vaccineEfficacy: g.vaccineEfficacy,
     };
   });
 

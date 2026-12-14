@@ -7,6 +7,7 @@ import {
   type Difficulty,
   getPathogen,
   type GameEvent,
+  type MutationKind,
   PATHOGENS,
   POLICIES,
   type PolicyDef,
@@ -33,7 +34,9 @@ const POLICY_ICONS: Record<PolicyId, string> = {
   campaign: '📣',
 };
 
-const BAD_NEWS = new Set(['hospitals_full', 'deaths_milestone', 'trust_low', 'bankrupt', 'infected_milestone']);
+const BAD_NEWS = new Set(['hospitals_full', 'deaths_milestone', 'trust_low', 'bankrupt', 'infected_milestone', 'mutation']);
+
+const VARIANT_ICONS: Record<MutationKind, string> = { contagious: '⚡', deadly: '☠', escape: '🛡' };
 const GOOD_NEWS = new Set(['vaccine_ready', 'peak_passed', 'hospitals_recovered', 'game_over']);
 
 @Component({
@@ -54,6 +57,7 @@ export class Command {
   protected readonly cities = [...CITIES].sort((a, b) => b.population - a.population);
   protected readonly policies = POLICIES;
   protected readonly icons = POLICY_ICONS;
+  protected readonly variantIcons = VARIANT_ICONS;
   protected readonly colors = STATE_COLORS;
   protected readonly difficulties: Difficulty[] = ['easy', 'normal', 'hard'];
   protected readonly difficultySettings = DIFFICULTIES;
@@ -153,8 +157,10 @@ export class Command {
 
   protected newsText(e: GameEvent): string {
     const city = e.cityId ? CITIES.find((c) => c.id === e.cityId) : undefined;
-    return this.i18n.t(`news.${e.type}`, {
+    const key = e.type === 'mutation' ? `news.mutation.${e.variant}` : `news.${e.type}`;
+    return this.i18n.t(key, {
       city: city ? this.i18n.pick(city.name) : '',
+      name: e.value !== undefined ? this.variantName(e.value) : '',
       policy: e.policyId ? this.i18n.t(`policy.${e.policyId}`) : '',
       value: e.value !== undefined ? this.i18n.format(e.value) : '',
     });
@@ -162,6 +168,11 @@ export class Command {
 
   protected newsTone(e: GameEvent): 'bad' | 'good' | 'info' {
     return BAD_NEWS.has(e.type) ? 'bad' : GOOD_NEWS.has(e.type) ? 'good' : 'info';
+  }
+
+  /** Variants are named with Greek letters in the order they appear: Alpha, Beta, Gamma. */
+  protected variantName(index: number): string {
+    return this.i18n.t(`variant.name.${index}`);
   }
 
   protected policyEffect(p: PolicyDef): string {

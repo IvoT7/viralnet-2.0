@@ -139,6 +139,22 @@
           <div><span class="hud-label">{{ 'cmd.totalInfected' | t }}</span><b class="mono">{{ s.totals.cumulativeInfected | num: 'compact' }}</b></div>
           <div><span class="hud-label">{{ 'cmd.hospitalLoad' | t }}</span><b class="mono">{{ s.totals.hospitalized / s.totals.capacity | num: 'pct' }}</b></div>
         </div>
+        @if (s.variants.length) {
+          <p class="panel-title chart-title">{{ 'cmd.variants' | t }}</p>
+          <ul class="variant-list">
+            @for (v of s.variants; track v.day; let i = $index) {
+              <li class="variant">
+                <span class="variant-icon" aria-hidden="true">{{ variantIcons[v.kind] }}</span>
+                <span>
+                  <b>{{ variantName(i + 1) }}</b>
+                  <span class="faint small"> · {{ 'cmd.day' | t }} {{ v.day }}</span>
+                  <span class="variant-desc">{{ 'variant.' + v.kind | t }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+          <p class="faint small mono">R₀ {{ s.r0 | num: 'dec1' }} · IFR {{ s.ifr | num: 'pct' }}</p>
+        }
       }
       <p class="panel-title chart-title">{{ 'cmd.trendTitle' | t }}</p>
       @if (detailChart(); as opts) {

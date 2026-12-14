@@ -47,6 +47,72 @@ export const POLICIES: readonly PolicyDef[] = [
   { id: 'campaign', costPerDay: 3, trustPerDay: 0.25, compliance: 0.15 },
 ];
 
+/**
+ * Virus mutations (FR-09). The more people are infected, the more likely a
+ * new variant appears. Testing & tracing (genomic surveillance) halves the
+ * chance. Each variant makes the disease worse in one way.
+ */
+export type MutationKind = 'contagious' | 'deadly' | 'escape';
+
+export interface Variant {
+  day: number;
+  kind: MutationKind;
+  cityId: string;
+}
+
+export const MUTATIONS: Record<MutationKind, { r0?: number; ifr?: number; vaccineEfficacy?: number }> = {
+  contagious: { r0: 1.3 },
+  deadly: { ifr: 1.6 },
+  escape: { vaccineEfficacy: 0.5 },
+};
+
+export const MUTATION_RULES = {
+  firstDay: 20,
+  minGapDays: 30,
+  /** Daily chance per actively infected person. */
+  chancePerInfected: 1 / 2_000_000,
+  maxDailyChance: 0.05,
+  testingFactor: 0.5,
+} as const;
+
+const MUTATION_KINDS = Object.keys(MUTATIONS) as MutationKind[];
+
+/** Where mutation state lives: in a game, and in the do-nothing baseline runs. */
+interface Mutable {
+  world: WorldState;
+  variants: Variant[];
+  vaccineEfficacy: number;
+}
+
+/** Rolls for a new variant at the end of a day. Mutates `target` and returns the variant, if any. */
+export function maybeMutate(target: Mutable, rng: Rng, testing: boolean): Variant | null {
+  const { world, variants } = target;
+  const R = MUTATION_RULES;
+  if (variants.length >= MUTATION_KINDS.length || world.day < R.firstDay) return null;
+  const last = variants[variants.length - 1];
+  if (last && world.day - last.day < R.minGapDays) return null;
+
+  const t = nationalTotals(world);
+  const chance = Math.min(R.maxDailyChance, t.I * R.chancePerInfected) * (testing ? R.testingFactor : 1);
+  if (rng() >= chance) return null;
+
+  // Each kind appears at most once.
+  const pool = MUTATION_KINDS.filter((k) => !variants.some((v) => v.kind === k));
+  const kind = pool[Math.floor(rng() * pool.length)];
+  const city = world.cities.reduce((a, b) => (b.I > a.I ? b : a));
+  const effect = MUTATIONS[kind];
+
+  world.disease = {
+    ...world.disease,
+    r0: world.disease.r0 * (effect.r0 ?? 1),
+    ifr: Math.min(1, world.disease.ifr * (effect.ifr ?? 1)),
+  };
+  target.vaccineEfficacy *= effect.vaccineEfficacy ?? 1;
+  const variant: Variant = { day: world.day, kind, cityId: city.id };
+  variants.push(variant);
+  return variant;
+}
+
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export const DIFFICULTIES: Record<Difficulty, { budget: number; trust: number; initialInfected: number }> = {
@@ -76,6 +142,7 @@ export type GameEventType =
   | 'trust_low'
   | 'bankrupt'
   | 'peak_passed'
+  | 'mutation'
   | 'game_over';
 
 export interface GameEvent {
@@ -84,6 +151,7 @@ export interface GameEvent {
   cityId?: string;
   policyId?: PolicyId;
   value?: number;
+  variant?: MutationKind;
 }
 
 export type EndReason = 'time' | 'contained' | 'trust';
@@ -105,6 +173,11 @@ export interface GameState {
   trustLowWarned: boolean;
   infectedMilestone: number;
   deathsMilestone: number;
+  variants: Variant[];
+  /** 1 = vaccines work fully; escape variants lower it. */
+  vaccineEfficacy: number;
+  /** Separate stream so mutations do not change the epidemic's own random numbers. */
+  mutationRng: Rng;
 }
 
 export type ToggleResult = { ok: true; event: GameEvent } | { ok: false; reason: 'locked' | 'budget' | 'over' };
@@ -147,6 +220,9 @@ export function createGame(config: GameConfig): GameState {
     trustLowWarned: false,
     infectedMilestone: 0,
     deathsMilestone: 0,
+    variants: [],
+    vaccineEfficacy: 1,
+    mutationRng: createRng(full.seed + 7919),
   };
   return game;
 }
@@ -162,7 +238,12 @@ export function simulateBaseline(config: Required<GameConfig>): { deaths: number
       initialInfected: DIFFICULTIES[config.difficulty].initialInfected,
     });
     const rng = createRng(config.seed + 1000 + k * 97);
-    for (let d = 0; d < config.maxDays; d++) stepWorld(world, NO_MODIFIERS, rng);
+    const mutationRng = createRng(config.seed + 7919 + k * 97);
+    const mutable: Mutable = { world, variants: [], vaccineEfficacy: 1 };
+    for (let d = 0; d < config.maxDays; d++) {
+      stepWorld(world, NO_MODIFIERS, rng);
+      maybeMutate(mutable, mutationRng, false);
+    }
     const t = nationalTotals(world);
     deaths.push(t.D);
     infected.push(t.cumulativeInfected);
@@ -177,7 +258,7 @@ export function compliance(game: Pick<GameState, 'trust' | 'active'>): number {
   return Math.max(0, Math.min(1, 0.4 + (0.6 * game.trust) / 100 + campaign));
 }
 
-export function computeModifiers(game: Pick<GameState, 'trust' | 'active'>): StepModifiers {
+export function computeModifiers(game: Pick<GameState, 'trust' | 'active'> & { vaccineEfficacy?: number }): StepModifiers {
   const c = compliance(game);
   const mods: StepModifiers = { ...NO_MODIFIERS };
   for (const p of POLICIES) {
@@ -185,7 +266,10 @@ export function computeModifiers(game: Pick<GameState, 'trust' | 'active'>): Ste
     if (p.transmission !== undefined) mods.transmission *= 1 - (1 - p.transmission) * c;
     if (p.mobility !== undefined) mods.mobility *= 1 - (1 - p.mobility) * c;
     if (p.capacity !== undefined) mods.capacity *= p.capacity;
-    if (p.vaccinationRate !== undefined) mods.vaccinationRate = 1 - (1 - mods.vaccinationRate) * (1 - p.vaccinationRate);
+    if (p.vaccinationRate !== undefined) {
+      const rate = p.vaccinationRate * (game.vaccineEfficacy ?? 1);
+      mods.vaccinationRate = 1 - (1 - mods.vaccinationRate) * (1 - rate);
+    }
   }
   return mods;
 }
@@ -227,6 +311,11 @@ export function stepGame(game: GameState): GameEvent[] {
 
   const worldEvents = stepWorld(game.world, computeModifiers(game), game.rng);
   for (const e of worldEvents) events.push({ day, type: e.type, cityId: e.cityId });
+
+  const variant = maybeMutate(game, game.mutationRng, game.active.testing);
+  if (variant) {
+    events.push({ day, type: 'mutation', cityId: variant.cityId, variant: variant.kind, value: game.variants.length });
+  }
 
   // Public trust: measures move it, overloaded hospitals hurt it, it slowly drifts back toward 60.
   const t = nationalTotals(game.world);

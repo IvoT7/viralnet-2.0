@@ -7,6 +7,8 @@ import {
   createWorld,
   getPathogen,
   gravityMatrix,
+  maybeMutate,
+  MUTATION_RULES,
   nationalTotals,
   NO_MODIFIERS,
   runEnsemble,
@@ -19,6 +21,7 @@ import {
   transmissionMultiplier,
   VACCINE_DAY,
   type ScenarioConfig,
+  type Variant,
 } from './index.js';
 
 const covid = getPathogen('covid19');
@@ -188,6 +191,44 @@ describe('Command Center game', () => {
     expect(score.score).toBeGreaterThanOrEqual(0);
     expect(score.score).toBeLessThanOrEqual(1000);
     expect(['S', 'A', 'B', 'C', 'D', 'F']).toContain(score.grade);
+  });
+
+  it('mutates the virus when many people are infected', () => {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 20 });
+    world.day = MUTATION_RULES.firstDay;
+    world.cities[0].I = 500_000;
+    const target = { world, variants: [] as Variant[], vaccineEfficacy: 1 };
+    const rng = createRng(5);
+    let guard = 0;
+    while (target.variants.length === 0 && guard++ < 1000) maybeMutate(target, rng, false);
+    expect(target.variants).toHaveLength(1);
+    const kind = target.variants[0].kind;
+    if (kind === 'contagious') expect(world.disease.r0).toBeGreaterThan(covid.r0);
+    if (kind === 'deadly') expect(world.disease.ifr).toBeGreaterThan(covid.ifr);
+    if (kind === 'escape') expect(target.vaccineEfficacy).toBeLessThan(1);
+    expect(covid.r0).toBe(2.8); // presets are never changed
+  });
+
+  it('never mutates before the first mutation day or without cases', () => {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
+    const target = { world, variants: [] as Variant[], vaccineEfficacy: 1 };
+    const rng = createRng(5);
+    for (let d = 0; d < 300; d++) expect(maybeMutate(target, rng, false)).toBeNull();
+  });
+
+  it('reports mutations in the game log', () => {
+    let found = false;
+    for (let seed = 1; seed <= 10 && !found; seed++) {
+      const game = createGame({ ...config, disease: getPathogen('alphax'), seed });
+      while (game.status === 'running') stepGame(game);
+      const event = game.log.find((e) => e.type === 'mutation');
+      if (event) {
+        found = true;
+        expect(event.variant).toBe(game.variants[0].kind);
+        expect(event.day).toBeGreaterThanOrEqual(MUTATION_RULES.firstDay);
+      }
+    }
+    expect(found).toBe(true);
   });
 
   it('acting saves lives compared to doing nothing', () => {

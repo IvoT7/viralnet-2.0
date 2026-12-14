@@ -24,6 +24,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Travellers move between cities along the busiest routes (gravity model); red dots carry the virus
 - 9 measures with a daily cost and an effect on public trust; low trust makes people follow rules less
 - Budget, hospital capacity per city (overloaded hospitals pulse red and raise mortality), vaccine unlocks on day 60
+- Virus mutations: the more people are infected, the likelier a new variant (faster, deadlier or vaccine-escaping); testing & tracing halves the chance
 - Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
 - End screen with grade S–F and **lives saved compared with doing nothing**
 
