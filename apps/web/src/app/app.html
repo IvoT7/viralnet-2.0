@@ -1,0 +1,44 @@
+<a class="skip-link" href="#main">{{ 'nav.skip' | t }}</a>
+
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="ViralNet">
+    <vn-logo [size]="30" />
+    <span class="brand-name">ViralNet<span class="brand-ver">2.0</span></span>
+  </a>
+
+  <nav class="nav" [attr.aria-label]="'nav.label' | t">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
+    <a routerLink="/lab" routerLinkActive="active">{{ 'nav.lab' | t }}</a>
+    <a routerLink="/command" routerLinkActive="active">{{ 'nav.command' | t }}</a>
+    <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
+      {{ 'nav.multiplayer' | t }} <span class="badge badge-muted">{{ 'common.soon' | t }}</span>
+    </span>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="seg seg-sm" role="group" [attr.aria-label]="'nav.language' | t">
+      <button type="button" [class.on]="i18n.lang() === 'mk'" [attr.aria-pressed]="i18n.lang() === 'mk'" (click)="i18n.set('mk')">МК</button>
+      <button type="button" [class.on]="i18n.lang() === 'en'" [attr.aria-pressed]="i18n.lang() === 'en'" (click)="i18n.set('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" [class.main-full]="fullscreen()">
+  <router-outlet />
+</main>
+
+@if (!fullscreen()) {
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <vn-logo [size]="22" />
+        <span>ViralNet 2.0 · {{ 'footer.demo' | t }}</span>
+      </div>
+      <p class="footer-course">{{ 'footer.course' | t }}</p>
+      <p class="footer-note">{{ 'footer.disclaimer' | t }}</p>
+      <p class="footer-team">© {{ year }} Иво Сарџовски-Теовски · Константин Пандиловски</p>
+    </div>
+  </footer>
+}
+
+<vn-toasts />

@@ -1,0 +1,275 @@
+<div class="cc">
+  <vn-map-view
+    [cities]="mapCities()"
+    [tick]="game.tick()"
+    [selectedId]="mapSelection()"
+    [lang]="i18n.lang()"
+    [travel]="travelFactor()"
+    (citySelect)="game.phase() === 'playing' ? game.select($event) : null"
+  />
+
+  @if (snapshot(); as s) {
+    <!-- ===== Top HUD ===== -->
+    <header class="hud panel">
+      <div class="hud-day">
+        <span class="hud-label">{{ 'cmd.day' | t }}</span>
+        <span class="hud-day-value mono">{{ s.day }}<span class="faint"> / {{ s.maxDays }}</span></span>
+        <div class="progress"><span [style.width.%]="(s.day / s.maxDays) * 100"></span></div>
+      </div>
+
+      <div class="hud-speed seg seg-sm" role="group" [attr.aria-label]="'cmd.speed' | t">
+        <button type="button" [class.on]="game.speed() === 0" (click)="game.setSpeed(0)" [attr.aria-label]="'cmd.pause' | t" [attr.title]="'cmd.pause' | t">❚❚</button>
+        @for (sp of speeds; track sp) {
+          <button type="button" [class.on]="game.speed() === sp" (click)="game.setSpeed(sp)">{{ sp }}×</button>
+        }
+      </div>
+
+      <div class="hud-stats">
+        <div class="hud-stat">
+          <span class="hud-label"><span class="dot" [style.background]="colors.I"></span>{{ 'cmd.infected' | t }}</span>
+          <span class="mono hud-num" style="color: #ff6b81" [vnCountUp]="s.totals.I" [duration]="400"></span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label"><span class="dot" [style.background]="colors.D"></span>{{ 'cmd.deaths' | t }}</span>
+          <span class="mono hud-num" [vnCountUp]="s.totals.D" [duration]="400"></span>
+        </div>
+        <div class="hud-stat hide-sm">
+          <span class="hud-label"><span class="dot" [style.background]="colors.R"></span>{{ 'cmd.recovered' | t }}</span>
+          <span class="mono hud-num" [vnCountUp]="s.totals.R - s.totals.V" [duration]="400" format="compact"></span>
+        </div>
+        <div class="hud-stat hide-sm">
+          <span class="hud-label"><span class="dot" [style.background]="colors.V"></span>{{ 'cmd.vaccinated' | t }}</span>
+          <span class="mono hud-num" [vnCountUp]="s.totals.V" [duration]="400" format="compact"></span>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter">
+          <div class="meter-row">
+            <span class="hud-label">💰 {{ 'cmd.budget' | t }}</span>
+            <span class="mono">{{ s.budget | num }} <span class="faint">{{ 'cmd.mkd' | t }}</span></span>
+          </div>
+          <div class="bar"><span class="bar-budget" [style.width.%]="budgetPct()"></span></div>
+        </div>
+        <div class="meter">
+          <div class="meter-row">
+            <span class="hud-label">🤝 {{ 'cmd.trust' | t }}</span>
+            <span class="mono">{{ s.trust | num }}%</span>
+          </div>
+          <div class="bar"><span [class]="'bar-trust tone-' + trustTone()" [style.width.%]="s.trust"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== Policies ===== -->
+    <aside class="policies panel" [attr.aria-label]="'cmd.measures' | t">
+      <div class="side-head">
+        <h2 class="panel-title">{{ 'cmd.measures' | t }}</h2>
+        <span class="faint mono small">{{ 'cmd.dailyCost' | t }}: <b class="cost">{{ s.dailyCost | num }}</b>{{ 'cmd.perDay' | t }}</span>
+      </div>
+      <div class="policy-list">
+        @for (p of policies; track p.id) {
+          <button
+            type="button"
+            class="policy"
+            [class.on]="s.active[p.id]"
+            [class.locked]="!s.unlocked[p.id]"
+            [attr.aria-pressed]="s.active[p.id]"
+            (click)="togglePolicy(p)"
+          >
+            <span class="policy-icon" aria-hidden="true">{{ icons[p.id] }}</span>
+            <span class="policy-body">
+              <span class="policy-name">{{ 'policy.' + p.id | t }}</span>
+              <span class="policy-desc">
+                @if (s.unlocked[p.id]) {
+                  {{ policyEffect(p) }}
+                } @else {
+                  🔒 {{ 'cmd.locked' | t: { day: p.unlockDay ?? 0 } }}
+                }
+              </span>
+            </span>
+            <span class="policy-meta mono">
+              <span>{{ p.costPerDay }}<span class="faint">{{ 'cmd.perDay' | t }}</span></span>
+              <span [class.up]="p.trustPerDay > 0" [class.down]="p.trustPerDay < 0">{{ p.trustPerDay > 0 ? '▲' : '▼' }}</span>
+            </span>
+          </button>
+        }
+      </div>
+      <p class="compliance faint">
+        {{ 'cmd.compliance' | t }}: <b class="mono">{{ s.compliance | num: 'pct' }}</b> · {{ 'cmd.complianceHint' | t }}
+      </p>
+    </aside>
+
+    <!-- ===== Details ===== -->
+    <aside class="details panel">
+      @if (selectedCityInfo(); as c) {
+        <button type="button" class="back" (click)="game.select(null)">{{ 'cmd.backToNation' | t }}</button>
+        <h2 class="detail-title">{{ c.city.name | loc }}</h2>
+        <p class="faint small">{{ 'cmd.population' | t }}: <span class="mono">{{ c.city.population | num }}</span></p>
+        <div class="detail-grid">
+          <div><span class="hud-label"><span class="dot" [style.background]="colors.S"></span>{{ 'state.S' | t }}</span><b class="mono">{{ c.state.S | num: 'compact' }}</b></div>
+          <div><span class="hud-label"><span class="dot" [style.background]="colors.E"></span>{{ 'state.E' | t }}</span><b class="mono">{{ c.state.E | num }}</b></div>
+          <div><span class="hud-label"><span class="dot" [style.background]="colors.I"></span>{{ 'state.I' | t }}</span><b class="mono">{{ c.state.I | num }}</b></div>
+          <div><span class="hud-label"><span class="dot" [style.background]="colors.D"></span>{{ 'state.D' | t }}</span><b class="mono">{{ c.state.D | num }}</b></div>
+        </div>
+        <div class="meter">
+          <div class="meter-row">
+            <span class="hud-label">🏥 {{ 'cmd.hospitals' | t }}</span>
+            <span class="mono" [class.overloaded]="c.state.overloaded">
+              @if (c.state.overloaded) {
+                {{ 'cmd.overloaded' | t }}
+              } @else {
+                {{ c.load | num: 'pct' }}
+              }
+            </span>
+          </div>
+          <div class="bar"><span class="bar-hospital" [class.over]="c.state.overloaded" [style.width.%]="c.load * 100 > 100 ? 100 : c.load * 100"></span></div>
+        </div>
+        <p class="faint small">
+          @if (c.state.firstCaseDay !== null) {
+            {{ 'cmd.firstCase' | t: { day: c.state.firstCaseDay } }}
+          } @else {
+            {{ 'cmd.noCases' | t }}
+          }
+        </p>
+      } @else {
+        <h2 class="detail-title">{{ 'cmd.nation' | t }}</h2>
+        <p class="faint small">{{ 'cmd.selectHint' | t }}</p>
+        <div class="detail-grid">
+          <div><span class="hud-label">{{ 'cmd.totalInfected' | t }}</span><b class="mono">{{ s.totals.cumulativeInfected | num: 'compact' }}</b></div>
+          <div><span class="hud-label">{{ 'cmd.hospitalLoad' | t }}</span><b class="mono">{{ s.totals.hospitalized / s.totals.capacity | num: 'pct' }}</b></div>
+        </div>
+      }
+      <p class="panel-title chart-title">{{ 'cmd.trendTitle' | t }}</p>
+      @if (detailChart(); as opts) {
+        <vn-chart class="detail-chart" [options]="opts" [label]="'cmd.trendTitle' | t" />
+      }
+      @if (!selectedCityInfo() && topCities().length) {
+        <p class="panel-title chart-title">{{ 'cmd.topCities' | t }}</p>
+        <div class="top-list">
+          @for (c of topCities(); track c.id) {
+            <button type="button" class="top-city" (click)="game.select(c.id)">
+              <span>{{ c.name | loc }}</span>
+              <span class="mono">{{ c.infected | num }}</span>
+              <span class="top-bar"><span [style.width.%]="c.share * 100"></span></span>
+            </button>
+          }
+        </div>
+      }
+    </aside>
+
+    <!-- ===== News ticker ===== -->
+    <div class="ticker" aria-live="polite">
+      <span class="ticker-label mono">{{ 'cmd.news' | t }}</span>
+      <div class="ticker-items">
+        @for (n of game.news().slice(0, 6); track n.id) {
+          <span class="news" [attr.data-tone]="newsTone(n)">
+            <span class="mono news-day">{{ 'cmd.day' | t }} {{ n.day }}</span>
+            {{ newsText(n) }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <p class="map-legend faint">{{ 'cmd.legend' | t }} · <span class="mono">Space</span> {{ 'cmd.pause' | t }} · <span class="mono">1 2 3</span> {{ 'cmd.speed' | t }}</p>
+  }
+
+  <!-- ===== Setup ===== -->
+  @if (game.phase() === 'setup') {
+    <div class="overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+        <p class="eyebrow modal-eyebrow">{{ 'cmd.eyebrow' | t }}</p>
+        <h1 id="setup-title" class="modal-title">{{ 'cmd.setupTitle' | t }}</h1>
+        <p class="muted">{{ 'cmd.setupSub' | t }}</p>
+
+        <h2 class="panel-title section-title">{{ 'cmd.chooseDisease' | t }}</h2>
+        <div class="choice-grid">
+          @for (p of pathogens; track p.id) {
+            <button type="button" class="choice" [class.on]="pathogenId() === p.id" (click)="pathogenId.set(p.id)">
+              <span class="choice-name">{{ p.name | loc }}</span>
+              <span class="choice-sub mono">R₀ {{ p.r0 | num: 'dec1' }} · IFR {{ p.ifr | num: 'pct' }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="setup-row">
+          <label class="field">
+            <span class="panel-title section-title">{{ 'cmd.chooseOrigin' | t }}</span>
+            <select class="select" [value]="originId()" (change)="originId.set($any($event.target).value)">
+              @for (c of cities; track c.id) {
+                <option [value]="c.id">{{ c.name | loc }} ({{ c.population | num: 'compact' }})</option>
+              }
+            </select>
+          </label>
+          <div class="field">
+            <span class="panel-title section-title">{{ 'cmd.difficulty' | t }}</span>
+            <div class="seg">
+              @for (d of difficulties; track d) {
+                <button type="button" [class.on]="difficulty() === d" (click)="difficulty.set(d)">{{ 'diff.' + d | t }}</button>
+              }
+            </div>
+            <span class="faint small">{{ 'cmd.budgetInfo' | t: { budget: (difficultySettings[difficulty()].budget | num), cases: difficultySettings[difficulty()].initialInfected } }}</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary btn-lg" (click)="start()">▶ {{ 'cmd.start' | t }}</button>
+          <span class="faint small">{{ 'cmd.tips' | t }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ===== Game over ===== -->
+  @if (game.phase() === 'over' && game.score(); as sc) {
+    <div class="overlay">
+      <div class="modal end" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <div class="end-top">
+          <div class="grade" [style.--g]="gradeColor(sc.grade)">{{ sc.grade }}</div>
+          <div>
+            <p class="eyebrow">{{ 'end.eyebrow' | t }}</p>
+            <h1 id="end-title" class="modal-title">{{ 'end.title.' + snapshot()?.endReason | t }}</h1>
+            <p class="muted">{{ 'end.text.' + snapshot()?.endReason | t }}</p>
+            <p class="end-score mono">
+              <span [vnCountUp]="sc.score" [duration]="1400"></span><span class="faint"> / 1000 {{ 'end.score' | t }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="end-stats">
+          <div class="kpi kpi-hero">
+            <span class="kpi-label">{{ 'end.livesSaved' | t }}</span>
+            <span class="kpi-value good" [vnCountUp]="sc.livesSaved" [duration]="1400"></span>
+            <span class="kpi-sub">{{ 'end.vsNothing' | t: { value: (sc.baselineDeaths | num) } }}</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">{{ 'end.deaths' | t }}</span>
+            <span class="kpi-value" [vnCountUp]="sc.deaths"></span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">{{ 'end.infected' | t }}</span>
+            <span class="kpi-value" [vnCountUp]="sc.infected" format="compact"></span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">{{ 'end.budgetLeft' | t }}</span>
+            <span class="kpi-value" [vnCountUp]="sc.budgetLeft"></span>
+            <span class="kpi-sub">{{ 'cmd.mkd' | t }}</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">{{ 'end.trust' | t }}</span>
+            <span class="kpi-value"><span [vnCountUp]="sc.trust"></span>%</span>
+          </div>
+        </div>
+
+        @if (endChart(); as opts) {
+          <vn-chart class="end-chart" [options]="opts" [label]="'cmd.trendTitle' | t" />
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary btn-lg" (click)="game.backToSetup()">↻ {{ 'end.playAgain' | t }}</button>
+          <a class="btn btn-lg" routerLink="/lab">{{ 'end.openLab' | t }}</a>
+        </div>
+      </div>
+    </div>
+  }
+</div>

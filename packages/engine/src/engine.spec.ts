@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+import {
+  binomial,
+  CITIES,
+  createGame,
+  createRng,
+  createWorld,
+  getPathogen,
+  gravityMatrix,
+  nationalTotals,
+  NO_MODIFIERS,
+  runEnsemble,
+  scoreGame,
+  seriesToCsv,
+  simulate,
+  stepGame,
+  stepWorld,
+  togglePolicy,
+  transmissionMultiplier,
+  VACCINE_DAY,
+  type ScenarioConfig,
+} from './index.js';
+
+const covid = getPathogen('covid19');
+
+function scenario(overrides: Partial<ScenarioConfig> = {}): ScenarioConfig {
+  return {
+    population: 100_000,
+    initialInfected: 10,
+    days: 250,
+    disease: covid,
+    interventions: [],
+    seed: 7,
+    ...overrides,
+  };
+}
+
+describe('random numbers', () => {
+  it('is reproducible for the same seed', () => {
+    const a = createRng(123);
+    const b = createRng(123);
+    for (let i = 0; i < 100; i++) expect(a()).toBe(b());
+  });
+
+  it('binomial has the right mean', () => {
+    const rng = createRng(1);
+    for (const [n, p] of [
+      [30, 0.3],
+      [10_000, 0.001],
+      [100_000, 0.4],
+      [1_000, 0.995],
+    ]) {
+      let sum = 0;
+      const samples = 2000;
+      for (let i = 0; i < samples; i++) {
+        const k = binomial(rng, n, p);
+        expect(k).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThanOrEqual(n);
+        sum += k;
+      }
+      const mean = sum / samples;
+      expect(Math.abs(mean - n * p)).toBeLessThan(Math.max(1, n * p * 0.05));
+    }
+  });
+});
+
+describe('SEIR model', () => {
+  it('never creates or loses people', () => {
+    const result = simulate(scenario());
+    for (let day = 0; day <= result.days; day++) {
+      const { S, E, I, R, D } = result.series;
+      expect(S[day] + E[day] + I[day] + R[day] + D[day]).toBe(100_000);
+    }
+  });
+
+  it('a disease with R0 below 1 dies out', () => {
+    const result = simulate(scenario({ disease: { ...covid, r0: 0.6 } }));
+    expect(result.summary.attackRate).toBeLessThan(0.01);
+  });
+
+  it('an unmitigated COVID-like outbreak infects most people', () => {
+    const result = simulate(scenario());
+    expect(result.summary.attackRate).toBeGreaterThan(0.75);
+    expect(result.summary.attackRate).toBeLessThan(0.99);
+    expect(result.summary.deaths).toBeGreaterThan(0);
+  });
+
+  it('a lasting lockdown flattens the curve', () => {
+    const none = runEnsemble(scenario(), { runs: 20 });
+    const lockdown = runEnsemble(
+      scenario({ interventions: [{ id: 'l', type: 'lockdown', startDay: 15, endDay: 250 }] }),
+      { runs: 20 },
+    );
+    expect(lockdown.summary.peakInfected.median).toBeLessThan(none.summary.peakInfected.median * 0.4);
+  });
+
+  it('a temporary lockdown delays the peak', () => {
+    const none = runEnsemble(scenario(), { runs: 20 });
+    const lockdown = runEnsemble(
+      scenario({ interventions: [{ id: 'l', type: 'lockdown', startDay: 15, endDay: 120 }] }),
+      { runs: 20 },
+    );
+    expect(lockdown.summary.peakDay.median).toBeGreaterThan(none.summary.peakDay.median + 20);
+  });
+
+  it('vaccination protects people', () => {
+    const result = simulate(scenario({ interventions: [{ id: 'v', type: 'vaccination', startDay: 1, endDay: 250 }] }));
+    expect(result.summary.vaccinated).toBeGreaterThan(10_000);
+  });
+
+  it('combines overlapping measures', () => {
+    const ivs = [
+      { id: 'a', type: 'masks' as const, startDay: 0, endDay: 10 },
+      { id: 'b', type: 'lockdown' as const, startDay: 5, endDay: 20 },
+    ];
+    expect(transmissionMultiplier(ivs, 3)).toBeCloseTo(0.8);
+    expect(transmissionMultiplier(ivs, 7)).toBeCloseTo(0.8 * 0.45);
+    expect(transmissionMultiplier(ivs, 30)).toBe(1);
+  });
+
+  it('rejects invalid input', () => {
+    expect(() => simulate(scenario({ population: 0 }))).toThrow();
+    expect(() => simulate(scenario({ initialInfected: 0 }))).toThrow();
+  });
+});
+
+describe('ensemble', () => {
+  it('keeps low <= median <= high', () => {
+    const result = runEnsemble(scenario({ days: 120 }), { runs: 25 });
+    for (let day = 0; day <= 120; day++) {
+      expect(result.low.I[day]).toBeLessThanOrEqual(result.median.I[day]);
+      expect(result.median.I[day]).toBeLessThanOrEqual(result.high.I[day]);
+    }
+  });
+
+  it('exports CSV', () => {
+    const csv = seriesToCsv(simulate(scenario({ days: 5 })).series, ['S', 'I']);
+    expect(csv.split('\n')).toHaveLength(7);
+    expect(csv.startsWith('day,S,I')).toBe(true);
+  });
+});
+
+describe('cities and travel', () => {
+  it('travel shares of each city add up to 1', () => {
+    for (const row of gravityMatrix(CITIES)) {
+      expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    }
+  });
+
+  it('an outbreak in Skopje reaches other cities', () => {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 20 });
+    const rng = createRng(3);
+    for (let d = 0; d < 90; d++) stepWorld(world, NO_MODIFIERS, rng);
+    const reached = world.cities.filter((c) => c.cumulativeInfected > 0).length;
+    expect(reached).toBeGreaterThan(10);
+    const t = nationalTotals(world);
+    expect(t.S + t.E + t.I + t.R + t.D).toBe(t.population);
+  });
+});
+
+describe('Command Center game', () => {
+  const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 11 };
+
+  it('charges the budget for active measures', () => {
+    const game = createGame(config);
+    expect(togglePolicy(game, 'masks').ok).toBe(true);
+    const before = game.budget;
+    stepGame(game);
+    expect(game.budget).toBe(before - 2);
+  });
+
+  it('keeps vaccines locked until research is done', () => {
+    const game = createGame(config);
+    expect(togglePolicy(game, 'vaccination')).toEqual({ ok: false, reason: 'locked' });
+    while (game.world.day < VACCINE_DAY && game.status === 'running') stepGame(game);
+    expect(game.log.some((e) => e.type === 'vaccine_ready')).toBe(true);
+  });
+
+  it('ends and scores the game', () => {
+    const game = createGame(config);
+    togglePolicy(game, 'masks');
+    togglePolicy(game, 'testing');
+    togglePolicy(game, 'hospitals');
+    let guard = 0;
+    while (game.status === 'running' && guard++ < 500) stepGame(game);
+    expect(game.status).toBe('over');
+    const score = scoreGame(game);
+    expect(score.score).toBeGreaterThanOrEqual(0);
+    expect(score.score).toBeLessThanOrEqual(1000);
+    expect(['S', 'A', 'B', 'C', 'D', 'F']).toContain(score.grade);
+  });
+
+  it('acting saves lives compared to doing nothing', () => {
+    const game = createGame(config);
+    togglePolicy(game, 'masks');
+    togglePolicy(game, 'testing');
+    togglePolicy(game, 'distancing');
+    togglePolicy(game, 'campaign');
+    while (game.status === 'running') stepGame(game);
+    expect(scoreGame(game).livesSaved).toBeGreaterThan(0);
+  });
+});

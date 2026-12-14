@@ -1,0 +1,32 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { I18n } from './core/i18n/i18n';
+import { TranslatePipe } from './core/i18n/pipes';
+import { Logo } from './shared/logo';
+import { Toasts } from './shared/toast';
+
+@Component({
+  selector: 'vn-root',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, Logo, Toasts],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
+})
+export class App {
+  protected readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** The Command Center uses the whole screen, so it hides the footer. */
+  protected readonly fullscreen = computed(() => this.url().startsWith('/command'));
+  protected readonly year = new Date().getFullYear();
+}

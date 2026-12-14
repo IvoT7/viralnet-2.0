@@ -1,0 +1,25 @@
+{
+  "name": "viralnet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ViralNet 2.0 - epidemic spread simulation platform (Angular + NestJS + shared TypeScript SEIR engine)",
+  "author": "Ivo Sardzovski-Teovski, Konstantin Pandilovski",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "npm run start -w @viralnet/web",
+    "dev:server": "npm run build -w @viralnet/engine && npm run start:dev -w @viralnet/server",
+    "build": "npm run build -w @viralnet/engine && npm run build -w @viralnet/web && npm run build -w @viralnet/server",
+    "build:engine": "npm run build -w @viralnet/engine",
+    "build:web": "npm run build -w @viralnet/web",
+    "build:server": "npm run build:engine && npm run build -w @viralnet/server",
+    "test": "npm run test -w @viralnet/engine && npm run build:engine && npm run test -w @viralnet/server && npm run test -w @viralnet/web",
+    "test:engine": "npm run test -w @viralnet/engine",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\""
+  }
+}

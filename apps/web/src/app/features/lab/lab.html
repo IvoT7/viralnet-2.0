@@ -1,0 +1,237 @@
+<div class="lab">
+  <!-- ===== Controls ===== -->
+  <aside class="sidebar" [attr.aria-label]="'lab.controls' | t">
+    <form [formGroup]="form" (submit)="$event.preventDefault()">
+      <section class="panel panel-pad">
+        <h2 class="panel-title">
+          <span class="step mono">1</span>{{ 'lab.disease' | t }}
+          @if (isCustom()) {
+            <span class="badge badge-warn custom">{{ 'lab.custom' | t }}</span>
+          }
+        </h2>
+        <div class="pathogens" role="radiogroup" [attr.aria-label]="'lab.disease' | t">
+          @for (p of pathogens; track p.id) {
+            <button
+              type="button"
+              class="pathogen"
+              role="radio"
+              [attr.aria-checked]="value().pathogenId === p.id"
+              [class.on]="value().pathogenId === p.id"
+              (click)="choosePathogen(p.id)"
+            >
+              <span class="pathogen-name">{{ p.name | loc }}</span>
+              <span class="pathogen-r0 mono">R₀ {{ p.r0 | num: 'dec1' }}</span>
+            </button>
+          }
+        </div>
+
+        <vn-slider formControlName="r0" [label]="'lab.r0' | t" [min]="0.5" [max]="20" [step]="0.1" format="dec1" [hint]="'lab.r0Hint' | t" />
+        <vn-slider formControlName="incubationDays" [label]="'lab.incubation' | t" [min]="1" [max]="21" [step]="0.5" format="dec1" [unit]="'common.days' | t" />
+        <vn-slider formControlName="infectiousDays" [label]="'lab.infectious' | t" [min]="1" [max]="21" [step]="0.5" format="dec1" [unit]="'common.days' | t" />
+        <vn-slider formControlName="ifrPct" [label]="'lab.ifr' | t" [min]="0" [max]="50" [step]="0.1" format="dec1" unit="%" />
+      </section>
+
+      <section class="panel panel-pad">
+        <h2 class="panel-title"><span class="step mono">2</span>{{ 'lab.population' | t }}</h2>
+        <div class="presets">
+          @for (preset of populationPresets; track preset.key) {
+            <button type="button" class="btn btn-sm" [class.btn-on]="value().population === preset.value" (click)="setPopulation(preset.value)">
+              {{ preset.key | t }}
+            </button>
+          }
+        </div>
+        <div class="two">
+          <label class="field">
+            <span class="field-row">{{ 'lab.populationExact' | t }}</span>
+            <input class="input mono" type="number" formControlName="population" min="1000" max="10000000" step="1000" [class.invalid]="form.controls.population.invalid" />
+          </label>
+          <label class="field">
+            <span class="field-row">{{ 'lab.initialInfected' | t }}</span>
+            <input class="input mono" type="number" formControlName="initialInfected" min="1" step="1" [class.invalid]="form.controls.initialInfected.invalid || form.hasError('tooManyInfected')" />
+          </label>
+        </div>
+        @if (form.controls.population.invalid) {
+          <p class="field-error">{{ 'lab.errPopulation' | t }}</p>
+        }
+        @if (form.hasError('tooManyInfected')) {
+          <p class="field-error">{{ 'lab.errInfected' | t }}</p>
+        }
+        <vn-slider formControlName="days" [label]="'lab.days' | t" [min]="30" [max]="730" [step]="5" [unit]="'common.days' | t" />
+      </section>
+
+      <section class="panel panel-pad">
+        <h2 class="panel-title">
+          <span class="step mono">3</span>{{ 'lab.measures' | t }}
+          <span class="count mono">{{ interventions.length }}</span>
+        </h2>
+        <div class="seg seg-sm quick" role="group" [attr.aria-label]="'lab.quick' | t">
+          @for (q of quickPresets; track q) {
+            <button type="button" (click)="applyQuick(q)">{{ 'quick.' + q | t }}</button>
+          }
+        </div>
+
+        <div formArrayName="interventions" class="measures">
+          @for (group of interventions.controls; track group.controls.id.value; let i = $index) {
+            <div class="measure" [formGroupName]="i" [style.--c]="interventionColors[group.controls.type.value]">
+              <div class="measure-head">
+                <span class="dot" [style.background]="interventionColors[group.controls.type.value]"></span>
+                <span class="measure-name">{{ 'iv.' + group.controls.type.value | t }}</span>
+                <button type="button" class="icon-btn" (click)="removeIntervention(i)" [attr.aria-label]="'lab.remove' | t">✕</button>
+              </div>
+              <div class="measure-track" aria-hidden="true">
+                <span [style.left]="spanStyle(group.getRawValue()).left" [style.width]="spanStyle(group.getRawValue()).width"></span>
+              </div>
+              <div class="measure-days">
+                <label>
+                  <span>{{ 'lab.from' | t }}</span>
+                  <input class="input input-sm mono" type="number" formControlName="startDay" min="0" />
+                </label>
+                <label>
+                  <span>{{ 'lab.to' | t }}</span>
+                  <input class="input input-sm mono" type="number" formControlName="endDay" min="0" [class.invalid]="group.hasError('order')" />
+                </label>
+              </div>
+              @if (group.hasError('order')) {
+                <p class="field-error">{{ 'lab.errOrder' | t }}</p>
+              }
+            </div>
+          } @empty {
+            <p class="empty faint">{{ 'lab.noMeasures' | t }}</p>
+          }
+        </div>
+
+        <div class="add">
+          @for (type of interventionTypes; track type) {
+            <button type="button" class="add-btn" [style.--c]="interventionColors[type]" (click)="addIntervention(type)">
+              + {{ 'iv.' + type | t }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="panel panel-pad">
+        <h2 class="panel-title"><span class="step mono">4</span>{{ 'lab.simulation' | t }}</h2>
+        <vn-slider formControlName="runs" [label]="'lab.runs' | t" [min]="5" [max]="200" [step]="5" [hint]="'lab.runsHint' | t" />
+        <div class="seed">
+          <label class="field">
+            <span class="field-row">{{ 'lab.seed' | t }}</span>
+            <input class="input mono" type="number" formControlName="seed" />
+          </label>
+          <button type="button" class="btn btn-icon" (click)="newSeed()" [attr.aria-label]="'lab.newSeed' | t" [attr.title]="'lab.newSeed' | t">🎲</button>
+        </div>
+      </section>
+    </form>
+  </aside>
+
+  <!-- ===== Results ===== -->
+  <section class="results">
+    <header class="results-head">
+      <div>
+        <p class="eyebrow">{{ 'lab.eyebrow' | t }}</p>
+        <h1>{{ 'lab.title' | t }}</h1>
+        <p class="muted status">
+          @if (sim.running()) {
+            <span class="badge badge-live">{{ 'lab.running' | t }}</span>
+          } @else if (result()) {
+            <span class="badge badge-good">{{ 'lab.done' | t: { runs: result()!.runs, ms: (sim.ms() | num) } }}</span>
+          }
+          @if (form.invalid) {
+            <span class="badge badge-warn">{{ 'lab.fixErrors' | t }}</span>
+          }
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-sm" (click)="pin()" [disabled]="!result()">📌 {{ 'lab.pin' | t }}</button>
+        <button type="button" class="btn btn-sm" (click)="share()">🔗 {{ 'lab.share' | t }}</button>
+        <button type="button" class="btn btn-sm" (click)="exportCsv()" [disabled]="!result()">⬇ CSV</button>
+      </div>
+    </header>
+
+    @if (result(); as r) {
+      <div class="kpis">
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="stateColors.I"></span>{{ 'kpi.peak' | t }}</span>
+          <span class="kpi-value" [vnCountUp]="r.summary.peakInfected.median" format="compact"></span>
+          <span class="kpi-sub">{{ r.summary.peakInfected.low | num: 'compact' }} – {{ r.summary.peakInfected.high | num: 'compact' }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">📅 {{ 'kpi.peakDay' | t }}</span>
+          <span class="kpi-value" [vnCountUp]="r.summary.peakDay.median"></span>
+          <span class="kpi-sub">{{ r.summary.peakDay.low | num }} – {{ r.summary.peakDay.high | num }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="stateColors.E"></span>{{ 'kpi.infected' | t }}</span>
+          <span class="kpi-value" [vnCountUp]="r.summary.attackRate.median" format="pct"></span>
+          <span class="kpi-sub">{{ r.summary.totalInfected.median | num: 'compact' }} {{ 'kpi.people' | t }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="stateColors.D"></span>{{ 'kpi.deaths' | t }}</span>
+          <span class="kpi-value" [vnCountUp]="r.summary.deaths.median" format="compact"></span>
+          <span class="kpi-sub">{{ r.summary.deaths.low | num: 'compact' }} – {{ r.summary.deaths.high | num: 'compact' }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="stateColors.V"></span>{{ 'kpi.herd' | t }}</span>
+          <span class="kpi-value" [vnCountUp]="herdImmunity()" format="pct"></span>
+          <span class="kpi-sub">R₀ = {{ value().r0 | num: 'dec1' }}</span>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="chart-toolbar">
+          <div class="seg seg-sm" role="tablist" [attr.aria-label]="'chart.view' | t">
+            <button type="button" role="tab" [class.on]="view() === 'all'" [attr.aria-selected]="view() === 'all'" (click)="view.set('all')">{{ 'chart.all' | t }}</button>
+            <button type="button" role="tab" [class.on]="view() === 'active'" [attr.aria-selected]="view() === 'active'" (click)="view.set('active')">{{ 'chart.active' | t }}</button>
+            <button type="button" role="tab" [class.on]="view() === 'compare'" [attr.aria-selected]="view() === 'compare'" (click)="view.set('compare')">
+              {{ 'chart.compare' | t }}
+              @if (pinned().length) {
+                <span class="mono">({{ pinned().length }})</span>
+              }
+            </button>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" [checked]="logScale()" (change)="logScale.set(!logScale())" />
+            <span>{{ 'chart.log' | t }}</span>
+          </label>
+        </div>
+
+        @if (mainOptions(); as options) {
+          <vn-chart class="main-chart" [options]="options" [label]="'lab.chartLabel' | t" />
+        }
+
+        @if (view() === 'compare') {
+          <div class="pins">
+            @for (p of pinned(); track p.label) {
+              <div class="pin" [style.--c]="p.color">
+                <span class="pin-label mono">{{ p.label }}</span>
+                <span>{{ 'kpi.peak' | t }}: <b class="mono">{{ p.peak | num: 'compact' }}</b></span>
+                <span>{{ 'kpi.deaths' | t }}: <b class="mono">{{ p.deaths | num: 'compact' }}</b></span>
+                <button type="button" class="icon-btn" (click)="unpin(p.label)" [attr.aria-label]="'lab.remove' | t">✕</button>
+              </div>
+            } @empty {
+              <p class="faint pin-empty">{{ 'lab.pinHint' | t }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="panel rt-panel">
+        <div class="rt-head">
+          <h2 class="panel-title">{{ 'chart.rtTitle' | t }}</h2>
+          <p class="faint">{{ 'chart.rtHint' | t }}</p>
+        </div>
+        @if (rtOptions(); as options) {
+          <vn-chart class="rt-chart" [options]="options" [label]="'chart.rtTitle' | t" />
+        }
+      </div>
+
+      <p class="footnote faint">
+        {{ 'lab.footnote' | t: { runs: r.runs } }}
+        <a routerLink="/command">{{ 'lab.tryCommand' | t }} →</a>
+      </p>
+    } @else {
+      <div class="panel loading">
+        <span class="badge badge-live">{{ 'lab.running' | t }}</span>
+      </div>
+    }
+  </section>
+</div>

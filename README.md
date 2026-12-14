@@ -1,0 +1,146 @@
+# ViralNet 2.0
+
+**Симулирај ја следната пандемија. · Simulate the next pandemic.**
+
+ViralNet е веб-платформа за симулација на ширење на епидемии, проект по предметот *Интернет програмирање* на Универзитет Американ Колеџ Скопје (2026/27). Корисникот може да експериментира со болести и мерки во **Лабораторијата**, или да го преземе Министерството за здравство и да ја води Македонија низ криза во **Командната сала** — 3D мапа со 20 градови поврзани со патувања.
+
+ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJS** API and one **shared TypeScript SEIR engine** that runs both in the browser (Web Worker) and on the server.
+
+![Command Center](docs/screenshots/command.png)
+
+| Simulation Lab | Landing page | End report |
+| --- | --- | --- |
+| ![Lab](docs/screenshots/lab.png) | ![Landing](docs/screenshots/landing.png) | ![End screen](docs/screenshots/end-screen.png) |
+
+> **Demo 0.1 (Phase 0).** After the first push to `main`, GitHub Actions publishes the app to
+> `https://<your-github-username>.github.io/<repo-name>/` (see [Deploy](#deploy-github-pages)).
+
+---
+
+## What works in this demo
+
+**Command Center** (`/command`) — the game
+- 3D map of North Macedonia (deck.gl / WebGL2) with 20 cities; column height = active infections, colour = % infected
+- Travellers move between cities along the busiest routes (gravity model); red dots carry the virus
+- 9 measures with a daily cost and an effect on public trust; low trust makes people follow rules less
+- Budget, hospital capacity per city (overloaded hospitals pulse red and raise mortality), vaccine unlocks on day 60
+- Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
+- End screen with grade S–F and **lives saved compared with doing nothing**
+
+**Simulation Lab** (`/lab`)
+- 6 diseases (COVID-19, flu, measles, SARS, Ebola, Alpha-X from our first-semester project) or custom R₀, incubation, infectious period, IFR
+- Measures on a timeline (masks, distancing, schools, lockdown, vaccination) + quick scenarios
+- 5–200 stochastic runs in a **Web Worker**: median curves with a 10–90% uncertainty band, Rt chart
+- Pin up to 3 scenarios and compare, share a scenario as a link, export CSV
+
+**Everywhere:** Macedonian / English switch without reload, responsive down to phones, keyboard friendly, reduced-motion support.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Angular 22 (standalone components, signals, zoneless), TypeScript, RxJS, Reactive Forms |
+| Visuals | deck.gl (3D map), Apache ECharts (charts), Canvas 2D (landing animation) |
+| Engine | `@viralnet/engine` — stochastic SEIR-D + multi-city model + game rules, pure TypeScript |
+| Backend | NestJS 12 (Express), REST API |
+| Tests | Vitest (engine, server, web), Supertest (API) |
+| CI/CD | GitHub Actions: tests on every PR, auto-deploy to GitHub Pages |
+| Next phases | PostgreSQL + Prisma, JWT auth, Socket.IO (multiplayer & audience mode) |
+
+## Project structure
+
+```text
+viralnet/
+├── apps/
+│   ├── web/                    Angular app
+│   │   └── src/app/
+│   │       ├── core/           i18n (MK/EN), theme, title strategy
+│   │       ├── shared/         chart, slider form control, directives, toasts
+│   │       └── features/
+│   │           ├── landing/    home page + live particle simulation
+│   │           ├── lab/        Simulation Lab + Web Worker
+│   │           └── command/    Command Center: 3D map, game service
+│   └── server/                 NestJS API
+├── packages/
+│   └── engine/                 shared SEIR engine (used by web AND server)
+├── docs/                       specification, screenshots
+└── .github/                    CI, Pages deploy, PR/issue templates
+```
+
+## Getting started
+
+Requirements: **Node.js 22.22+ or 24.15+** (LTS) and npm 10+. Check with `node -v`.
+
+```bash
+npm install          # installs everything (npm workspaces)
+npm run dev          # web app → http://localhost:4200
+npm run dev:server   # API → http://localhost:3000/api/health
+npm test             # all tests: engine, server, web
+npm run build        # production builds
+```
+
+## API (Phase 0)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/health` | Service status |
+| GET | `/api/pathogens` | Disease presets (from the shared engine) |
+| GET | `/api/pathogens/:id` | One disease |
+| GET | `/api/scenarios` | Saved scenarios (in memory until Phase 1) |
+| POST | `/api/scenarios` | Save a scenario (validated) |
+| GET | `/api/scenarios/:id` | One scenario (by id or share code) |
+| POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, returns summary |
+| DELETE | `/api/scenarios/:id` | Delete |
+
+## Angular concepts → where we used them
+
+| Concept | Where |
+| --- | --- |
+| Standalone components, `OnPush`, zoneless | every component |
+| Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts` |
+| New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` share link) | `app.routes.ts`, `app.config.ts`, `lab.ts` |
+| Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
+| Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `GameService`, `SimulationService` |
+| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts` |
+| Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` |
+| Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
+| Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
+| HttpClient | map geometry in `map-view.ts` |
+| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal` |
+| Web Worker | `features/lab/simulation.worker.ts` |
+| Unit tests | `*.spec.ts` (Vitest) |
+
+## Deploy (GitHub Pages)
+
+1. Push the repo to GitHub.
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. Every push to `main` runs `.github/workflows/deploy-pages.yml` and publishes the app.
+
+## Roadmap
+
+| Phase | Content | Status |
+| --- | --- | --- |
+| 0 | Setup, specification, this demo | ✅ Done |
+| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine done |
+| 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
+| 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
+| 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |
+| 5 | End-to-end tests, polish, presentation | ⏭ |
+
+Full specification (Macedonian): [docs/specification.md](docs/specification.md)
+
+## Team
+
+| | Owns |
+| --- | --- |
+| **Иво Сарџовски-Теовски** | Engine, Simulation Lab, real data, database, DevOps |
+| **Константин Пандиловски** | Command Center, multiplayer, auth & profiles, admin |
+
+How we work together: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Data & disclaimer
+
+- Country borders and lakes: [Natural Earth](https://www.naturalearthdata.com/) (public domain), simplified.
+- City populations are rounded approximations of the 2021 census; Phase 2 switches to official State Statistical Office data for all municipalities.
+- Disease parameters are rounded, illustrative values. **This is an educational simulation, not a forecast.**

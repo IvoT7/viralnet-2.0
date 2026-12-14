@@ -1,0 +1,239 @@
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <vn-hero-sim (counts)="onCounts($event)" />
+  <div class="hero-shade"></div>
+
+  <div class="container hero-inner">
+    <p class="eyebrow hero-eyebrow">{{ 'hero.eyebrow' | t }}</p>
+    <h1 class="hero-title">
+      <span>{{ 'hero.title1' | t }}</span>
+      <span class="hero-title-accent">{{ 'hero.title2' | t }}</span>
+    </h1>
+    <p class="hero-sub">{{ 'hero.sub' | t }}</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" routerLink="/command">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15M15 6v15" /></svg>
+        {{ 'hero.ctaCommand' | t }}
+      </a>
+      <a class="btn btn-ghost btn-lg" routerLink="/lab">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" /></svg>
+        {{ 'hero.ctaLab' | t }}
+      </a>
+    </div>
+
+    <div class="hero-live panel" aria-live="off">
+      <span class="badge badge-live">{{ 'hero.live' | t }}</span>
+      <div class="hero-counts">
+        @for (s of states.slice(0, 4); track s.key) {
+          <div class="hero-count">
+            <span class="dot" [style.background]="s.color" [style.box-shadow]="'0 0 10px ' + s.color"></span>
+            <span class="hero-count-label">{{ 'state.' + s.key | t }}</span>
+            <span class="mono hero-count-value">{{ $any(counts())[s.key] }}</span>
+          </div>
+        }
+      </div>
+      <p class="hero-live-note">{{ 'hero.liveNote' | t }}</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Stats strip ===== -->
+<section class="stats container">
+  <div class="stat" vnReveal>
+    <span class="stat-value mono" [vnCountUp]="cityCount"></span>
+    <span class="stat-label">{{ 'stats.cities' | t }}</span>
+  </div>
+  <div class="stat" vnReveal [revealDelay]="80">
+    <span class="stat-value mono" [vnCountUp]="pathogens.length"></span>
+    <span class="stat-label">{{ 'stats.diseases' | t }}</span>
+  </div>
+  <div class="stat" vnReveal [revealDelay]="160">
+    <span class="stat-value mono" [vnCountUp]="50"></span>
+    <span class="stat-label">{{ 'stats.runs' | t }}</span>
+  </div>
+  <div class="stat" vnReveal [revealDelay]="240">
+    <span class="stat-value mono" [vnCountUp]="9"></span>
+    <span class="stat-label">{{ 'stats.policies' | t }}</span>
+  </div>
+</section>
+
+<!-- ===== Modes ===== -->
+<section class="section container" id="modes">
+  <div class="section-head" vnReveal>
+    <p class="eyebrow">01 · {{ 'modes.eyebrow' | t }}</p>
+    <h2>{{ 'modes.title' | t }}</h2>
+    <p class="muted">{{ 'modes.sub' | t }}</p>
+  </div>
+
+  <div class="modes">
+    @for (mode of modes; track mode.key; let i = $index) {
+      <article class="mode panel" [class.mode-live]="mode.status === 'live'" vnReveal [revealDelay]="i * 90">
+        <div class="mode-top">
+          <div class="mode-icon" [attr.data-icon]="mode.icon">
+            @switch (mode.icon) {
+              @case ('map') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15M15 6v15" /></svg>
+              }
+              @case ('lab') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" /><path d="M7 15h10" /></svg>
+              }
+              @case ('versus') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="8" r="3" /><circle cx="17" cy="16" r="3" /><path d="M10 8h4l-4 8h4" /></svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16" /><path d="M7 15l4-5 3 3 5-6" /></svg>
+              }
+            }
+          </div>
+          @if (mode.status === 'live') {
+            <span class="badge badge-good">{{ 'modes.live' | t }}</span>
+          } @else {
+            <span class="badge badge-muted">{{ 'modes.' + mode.status | t }}</span>
+          }
+        </div>
+        <h3>{{ 'mode.' + mode.key + '.title' | t }}</h3>
+        <p class="muted">{{ 'mode.' + mode.key + '.text' | t }}</p>
+        @if (mode.link) {
+          <a class="mode-link" [routerLink]="mode.link">{{ 'modes.open' | t }} →</a>
+        }
+      </article>
+    }
+  </div>
+</section>
+
+<!-- ===== Audience mode teaser ===== -->
+<section class="section container">
+  <div class="audience panel" vnReveal>
+    <div class="audience-text">
+      <span class="badge badge-warn">{{ 'audience.badge' | t }}</span>
+      <h2>{{ 'audience.title' | t }}</h2>
+      <p class="muted">{{ 'audience.text' | t }}</p>
+      <ol class="audience-steps">
+        <li><span class="mono">1</span>{{ 'audience.step1' | t }}</li>
+        <li><span class="mono">2</span>{{ 'audience.step2' | t }}</li>
+        <li><span class="mono">3</span>{{ 'audience.step3' | t }}</li>
+      </ol>
+    </div>
+    <div class="audience-visual" aria-hidden="true">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <p class="phone-title">{{ 'audience.phoneTitle' | t }}</p>
+        <p class="phone-city">Битола · <span class="mono">85 000</span></p>
+        <div class="phone-vote phone-vote-on">😷 {{ 'policy.masks' | t }} <span class="mono">64%</span></div>
+        <div class="phone-vote">🏫 {{ 'policy.schools' | t }} <span class="mono">22%</span></div>
+        <div class="phone-vote">🔒 {{ 'policy.lockdown' | t }} <span class="mono">14%</span></div>
+      </div>
+      <div class="qr">
+        @for (cell of [1,0,1,1,0,1,0,1,0,1,1,0,1,0,0,1,1,0,1,1,0,1,0,1,1]; track $index) {
+          <span [class.on]="cell"></span>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SEIR explainer ===== -->
+<section class="section container">
+  <div class="section-head" vnReveal>
+    <p class="eyebrow">02 · {{ 'seir.eyebrow' | t }}</p>
+    <h2>{{ 'seir.title' | t }}</h2>
+    <p class="muted">{{ 'seir.sub' | t }}</p>
+  </div>
+  <div class="seir" vnReveal>
+    @for (s of states.slice(0, 3); track s.key) {
+      <div class="seir-box" [style.--c]="s.color">
+        <span class="seir-letter mono">{{ s.key }}</span>
+        <span class="seir-name">{{ 'state.' + s.key | t }}</span>
+        <span class="seir-desc">{{ 'seir.' + s.key | t }}</span>
+      </div>
+      <span class="seir-arrow" aria-hidden="true">→</span>
+    }
+    <div class="seir-branch">
+      @for (s of states.slice(3); track s.key) {
+        <div class="seir-box" [style.--c]="s.color">
+          <span class="seir-letter mono">{{ s.key }}</span>
+          <span class="seir-name">{{ 'state.' + s.key | t }}</span>
+          <span class="seir-desc">{{ 'seir.' + s.key | t }}</span>
+        </div>
+      }
+    </div>
+  </div>
+  <p class="seir-note faint" vnReveal>{{ 'seir.note' | t }}</p>
+</section>
+
+<!-- ===== Diseases ===== -->
+<section class="section container">
+  <div class="section-head" vnReveal>
+    <p class="eyebrow">03 · {{ 'diseases.eyebrow' | t }}</p>
+    <h2>{{ 'diseases.title' | t }}</h2>
+  </div>
+  <div class="diseases">
+    @for (p of pathogens; track p.id; let i = $index) {
+      <div class="disease panel" vnReveal [revealDelay]="i * 60">
+        <div class="disease-head">
+          <h3>{{ p.name | loc }}</h3>
+          <span class="mono r0">R₀ {{ p.r0 | num: 'dec1' }}</span>
+        </div>
+        <p class="muted">{{ p.description | loc }}</p>
+        <div class="disease-bar" [attr.aria-label]="'R0 ' + p.r0">
+          <span [style.width.%]="(p.r0 / 15) * 100"></span>
+        </div>
+        <p class="faint mono disease-meta">IFR {{ p.ifr | num: 'pct' }} · {{ 'diseases.infectious' | t: { days: p.infectiousDays } }}</p>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- ===== Roadmap ===== -->
+<section class="section container">
+  <div class="section-head" vnReveal>
+    <p class="eyebrow">04 · {{ 'roadmap.eyebrow' | t }}</p>
+    <h2>{{ 'roadmap.title' | t }}</h2>
+    <p class="muted">{{ 'roadmap.sub' | t }}</p>
+  </div>
+  <ol class="roadmap">
+    @for (phase of phases; track phase.key; let i = $index) {
+      <li class="phase" [attr.data-status]="phase.status" vnReveal [revealDelay]="i * 70">
+        <span class="phase-marker mono">{{ i }}</span>
+        <div>
+          <p class="phase-title">{{ 'roadmap.' + phase.key | t }}</p>
+          <span class="phase-status">{{ 'roadmap.' + phase.status | t }}</span>
+        </div>
+      </li>
+    }
+  </ol>
+</section>
+
+<!-- ===== Stack + team ===== -->
+<section class="section container split">
+  <div vnReveal>
+    <p class="eyebrow">05 · {{ 'stack.eyebrow' | t }}</p>
+    <h2 class="h2-small">{{ 'stack.title' | t }}</h2>
+    <div class="chips">
+      @for (tech of stack; track tech) {
+        <span class="chip">{{ tech }}</span>
+      }
+    </div>
+  </div>
+  <div vnReveal [revealDelay]="120">
+    <p class="eyebrow">06 · {{ 'team.eyebrow' | t }}</p>
+    <h2 class="h2-small">{{ 'team.title' | t }}</h2>
+    <div class="team">
+      @for (member of team; track member.name) {
+        <div class="member panel">
+          <span class="avatar">{{ member.initials }}</span>
+          <div>
+            <p class="member-name">{{ member.name }}</p>
+            <p class="faint member-role">{{ member.role | t }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section container final-cta" vnReveal>
+  <h2>{{ 'cta.title' | t }}</h2>
+  <p class="muted">{{ 'cta.sub' | t }}</p>
+  <a class="btn btn-primary btn-lg" routerLink="/command">{{ 'hero.ctaCommand' | t }}</a>
+</section>

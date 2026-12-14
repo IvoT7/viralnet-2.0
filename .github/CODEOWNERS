@@ -1,0 +1,8 @@
+# Who reviews what. Replace the usernames with your GitHub usernames, then remove the leading "#".
+# A PR that touches these folders automatically asks the owner for review.
+
+# packages/engine/                         @ivo-github-username
+# apps/web/src/app/features/lab/           @ivo-github-username
+# apps/server/                             @ivo-github-username
+# apps/web/src/app/features/command/       @konstantin-github-username
+# apps/web/src/app/features/landing/       @konstantin-github-username
