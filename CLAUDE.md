@@ -2,6 +2,7 @@
 
 Read this first in every session. It is the single source of truth for how this project works.
 Important decisions and their reasons are in `docs/decisions.md`; the approved specification is in `docs/specification.md` (Macedonian).
+**Every new project-wide decision must be logged there and reported to Ivo — see §5 "Decisions".**
 
 ---
 
@@ -102,6 +103,22 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 
 ## 5. Rules you must follow
 
+### Decisions — log them and tell Ivo (always)
+Ivo also plans this project in a separate Claude Project chat, which cannot see this repo. `docs/decisions.md` keeps both in sync, so this rule is not optional.
+
+**What counts as a project-wide decision:** choosing or dropping a library, tool or service; architecture or folder structure; database schema; API contracts; hosting, deploy or CI; adding, dropping or changing a feature or requirement (FR-xx); who owns what; deadlines or dates; team workflow rules; anything that changes or contradicts this file or `docs/specification.md`. Bug fixes, small implementation details and naming are **not** decisions.
+
+**When one is made (by you, by Ivo, or by Ivo bringing it from the Project chat):**
+1. If it is Ivo's call (scope, cost, a paid or external service, something the professor would notice), **ask him first**. Don't decide it silently.
+2. Add an entry to `docs/decisions.md`: newest first, format `### YYYY-MM-DD — decision`, then why, then *(Status)*. Commit it in the same branch and PR as the work.
+3. If it changes anything in this file (rules, roadmap, requirements table, ownership), update this file too.
+4. **Tell Ivo at the end of your reply**, every time, in this exact form so he can copy it to the Project chat:
+
+   > 📌 **Decision logged** in `docs/decisions.md`
+   > *Copy to the Project chat:* "Decision YYYY-MM-DD: <one-line decision> — because <one-line reason>."
+
+   If you logged several, list each one. If you logged none, don't add the block.
+
 ### Angular (this is what gets graded — show the concepts clearly)
 - Standalone components only, `ChangeDetectionStrategy.OnPush`, `inject()`, signals (`signal`, `computed`, `effect`, `input()`, `output()`), new control flow (`@if`, `@for`, `@switch`). No NgModules.
 - Selector prefix **`vn-`** (directives: `vn…` attribute, e.g. `vnCountUp`).
@@ -147,7 +164,7 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 - Conventional Commits in English: `feat(lab): export results as PDF`, `fix(command): …`.
 - PR → CI green → **the other team member reviews and approves** → Squash and merge. Ivo uses **GitHub Desktop**.
 - Every PR mentions the requirement it implements (`FR-07`) and closes its issue.
-- When you (Claude) finish a task: run `npm test` and `npm run build`, then summarise what changed and give a ready commit message.
+- When you (Claude) finish a task: run `npm test` and `npm run build`, then summarise what changed and give a ready commit message. If you made or logged a project-wide decision, end with the 📌 **Decision logged** block from §5.
 
 ---
 

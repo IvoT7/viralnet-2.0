@@ -1,10 +1,15 @@
 # Decisions
 
-Every important decision about ViralNet 2.0, newest first. Add a row whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
+Every important decision about ViralNet 2.0, newest first. Add an entry whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
+
+Claude Code adds entries here automatically and tells Ivo with a 📌 **Decision logged** message, which Ivo copies to the Project chat (see `CLAUDE.md` §5 "Decisions").
 
 Format: **date — decision.** Why. *(Status)*
 
 ---
+
+### 2026-12-17 — Every project-wide decision is logged here and reported to Ivo
+Ivo plans in a Claude Project chat that cannot see the repo, and codes in Claude Code. To keep both in sync, Claude Code logs each project-wide decision here and ends its reply with a 📌 "Decision logged" line that Ivo copies to the Project chat. Rule in `CLAUDE.md` §5. *(Active)*
 
 ### 2026-12-17 — Code is written in Claude Code; planning stays in the Claude Project chat
 Claude Code works directly in the repo, runs tests and builds, and fits the branch/PR workflow. The Project chat keeps the big picture (spec, professor, hosting, reviews). Important decisions from either place are recorded **here**. *(Active)*
