@@ -1,12 +1,11 @@
 name: Deploy demo to GitHub Pages
 
-# Every push to main publishes the Angular app to
+# Manual only: the live site is hosted on Netlify (https://viralnet-mk.netlify.app).
+# Run this from the Actions tab if you also want a copy on GitHub Pages:
 # https://<github-user>.github.io/<repo-name>/
-# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# One-time setup for that: repo Settings → Pages → Source: "GitHub Actions".
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -12,8 +12,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | --- | --- | --- |
 | ![Lab](docs/screenshots/lab.png) | ![Landing](docs/screenshots/landing.png) | ![End screen](docs/screenshots/end-screen.png) |
 
-> **Demo 0.1 (Phase 0).** After the first push to `main`, GitHub Actions publishes the app to
-> `https://<your-github-username>.github.io/<repo-name>/` (see [Deploy](#deploy-github-pages)).
+> **Live demo: https://viralnet-mk.netlify.app** · Demo 0.1 (Phase 0)
 
 ---
 
@@ -45,7 +44,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Engine | `@viralnet/engine` — stochastic SEIR-D + multi-city model + game rules, pure TypeScript |
 | Backend | NestJS 12 (Express), REST API |
 | Tests | Vitest (engine, server, web), Supertest (API) |
-| CI/CD | GitHub Actions: tests on every PR, auto-deploy to GitHub Pages |
+| CI/CD | GitHub Actions (tests on every push and PR), Netlify (auto-deploy from `master`) |
 | Next phases | PostgreSQL + Prisma, JWT auth, Socket.IO (multiplayer & audience mode) |
 
 ## Project structure
@@ -112,11 +111,19 @@ npm run build        # production builds
 | Web Worker | `features/lab/simulation.worker.ts` |
 | Unit tests | `*.spec.ts` (Vitest) |
 
-## Deploy (GitHub Pages)
+## Deploy
 
-1. Push the repo to GitHub.
-2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. Every push to `main` runs `.github/workflows/deploy-pages.yml` and publishes the app.
+The frontend is hosted on **Netlify** (project `viralnet-mk`): every push to `master` rebuilds and publishes https://viralnet-mk.netlify.app.
+
+| Netlify setting | Value |
+| --- | --- |
+| Build command | `npm run build -w @viralnet/web` |
+| Publish directory | `apps/web/dist/web/browser` |
+| Package directory | `apps/web` |
+| Angular Runtime plugin | removed on purpose (no SSR; see `docs/decisions.md`) |
+| Project visibility | Public |
+
+`apps/web/public/_redirects` makes deep links such as `/lab` work after a refresh. A manual GitHub Pages workflow also exists in `.github/workflows/deploy-pages.yml`.
 
 ## Roadmap
 
@@ -129,7 +136,7 @@ npm run build        # production builds
 | 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |
 | 5 | End-to-end tests, polish, presentation | ⏭ |
 
-Full specification (Macedonian): [docs/specification.md](docs/specification.md)
+Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
 
 ## Team
 

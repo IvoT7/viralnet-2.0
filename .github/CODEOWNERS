@@ -1,8 +1,6 @@
-# Who reviews what. Replace the usernames with your GitHub usernames, then remove the leading "#".
-# A PR that touches these folders automatically asks the owner for review.
+# Who reviews what. Every pull request automatically asks the other teammate for a review.
+# Ivo = @IvoT7 (engine, Lab, server, database, CI)
+# Konstantin = @QuiteNew (Command Center, multiplayer, auth, admin)
+# Shared: design system, landing page, tests, presentation.
 
-# packages/engine/                         @ivo-github-username
-# apps/web/src/app/features/lab/           @ivo-github-username
-# apps/server/                             @ivo-github-username
-# apps/web/src/app/features/command/       @konstantin-github-username
-# apps/web/src/app/features/landing/       @konstantin-github-username
+*    @IvoT7 @QuiteNew
