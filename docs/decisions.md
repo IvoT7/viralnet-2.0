@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-18 — Lab saves to the server; PDF report with jsPDF (FR-07)
+- **Save to server:** `POST /api/scenarios` with the disease preset (`pathogen`, linked to the `pathogens` table, which the server fills from the engine presets on start). The answer has a short `shareCode`; the link `/lab?id=CODE` opens it for anyone. The old `?s=` link (whole scenario in the URL) still works and needs no server.
+- **"My scenarios"** is the list saved from this browser (localStorage) until login exists; then it becomes per user.
+- **Server features only when an API is configured:** `src/environments/environment.ts` has `apiUrl: ''` for production, so the Netlify demo hides them until the server is hosted (Phase 1, step 5). `npm run dev` uses `http://localhost:3000/api`.
+- **PDF:** jsPDF, loaded lazily only when the button is pressed (~110 kB gzipped, not in the initial bundle). jsPDF's built-in fonts have no Cyrillic, so the Inter TTF files (SIL OFL, `public/fonts/`) are embedded. Charts come from ECharts as PNG. A typical report is ~180 kB. jsPDF's optional helpers (html2canvas, canvg…) are CommonJS, so they are listed in `allowedCommonJsDependencies`; we never call them.
+- **Run history:** every server run is saved to `simulation_runs` (`GET /api/scenarios/:id/runs`), for the profile page (FR-02). *(Active)*
+
 ### 2026-12-18 — PostgreSQL 17 + Prisma 7, with an in-memory fallback (Phase 1, steps 1–2)
 - `docker-compose.yml` runs PostgreSQL 17 locally; `apps/server/prisma/schema.prisma` has all 12 tables from the spec (§7), snake_case table names, JSONB for scenario configs, run results and game actions. First migration: `prisma/migrations/…_init`.
 - **Prisma 7** (latest stable) with the new `prisma-client` generator and the `@prisma/adapter-pg` driver adapter: no native query engine, ESM output that fits our NestJS ESM build. The client is generated into `src/generated/` (git-ignored) before build/test/start.

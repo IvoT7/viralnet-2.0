@@ -19,8 +19,8 @@ export function describeScenarioStore(name: string, makeStore: () => Promise<Sce
     let store: ScenarioStore;
     let created: string[] = [];
     const code = () => Math.random().toString(16).slice(2, 10);
-    const add = async (name: string, shareCode = code()) => {
-      const scenario = await store.insert({ name, shareCode, config });
+    const add = async (name: string, shareCode = code(), pathogen: string | null = null) => {
+      const scenario = await store.insert({ name, shareCode, pathogen, config });
       created.push(scenario.id);
       return scenario;
     };
@@ -42,6 +42,26 @@ export function describeScenarioStore(name: string, makeStore: () => Promise<Sce
       expect(Number.isNaN(Date.parse(scenario.createdAt))).toBe(false);
       expect((await store.find(scenario.id))?.config).toEqual(config);
       expect((await store.find(shareCode))?.id).toBe(scenario.id);
+    });
+
+    it('keeps the disease preset the scenario started from', async () => {
+      const withPreset = await add('Measles', code(), 'measles');
+      const custom = await add('Custom');
+      expect((await store.find(withPreset.id))?.pathogen).toBe('measles');
+      expect((await store.find(custom.id))?.pathogen).toBeNull();
+    });
+
+    it('saves run history per scenario and deletes it with the scenario', async () => {
+      const scenario = await add('With runs');
+      await store.insertRun(scenario.id, 10, { deaths: { median: 1 } });
+      await new Promise((r) => setTimeout(r, 5));
+      const latest = await store.insertRun(scenario.id, 20, { deaths: { median: 2 } });
+      const runs = await store.listRuns(scenario.id);
+      expect(runs.map((r) => r.runs)).toEqual([20, 10]);
+      expect(runs[0].id).toBe(latest.id);
+      expect(runs[0].results).toEqual({ deaths: { median: 2 } });
+      await store.delete(scenario.id);
+      expect(await store.listRuns(scenario.id)).toEqual([]);
     });
 
     it('returns null for unknown ids and share codes', async () => {

@@ -20,6 +20,11 @@ export class ScenariosController {
     return this.scenarios.create(body);
   }
 
+  @Get(':id/runs')
+  runs(@Param('id') id: string) {
+    return this.scenarios.runs(id);
+  }
+
   @Post(':id/run')
   run(@Param('id') id: string, @Query('runs') runs?: string) {
     return this.scenarios.run(id, runs ? Number(runs) : 50);

@@ -1,15 +1,16 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   INTERVENTION_TYPES,
+  PATHOGENS,
   runEnsemble,
   type InterventionType,
   type ScenarioConfig,
   validateScenario,
 } from '@viralnet/engine';
 import { randomUUID } from 'node:crypto';
-import { SCENARIO_STORE, type ScenarioStore, type StoredScenario } from './scenario.store.js';
+import { SCENARIO_STORE, type ScenarioStore, type StoredRun, type StoredScenario } from './scenario.store.js';
 
-export type { StoredScenario } from './scenario.store.js';
+export type { StoredRun, StoredScenario } from './scenario.store.js';
 
 /**
  * Scenario rules: validation, share codes and server-side runs.
@@ -36,8 +37,8 @@ export class ScenariosService {
   }
 
   async create(body: unknown): Promise<StoredScenario> {
-    const { name, config } = parseCreateBody(body);
-    return this.store.insert({ name, config, shareCode: randomUUID().slice(0, 8) });
+    const { name, pathogen, config } = parseCreateBody(body);
+    return this.store.insert({ name, pathogen, config, shareCode: randomUUID().slice(0, 8) });
   }
 
   async remove(id: string): Promise<void> {
@@ -45,12 +46,22 @@ export class ScenariosService {
     await this.store.delete(scenario.id);
   }
 
-  /** Runs the scenario on the server with the shared engine and returns the summary. */
+  /**
+   * Runs the scenario on the server with the shared engine, saves the summary to the
+   * run history (`simulation_runs`) and returns it.
+   */
   async run(id: string, runs = 50) {
     const scenario = await this.get(id);
     const safeRuns = Math.max(1, Math.min(200, Math.round(runs) || 50));
     const result = runEnsemble(scenario.config, { runs: safeRuns });
-    return { scenarioId: scenario.id, runs: result.runs, days: result.days, summary: result.summary };
+    const saved = await this.store.insertRun(scenario.id, result.runs, result.summary);
+    return { id: saved.id, scenarioId: scenario.id, runs: result.runs, days: result.days, summary: result.summary };
+  }
+
+  /** Earlier server runs of a scenario (id or share code), newest first. */
+  async runs(id: string): Promise<StoredRun[]> {
+    const scenario = await this.get(id);
+    return this.store.listRuns(scenario.id);
   }
 }
 
@@ -60,11 +71,16 @@ function num(value: unknown, field: string): number {
   return n;
 }
 
-export function parseCreateBody(body: unknown): { name: string; config: ScenarioConfig } {
+export function parseCreateBody(body: unknown): { name: string; pathogen: string | null; config: ScenarioConfig } {
   if (!body || typeof body !== 'object') throw new BadRequestException('Body must be a JSON object');
   const b = body as Record<string, unknown>;
   const name = typeof b['name'] === 'string' ? b['name'].trim() : '';
   if (name.length < 1 || name.length > 80) throw new BadRequestException('"name" must be 1-80 characters');
+
+  const pathogen = b['pathogen'] === undefined || b['pathogen'] === null ? null : String(b['pathogen']);
+  if (pathogen !== null && !PATHOGENS.some((p) => p.id === pathogen)) {
+    throw new BadRequestException(`"pathogen" must be one of ${PATHOGENS.map((p) => p.id).join(', ')}`);
+  }
 
   const c = (b['config'] ?? {}) as Record<string, unknown>;
   const d = (c['disease'] ?? {}) as Record<string, unknown>;
@@ -99,5 +115,5 @@ export function parseCreateBody(body: unknown): { name: string; config: Scenario
   } catch (error) {
     throw new BadRequestException(error instanceof Error ? error.message : 'Invalid scenario');
   }
-  return { name, config };
+  return { name, pathogen, config };
 }

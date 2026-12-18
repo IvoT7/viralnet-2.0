@@ -58,6 +58,7 @@ viralnet/
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
 │   │   ├── data/mk-region.geo.json North Macedonia + neighbours + lakes (Natural Earth, public domain)
+│   │   ├── fonts/                  Inter TTF (OFL) for the PDF report (Cyrillic)
 │   │   └── favicon.svg
 │   └── src/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
@@ -66,12 +67,14 @@ viralnet/
 │           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command'
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
+│           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: '' in production = server features hidden)
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
 │           │   └── theme.ts        state colours (S/E/I/R/D/V), intervention colours, helpers
 │           ├── shared/             vn-chart (ECharts), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
 │           └── features/
 │               ├── landing/        home page + hero-sim.ts (agent-based canvas animation)
-│               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts
+│               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts,
+│               │                   scenario-api.ts (HTTP), my-scenarios.ts (localStorage list), saved-scenarios.ts (panel), pdf-report.ts (jsPDF)
 │               └── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
 ├── apps/server/                    NestJS API (@viralnet/server)
 │   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
@@ -106,7 +109,7 @@ npm run test:db        # Prisma store tests against the real database
 npm run db:down        # stop PostgreSQL
 ```
 
-Current test count: engine 21, server 9 unit + 4 API + 5 database, web 6. Never lower it; add tests with new logic.
+Current test count: engine 21, server 13 unit + 5 API + 8 database, web 15. Never lower it; add tests with new logic.
 
 ---
 
@@ -174,7 +177,7 @@ Current test count: engine 21, server 9 unit + 4 API + 5 database, web 6. Never 
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
-| FR-07 | M2 Lab | Save, share by link, export CSV and PDF | 🟡 share + CSV done; save to server + PDF missing |
+| FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
 | FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14) |
 | FR-10 | M3 Command | End of game with result and leaderboard | 🟡 result done, leaderboard missing |
@@ -211,7 +214,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 1. ✅ `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (all 12 tables) — Dec 2026.
 2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
 3. Auth (Konstantin): register/login/logout, bcrypt, JWT, roles; Angular: login/register pages, `authGuard`, `adminGuard`, HTTP interceptor adding the token, profile page.
-4. Connect the Lab to the API: "Save scenario" + "My scenarios" for logged-in users (FR-07, FR-02).
+4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
 5. Host the server (Render or Railway) + `environment` config for the API URL in Angular.
 
 **Phase 2 — MVP complete**

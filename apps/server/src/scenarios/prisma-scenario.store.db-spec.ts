@@ -1,6 +1,7 @@
+import { PATHOGENS } from '@viralnet/engine';
 import { describeScenarioStore } from '../../test/scenario-store.contract.js';
 import { createPrismaClient } from '../database/prisma.js';
-import { PrismaScenarioStore } from './prisma-scenario.store.js';
+import { PrismaScenarioStore, syncPathogens } from './prisma-scenario.store.js';
 import { ScenariosService } from './scenarios.service.js';
 
 // Runs against the real PostgreSQL from DATABASE_URL (docker-compose.yml locally, a service in CI):
@@ -9,7 +10,18 @@ const url = process.env['DATABASE_URL'];
 if (!url) throw new Error('DATABASE_URL is not set. Start the database (docker compose up -d) and copy .env.example to .env.');
 
 const prisma = createPrismaClient(url);
+beforeAll(() => syncPathogens(prisma));
 afterAll(() => prisma.$disconnect());
+
+describe('pathogens table', () => {
+  it('holds every engine preset after the sync, and the sync can run twice', async () => {
+    await syncPathogens(prisma);
+    const rows = await prisma.pathogen.findMany();
+    expect(rows.map((r) => r.slug).sort()).toEqual(PATHOGENS.map((p) => p.id).sort());
+    const covid = rows.find((r) => r.slug === 'covid19')!;
+    expect(covid.beta).toBeCloseTo(2.8 / 7);
+  });
+});
 
 describeScenarioStore('PostgreSQL', () => new PrismaScenarioStore(prisma));
 
@@ -18,6 +30,7 @@ describe('ScenariosService on PostgreSQL', () => {
     const service = new ScenariosService(new PrismaScenarioStore(prisma));
     const created = await service.create({
       name: 'DB e2e',
+      pathogen: 'influenza',
       config: {
         population: 50000,
         initialInfected: 5,
@@ -27,8 +40,10 @@ describe('ScenariosService on PostgreSQL', () => {
       },
     });
     expect((await service.get(created.shareCode)).name).toBe('DB e2e');
+    expect(created.pathogen).toBe('influenza');
     const result = await service.run(created.id, 5);
     expect(result.runs).toBe(5);
+    expect((await service.runs(created.shareCode)).map((r) => r.id)).toEqual([result.id]);
     await service.remove(created.id);
     await expect(service.get(created.id)).rejects.toThrow('not found');
   });

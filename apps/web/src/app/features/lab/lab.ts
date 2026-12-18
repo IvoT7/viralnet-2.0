@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   type AbstractControl,
@@ -19,7 +19,7 @@ import {
   type ScenarioConfig,
   seriesToCsv,
 } from '@viralnet/engine';
-import { debounceTime, map, startWith } from 'rxjs';
+import { debounceTime, finalize, map, startWith } from 'rxjs';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { COMPARE_COLORS, INTERVENTION_COLORS, STATE_COLORS } from '../../core/theme';
@@ -28,6 +28,10 @@ import { CountUpDirective } from '../../shared/count-up.directive';
 import { SliderField } from '../../shared/slider-field';
 import { ToastService } from '../../shared/toast';
 import { type LabView, mainChart, type PinnedScenario, rtChart } from './lab-charts';
+import { MyScenarios, type SavedRef } from './my-scenarios';
+import { downloadPdfReport } from './pdf-report';
+import { SavedScenarios } from './saved-scenarios';
+import { ScenarioApi } from './scenario-api';
 import { SimulationService } from './simulation.service';
 
 type InterventionForm = FormGroup<{
@@ -87,7 +91,17 @@ function infectedWithinPopulation(control: AbstractControl): ValidationErrors | 
 @Component({
   selector: 'vn-lab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, Chart, CountUpDirective, SliderField],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TranslatePipe,
+    LocalizedPipe,
+    NumberPipe,
+    Chart,
+    CountUpDirective,
+    SliderField,
+    SavedScenarios,
+  ],
   providers: [SimulationService],
   templateUrl: './lab.html',
   styleUrl: './lab.css',
@@ -95,11 +109,25 @@ function infectedWithinPopulation(control: AbstractControl): ValidationErrors | 
 export class Lab implements OnInit {
   /** ?s=... query parameter with a shared scenario (bound by the router). */
   readonly s = input<string>();
+  /** ?id=... query parameter: a scenario saved on the server (id or share code). */
+  readonly id = input<string>();
 
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sim = inject(SimulationService);
   protected readonly i18n = inject(I18n);
   private readonly toast = inject(ToastService);
+  protected readonly api = inject(ScenarioApi);
+  protected readonly myScenarios = inject(MyScenarios);
+
+  private readonly mainChartRef = viewChild<Chart>('mainChart');
+  private readonly rtChartRef = viewChild<Chart>('rtChart');
+
+  protected readonly saving = signal(false);
+  protected readonly exporting = signal(false);
+  /** Name of the scenario loaded from or saved to the server (title of the PDF). */
+  protected readonly scenarioName = signal<string | null>(null);
+  /** Share code of the scenario loaded from or saved to the server. */
+  private readonly shareCode = signal<string | null>(null);
 
   protected readonly pathogens = PATHOGENS;
   protected readonly interventionTypes = INTERVENTION_TYPES;
@@ -147,6 +175,13 @@ export class Lab implements OnInit {
     );
   });
 
+  /** "COVID-19, 1.840.000 people" — the name suggested when saving. */
+  protected readonly defaultName = computed(() => {
+    const v = this.value();
+    const name = this.i18n.pick(getPathogen(v.pathogenId).name);
+    return `${name}${this.isCustom() ? '*' : ''}, ${this.i18n.format(v.population, 'compact')}`;
+  });
+
   protected readonly herdImmunity = computed(() => Math.max(0, 1 - 1 / Math.max(0.01, this.value().r0)));
 
   protected readonly mainOptions = computed(() => {
@@ -179,8 +214,10 @@ export class Lab implements OnInit {
   }
 
   ngOnInit(): void {
+    const id = this.id();
     const shared = this.s();
-    if (shared) this.loadShared(shared);
+    if (id && this.api.enabled) this.loadFromServer(id);
+    else if (shared) this.loadShared(shared);
   }
 
   protected get interventions() {
@@ -293,27 +330,177 @@ export class Lab implements OnInit {
     }
   }
 
+  /** Saves the current scenario to the server, remembers it in "My scenarios" and copies its short link. */
+  protected saveToServer(name: string): void {
+    const v = this.form.getRawValue();
+    if (this.form.invalid) {
+      this.toast.show(this.i18n.t('lab.fixErrors'), 'danger');
+      return;
+    }
+    this.saving.set(true);
+    this.api
+      .save(name, v.pathogenId, this.toConfig())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: async (saved) => {
+          this.myScenarios.add({ id: saved.id, name: saved.name, shareCode: saved.shareCode, createdAt: saved.createdAt });
+          this.scenarioName.set(saved.name);
+          this.shareCode.set(saved.shareCode);
+          const url = this.serverLink(saved.shareCode);
+          history.replaceState(history.state, '', url);
+          try {
+            await navigator.clipboard.writeText(url);
+            this.toast.show(this.i18n.t('saved.savedCopied'), 'success');
+          } catch {
+            this.toast.show(this.i18n.t('saved.saved'), 'success');
+          }
+        },
+        error: () => this.toast.show(this.i18n.t('saved.offline'), 'danger', 4500),
+      });
+  }
+
+  protected openSaved(ref: SavedRef): void {
+    this.loadFromServer(ref.shareCode);
+  }
+
+  protected removeSaved(ref: SavedRef): void {
+    this.api.remove(ref.id).subscribe({
+      next: () => {
+        this.myScenarios.remove(ref.id);
+        this.toast.show(this.i18n.t('saved.deleted'), 'success');
+      },
+      error: (error: { status?: number }) => {
+        // Already gone on the server: just forget it here too.
+        if (error.status === 404) this.myScenarios.remove(ref.id);
+        else this.toast.show(this.i18n.t('saved.offline'), 'danger', 4500);
+      },
+    });
+  }
+
+  /** A4 report: parameters, measures, results and both charts (FR-07). */
+  protected async exportPdf(): Promise<void> {
+    const r = this.result();
+    if (!r || this.exporting()) return;
+    const v = this.form.getRawValue();
+    const pathogen = getPathogen(v.pathogenId);
+    this.exporting.set(true);
+    try {
+      await downloadPdfReport(
+        {
+          title: this.scenarioName() ?? this.defaultName(),
+          diseaseName: this.i18n.pick(pathogen.name),
+          custom: this.isCustom(),
+          r0: v.r0,
+          incubationDays: v.incubationDays,
+          infectiousDays: v.infectiousDays,
+          ifrPct: v.ifrPct,
+          population: v.population,
+          initialInfected: v.initialInfected,
+          days: v.days,
+          runs: r.runs,
+          seed: v.seed,
+          interventions: v.interventions,
+          summary: r.summary,
+          herdImmunity: this.herdImmunity(),
+          mainChart: this.mainChartRef()?.toPng(),
+          rtChart: this.rtChartRef()?.toPng(),
+          link: this.shareCode() ? this.serverLink(this.shareCode()!) : undefined,
+          date: new Date(),
+        },
+        (key, params) => this.i18n.t(key, params),
+        (value, style) => this.i18n.format(value, style),
+        `viralnet-${v.pathogenId}-${v.days}d.pdf`,
+      );
+      this.toast.show(this.i18n.t('pdf.done'), 'success');
+    } catch {
+      this.toast.show(this.i18n.t('pdf.failed'), 'danger');
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  private loadFromServer(idOrCode: string): void {
+    this.api.get(idOrCode).subscribe({
+      next: (saved) => {
+        const c = saved.config;
+        this.applyScenario({
+          pathogenId: saved.pathogen ?? 'covid19',
+          r0: c.disease.r0,
+          incubationDays: c.disease.incubationDays,
+          infectiousDays: c.disease.infectiousDays,
+          ifrPct: Math.round(c.disease.ifr * 100 * 1000) / 1000,
+          population: c.population,
+          initialInfected: c.initialInfected,
+          days: c.days,
+          seed: c.seed ?? 42,
+          interventions: c.interventions.map((iv) => [iv.type, iv.startDay, iv.endDay]),
+        });
+        this.scenarioName.set(saved.name);
+        this.shareCode.set(saved.shareCode);
+        history.replaceState(history.state, '', this.serverLink(saved.shareCode));
+        this.toast.show(this.i18n.t('saved.loaded', { name: saved.name }), 'success');
+      },
+      error: (error: { status?: number }) =>
+        this.toast.show(this.i18n.t(error.status === 404 ? 'saved.notFound' : 'saved.offline'), 'danger', 4500),
+    });
+  }
+
+  private serverLink(shareCode: string): string {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('id', shareCode);
+    return url.toString();
+  }
+
+  private applyScenario(d: {
+    pathogenId: string;
+    r0: number;
+    incubationDays: number;
+    infectiousDays: number;
+    ifrPct: number;
+    population: number;
+    initialInfected: number;
+    days: number;
+    seed: number;
+    runs?: number;
+    interventions: [InterventionType, number, number][];
+  }): void {
+    this.interventions.clear({ emitEvent: false });
+    for (const [type, start, end] of d.interventions) {
+      if (INTERVENTION_TYPES.includes(type)) {
+        this.interventions.push(this.interventionGroup(type, Number(start), Number(end)), { emitEvent: false });
+      }
+    }
+    this.form.patchValue({
+      pathogenId: PATHOGENS.some((p) => p.id === d.pathogenId) ? d.pathogenId : 'covid19',
+      r0: Number(d.r0),
+      incubationDays: Number(d.incubationDays),
+      infectiousDays: Number(d.infectiousDays),
+      ifrPct: Number(d.ifrPct),
+      population: Number(d.population),
+      initialInfected: Number(d.initialInfected),
+      days: Number(d.days),
+      seed: Number(d.seed),
+      ...(d.runs ? { runs: Number(d.runs) } : {}),
+    });
+  }
+
   private loadShared(encoded: string): void {
     try {
       const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
       const d = JSON.parse(json) as SharedScenario;
-      this.interventions.clear({ emitEvent: false });
-      for (const [type, start, end] of d.iv ?? []) {
-        if (INTERVENTION_TYPES.includes(type)) {
-          this.interventions.push(this.interventionGroup(type, Number(start), Number(end)), { emitEvent: false });
-        }
-      }
-      this.form.patchValue({
-        pathogenId: PATHOGENS.some((p) => p.id === d.p) ? d.p : 'covid19',
-        r0: Number(d.r0),
-        incubationDays: Number(d.inc),
-        infectiousDays: Number(d.inf),
-        ifrPct: Number(d.ifr),
-        population: Number(d.pop),
-        initialInfected: Number(d.i0),
-        days: Number(d.d),
-        runs: Number(d.n),
-        seed: Number(d.seed),
+      this.applyScenario({
+        pathogenId: d.p,
+        r0: d.r0,
+        incubationDays: d.inc,
+        infectiousDays: d.inf,
+        ifrPct: d.ifr,
+        population: d.pop,
+        initialInfected: d.i0,
+        days: d.d,
+        runs: d.n,
+        seed: d.seed,
+        interventions: d.iv ?? [],
       });
       this.toast.show(this.i18n.t('lab.loadedShared'), 'success');
     } catch {

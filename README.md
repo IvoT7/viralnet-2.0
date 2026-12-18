@@ -104,9 +104,10 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
 | GET | `/api/scenarios` | Saved scenarios (PostgreSQL, or memory without `DATABASE_URL`) |
-| POST | `/api/scenarios` | Save a scenario (validated) |
+| POST | `/api/scenarios` | Save a scenario (validated): `{ name, pathogen?, config }` |
 | GET | `/api/scenarios/:id` | One scenario (by id or share code) |
-| POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, returns summary |
+| GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
+| POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
 | DELETE | `/api/scenarios/:id` | Delete |
 
 ## Angular concepts → where we used them
@@ -123,10 +124,14 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
-| HttpClient | map geometry in `map-view.ts` |
-| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal` |
+| HttpClient | map geometry in `map-view.ts`; REST calls in `features/lab/scenario-api.ts` |
+| `InjectionToken` + environment files (`fileReplacements`) | `core/api/api-url.ts`, `src/environments/` (API URL per build) |
+| Component communication with `input()` / `output()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls) |
+| `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF |
+| Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`) |
+| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves |
 | Web Worker | `features/lab/simulation.worker.ts` |
-| Unit tests | `*.spec.ts` (Vitest) |
+| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components |
 
 ## Deploy
 

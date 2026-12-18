@@ -46,6 +46,19 @@ describe('ScenariosService', () => {
     expect(result.summary.peakInfected.median).toBeGreaterThan(0);
   });
 
+  it('accepts a known disease preset and rejects an unknown one', async () => {
+    expect((await service.create({ ...validBody, pathogen: 'covid19' })).pathogen).toBe('covid19');
+    expect((await service.create(validBody)).pathogen).toBeNull();
+    await expect(service.create({ ...validBody, pathogen: 'zombie' })).rejects.toThrow(BadRequestException);
+  });
+
+  it('keeps a history of server runs', async () => {
+    const created = await service.create(validBody);
+    const first = await service.run(created.id, 5);
+    const second = await service.run(created.shareCode, 6);
+    expect((await service.runs(created.id)).map((r) => r.id)).toEqual([second.id, first.id]);
+  });
+
   it('deletes scenarios', async () => {
     const created = await service.create(validBody);
     await service.remove(created.id);

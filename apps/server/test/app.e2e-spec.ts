@@ -53,6 +53,17 @@ describe('ViralNet API (e2e)', () => {
       .post(`/api/scenarios/${created.body.id}/run?runs=5`)
       .expect(201)
       .expect((res) => expect(res.body.runs).toBe(5));
+    await request(app.getHttpServer())
+      .get(`/api/scenarios/${created.body.id}/runs`)
+      .expect(200)
+      .expect((res) => expect(res.body).toHaveLength(1));
+  });
+
+  it('rejects an unknown disease preset', () => {
+    return request(app.getHttpServer())
+      .post('/api/scenarios')
+      .send({ name: 'bad', pathogen: 'zombie', config: {} })
+      .expect(400);
   });
 
   it('finds a scenario by share code, then deletes it', async () => {

@@ -221,6 +221,47 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   },
   'lab.tryCommand': { mk: 'Пробај го истото во Командната сала', en: 'Try it in the Command Center' },
 
+  // ----- Lab: saved scenarios (server) -----
+  'saved.title': { mk: 'Зачувај на серверот', en: 'Save to the server' },
+  'saved.name': { mk: 'Име на сценариото', en: 'Scenario name' },
+  'saved.save': { mk: 'Зачувај', en: 'Save' },
+  'saved.saving': { mk: 'Се зачувува…', en: 'Saving…' },
+  'saved.hint': {
+    mk: 'Добиваш краток линк што може да го отвори секој.',
+    en: 'You get a short link that anyone can open.',
+  },
+  'saved.mine': { mk: 'Мои сценарија', en: 'My scenarios' },
+  'saved.open': { mk: 'Отвори', en: 'Open' },
+  'saved.delete': { mk: 'Избриши', en: 'Delete' },
+  'saved.saved': { mk: 'Сценариото е зачувано', en: 'Scenario saved' },
+  'saved.savedCopied': { mk: 'Зачувано. Линкот е копиран', en: 'Saved. Link copied' },
+  'saved.deleted': { mk: 'Сценариото е избришано', en: 'Scenario deleted' },
+  'saved.loaded': { mk: 'Вчитано: {name}', en: 'Loaded: {name}' },
+  'saved.notFound': { mk: 'Ова сценарио не постои (можеби е избришано)', en: 'This scenario does not exist (maybe it was deleted)' },
+  'saved.offline': {
+    mk: 'Серверот не е достапен. Обиди се повторно подоцна.',
+    en: 'The server is not reachable. Please try again later.',
+  },
+
+  // ----- Lab: PDF report -----
+  'pdf.button': { mk: 'PDF', en: 'PDF' },
+  'pdf.working': { mk: 'PDF…', en: 'PDF…' },
+  'pdf.done': { mk: 'PDF извештајот е преземен', en: 'PDF report downloaded' },
+  'pdf.failed': { mk: 'PDF извештајот не успеа', en: 'Could not create the PDF report' },
+  'pdf.kind': { mk: 'Извештај од лабораторијата', en: 'Simulation Lab report' },
+  'pdf.subtitle': { mk: 'Создадено на {date} · viralnet-mk.netlify.app', en: 'Created on {date} · viralnet-mk.netlify.app' },
+  'pdf.parameters': { mk: 'Параметри', en: 'Parameters' },
+  'pdf.initialInfected': { mk: 'Почетно заразени', en: 'Initially infected' },
+  'pdf.dayRange': { mk: 'ден {from} – {to}', en: 'day {from} – {to}' },
+  'pdf.noMeasures': { mk: 'Без мерки', en: 'No measures' },
+  'pdf.results': { mk: 'Резултати', en: 'Results' },
+  'pdf.median': { mk: 'Медијана', en: 'Median' },
+  'pdf.range': { mk: 'Опсег (10–90 перцентил)', en: 'Range (10th–90th percentile)' },
+  'pdf.footnote': {
+    mk: 'Резултат од {runs} стохастички симулации (SEIR-D). Бројките за болестите се илустративни и служат за учење, не за прогноза.',
+    en: 'Result of {runs} stochastic simulations (SEIR-D). Disease figures are illustrative, for learning, not forecasting.',
+  },
+
   'kpi.peak': { mk: 'Врв на заразени', en: 'Peak infected' },
   'kpi.peakDay': { mk: 'Ден на врвот', en: 'Peak day' },
   'kpi.infected': { mk: 'Заразени вкупно', en: 'Ever infected' },
