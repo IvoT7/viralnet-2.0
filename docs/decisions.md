@@ -6,6 +6,12 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-18 — PostgreSQL 17 + Prisma 7, with an in-memory fallback (Phase 1, steps 1–2)
+- `docker-compose.yml` runs PostgreSQL 17 locally; `apps/server/prisma/schema.prisma` has all 12 tables from the spec (§7), snake_case table names, JSONB for scenario configs, run results and game actions. First migration: `prisma/migrations/…_init`.
+- **Prisma 7** (latest stable) with the new `prisma-client` generator and the `@prisma/adapter-pg` driver adapter: no native query engine, ESM output that fits our NestJS ESM build. The client is generated into `src/generated/` (git-ignored) before build/test/start.
+- `ScenariosService` keeps its method contract (now async) and talks to a `ScenarioStore`: PostgreSQL when `DATABASE_URL` is set, in memory when it is not. Why: tests, CI and anyone without Docker can still run the API, and the same contract tests prove both stores behave the same. CI runs the database tests against a real PostgreSQL service.
+- Not done yet: seeding `pathogens`/`regions` from the engine presets, saving runs to `simulation_runs`. Auth (Konstantin) builds on the `users` table. *(Active)*
+
 ### 2026-12-17 — Code is written in Claude Code; planning stays in the Claude Project chat
 Claude Code works directly in the repo, runs tests and builds, and fits the branch/PR workflow. The Project chat keeps the big picture (spec, professor, hosting, reviews). Important decisions from either place are recorded **here**. *(Active)*
 

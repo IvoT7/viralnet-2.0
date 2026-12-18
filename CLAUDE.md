@@ -39,11 +39,12 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Visuals | **deck.gl 9** (3D map, no basemap tiles), **Apache ECharts 6** (via our own `vn-chart` wrapper), Canvas 2D (landing animation) |
 | Engine | `@viralnet/engine` — pure TypeScript: stochastic SEIR-D, ensemble runs, 20-city travel model, game rules |
 | Backend | **NestJS 12** (ESM, runs on Express), REST under `/api` |
+| Database | **PostgreSQL 17** (`docker-compose.yml`) + **Prisma 7** (`prisma-client` generator, `@prisma/adapter-pg`) |
 | Tests | Vitest everywhere (engine, server, web), Supertest for the API |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
 | Hosting | **Netlify** (frontend only). Server not hosted yet. |
-| Planned | PostgreSQL + Prisma (Phase 1), JWT auth (Phase 1), Socket.IO (Phase 3), Playwright e2e (Phase 5) |
+| Planned | JWT auth (Phase 1), Socket.IO (Phase 3), Playwright e2e (Phase 5) |
 
 Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 
@@ -73,9 +74,14 @@ viralnet/
 │               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts
 │               └── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
 ├── apps/server/                    NestJS API (@viralnet/server)
-│   └── src/  main.ts, app.module.ts, health/, pathogens/, scenarios/ (in-memory store + validation)
+│   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
+│   ├── prisma.config.ts             Prisma CLI config (reads apps/server/.env)
+│   ├── .env.example                 copy to .env: DATABASE_URL, PORT
+│   └── src/  main.ts, app.module.ts, health/, pathogens/, database/prisma.ts,
+│             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory), generated/ (git-ignored)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, engine.spec.ts
+├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── docs/                           specification.md, decisions.md, screenshots/
 ├── .github/                        ci.yml, deploy-pages.yml (manual only, Netlify is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
@@ -94,9 +100,13 @@ npm test               # engine + server + web tests (must pass before every PR)
 npm run build          # engine + web + server production builds
 npm run test:engine    # engine only (fast)
 npm run test:e2e -w @viralnet/server   # API tests
+npm run db:up          # start PostgreSQL in Docker (docker-compose.yml)
+npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
+npm run test:db        # Prisma store tests against the real database
+npm run db:down        # stop PostgreSQL
 ```
 
-Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add tests with new logic.
+Current test count: engine 21, server 9 unit + 4 API + 5 database, web 6. Never lower it; add tests with new logic.
 
 ---
 
@@ -126,7 +136,9 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 
 ### Server (`apps/server`)
 - NestJS 12, ESM: relative imports end in `.js`. Global prefix `api`. Validate input in services and throw `BadRequestException` with a clear message.
-- Scenario store is **in memory** (Phase 0). Phase 1 replaces it with PostgreSQL but must keep the same service method contract.
+- Storage: `ScenariosService` talks to a `ScenarioStore` (token `SCENARIO_STORE`). With `DATABASE_URL` set it is `PrismaScenarioStore` (PostgreSQL); without it, `InMemoryScenarioStore` (tests, CI unit/API tests, running without Docker). Both pass the same contract tests (`test/scenario-store.contract.ts`). New tables follow the same idea: a store interface + Prisma implementation.
+- Prisma 7: the client is generated into `src/generated/prisma` (git-ignored) by `prisma generate`, which runs automatically before `build`, `test`, `test:e2e`, `test:db` and `start`. Import it from `../generated/prisma/client.js`. Change the schema → `npm run db:migrate -w @viralnet/server -- --name what_changed` and commit the new folder in `prisma/migrations/`.
+- `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
@@ -195,8 +207,8 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
 
 **Phase 1 — core (next)**
-1. `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (users, pathogens, scenarios, simulation_runs, regions, region_links, game_sessions, game_players, game_events, achievements, user_achievements, covid_daily).
-2. Replace the in-memory `ScenariosService` with Prisma (same method contract).
+1. ✅ `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (all 12 tables) — Dec 2026.
+2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
 3. Auth (Konstantin): register/login/logout, bcrypt, JWT, roles; Angular: login/register pages, `authGuard`, `adminGuard`, HTTP interceptor adding the token, profile page.
 4. Connect the Lab to the API: "Save scenario" + "My scenarios" for logged-in users (FR-07, FR-02).
 5. Host the server (Render or Railway) + `environment` config for the API URL in Angular.

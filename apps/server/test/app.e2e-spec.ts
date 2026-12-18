@@ -21,7 +21,11 @@ describe('ViralNet API (e2e)', () => {
     return request(app.getHttpServer())
       .get('/api/health')
       .expect(200)
-      .expect((res) => expect(res.body.status).toBe('ok'));
+      .expect((res) => {
+        expect(res.body.status).toBe('ok');
+        // No DATABASE_URL in tests, so scenarios stay in memory.
+        expect(res.body.storage).toBe('memory');
+      });
   });
 
   it('GET /api/pathogens returns the shared presets', () => {
@@ -49,6 +53,29 @@ describe('ViralNet API (e2e)', () => {
       .post(`/api/scenarios/${created.body.id}/run?runs=5`)
       .expect(201)
       .expect((res) => expect(res.body.runs).toBe(5));
+  });
+
+  it('finds a scenario by share code, then deletes it', async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/api/scenarios')
+      .send({
+        name: 'share me',
+        config: {
+          population: 20000,
+          initialInfected: 3,
+          days: 90,
+          disease: { r0: 1.8, incubationDays: 3, infectiousDays: 5, ifr: 0.002 },
+          interventions: [{ type: 'masks', startDay: 5, endDay: 60 }],
+        },
+      })
+      .expect(201);
+    await request(server)
+      .get(`/api/scenarios/${created.body.shareCode}`)
+      .expect(200)
+      .expect((res) => expect(res.body.id).toBe(created.body.id));
+    await request(server).delete(`/api/scenarios/${created.body.id}`).expect(204);
+    await request(server).get(`/api/scenarios/${created.body.id}`).expect(404);
   });
 
   afterEach(async () => {

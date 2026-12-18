@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { InMemoryScenarioStore } from './scenario.store.js';
 import { ScenariosService } from './scenarios.service.js';
 
 const validBody = {
@@ -16,37 +17,38 @@ describe('ScenariosService', () => {
   let service: ScenariosService;
 
   beforeEach(() => {
-    service = new ScenariosService();
+    service = new ScenariosService(new InMemoryScenarioStore());
   });
 
-  it('creates, lists and finds scenarios', () => {
-    const created = service.create(validBody);
+  it('creates, lists and finds scenarios', async () => {
+    const created = await service.create(validBody);
     expect(created.id).toBeTruthy();
-    expect(service.list()).toHaveLength(1);
-    expect(service.get(created.id).name).toBe('COVID-19, early masks');
-    expect(service.get(created.shareCode).id).toBe(created.id);
+    expect(await service.list()).toHaveLength(1);
+    expect((await service.get(created.id)).name).toBe('COVID-19, early masks');
+    expect((await service.get(created.shareCode)).id).toBe(created.id);
   });
 
-  it('rejects invalid scenarios', () => {
-    expect(() => service.create({ name: '', config: validBody.config })).toThrow(BadRequestException);
-    expect(() => service.create({ ...validBody, config: { ...validBody.config, population: 0 } })).toThrow(
+  it('rejects invalid scenarios', async () => {
+    await expect(service.create({ name: '', config: validBody.config })).rejects.toThrow(BadRequestException);
+    await expect(service.create({ ...validBody, config: { ...validBody.config, population: 0 } })).rejects.toThrow(
       BadRequestException,
     );
-    expect(() =>
+    await expect(
       service.create({ ...validBody, config: { ...validBody.config, interventions: [{ type: 'magic', startDay: 0, endDay: 1 }] } }),
-    ).toThrow(BadRequestException);
+    ).rejects.toThrow(BadRequestException);
+    expect(await service.list()).toHaveLength(0);
   });
 
-  it('runs a scenario with the shared engine', () => {
-    const created = service.create(validBody);
-    const result = service.run(created.id, 10);
+  it('runs a scenario with the shared engine', async () => {
+    const created = await service.create(validBody);
+    const result = await service.run(created.id, 10);
     expect(result.runs).toBe(10);
     expect(result.summary.peakInfected.median).toBeGreaterThan(0);
   });
 
-  it('deletes scenarios', () => {
-    const created = service.create(validBody);
-    service.remove(created.id);
-    expect(() => service.get(created.id)).toThrow(NotFoundException);
+  it('deletes scenarios', async () => {
+    const created = await service.create(validBody);
+    await service.remove(created.id);
+    await expect(service.get(created.id)).rejects.toThrow(NotFoundException);
   });
 });

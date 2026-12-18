@@ -43,9 +43,10 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Visuals | deck.gl (3D map), Apache ECharts (charts), Canvas 2D (landing animation) |
 | Engine | `@viralnet/engine` — stochastic SEIR-D + multi-city model + game rules, pure TypeScript |
 | Backend | NestJS 12 (Express), REST API |
+| Database | PostgreSQL 17 (Docker) + Prisma 7 |
 | Tests | Vitest (engine, server, web), Supertest (API) |
 | CI/CD | GitHub Actions (tests on every push and PR), Netlify (auto-deploy from `master`) |
-| Next phases | PostgreSQL + Prisma, JWT auth, Socket.IO (multiplayer & audience mode) |
+| Next phases | JWT auth, Socket.IO (multiplayer & audience mode) |
 
 ## Project structure
 
@@ -60,7 +61,7 @@ viralnet/
 │   │           ├── landing/    home page + live particle simulation
 │   │           ├── lab/        Simulation Lab + Web Worker
 │   │           └── command/    Command Center: 3D map, game service
-│   └── server/                 NestJS API
+│   └── server/                 NestJS API (prisma/ = database schema + migrations)
 ├── packages/
 │   └── engine/                 shared SEIR engine (used by web AND server)
 ├── docs/                       specification, screenshots
@@ -79,14 +80,28 @@ npm test             # all tests: engine, server, web
 npm run build        # production builds
 ```
 
-## API (Phase 0)
+### Database (PostgreSQL)
+
+The API works without a database (scenarios are then kept in memory). To save them for real you need **Docker Desktop**:
+
+```powershell
+npm run db:up                                              # start PostgreSQL (docker-compose.yml)
+Copy-Item apps/server/.env.example apps/server/.env        # DATABASE_URL for the API
+npm run db:migrate                                         # create the tables
+npm run dev:server                                         # /api/health now says "storage": "postgres"
+npm run test:db                                            # tests against the real database
+```
+
+The schema (12 tables from the specification, §7) is in `apps/server/prisma/schema.prisma`. `npm run db:studio -w @viralnet/server` opens a table viewer.
+
+## API
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | `/api/health` | Service status |
+| GET | `/api/health` | Service status (`storage`: `postgres` or `memory`) |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
-| GET | `/api/scenarios` | Saved scenarios (in memory until Phase 1) |
+| GET | `/api/scenarios` | Saved scenarios (PostgreSQL, or memory without `DATABASE_URL`) |
 | POST | `/api/scenarios` | Save a scenario (validated) |
 | GET | `/api/scenarios/:id` | One scenario (by id or share code) |
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, returns summary |
@@ -130,7 +145,7 @@ The frontend is hosted on **Netlify** (project `viralnet-mk`): every push to `ma
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Setup, specification, this demo | ✅ Done |
-| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine done |
+| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine + database done |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |

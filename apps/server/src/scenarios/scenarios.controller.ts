@@ -28,6 +28,6 @@ export class ScenariosController {
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('id') id: string) {
-    this.scenarios.remove(id);
+    return this.scenarios.remove(id);
   }
 }

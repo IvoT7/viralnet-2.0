@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   INTERVENTION_TYPES,
   runEnsemble,
@@ -7,54 +7,47 @@ import {
   validateScenario,
 } from '@viralnet/engine';
 import { randomUUID } from 'node:crypto';
+import { SCENARIO_STORE, type ScenarioStore, type StoredScenario } from './scenario.store.js';
 
-export interface StoredScenario {
-  id: string;
-  name: string;
-  shareCode: string;
-  config: ScenarioConfig;
-  createdAt: string;
-}
+export type { StoredScenario } from './scenario.store.js';
 
 /**
- * In-memory scenario store (Phase 0). The public methods are the contract
- * the PostgreSQL version must keep in Phase 1.
+ * Scenario rules: validation, share codes and server-side runs.
+ * Storage is behind ScenarioStore (PostgreSQL via Prisma, or in memory), so the
+ * public methods below stay the same contract as in Phase 0, now async.
  */
 @Injectable()
 export class ScenariosService {
-  private readonly scenarios = new Map<string, StoredScenario>();
+  constructor(@Inject(SCENARIO_STORE) private readonly store: ScenarioStore) {}
 
-  list(): StoredScenario[] {
-    return [...this.scenarios.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  /** "postgres" or "memory", shown by /api/health. */
+  get storage(): ScenarioStore['kind'] {
+    return this.store.kind;
   }
 
-  get(id: string): StoredScenario {
-    const found = this.scenarios.get(id) ?? this.list().find((s) => s.shareCode === id);
+  list(): Promise<StoredScenario[]> {
+    return this.store.list();
+  }
+
+  async get(id: string): Promise<StoredScenario> {
+    const found = await this.store.find(id);
     if (!found) throw new NotFoundException(`Scenario "${id}" not found`);
     return found;
   }
 
-  create(body: unknown): StoredScenario {
+  async create(body: unknown): Promise<StoredScenario> {
     const { name, config } = parseCreateBody(body);
-    const scenario: StoredScenario = {
-      id: randomUUID(),
-      name,
-      shareCode: randomUUID().slice(0, 8),
-      config,
-      createdAt: new Date().toISOString(),
-    };
-    this.scenarios.set(scenario.id, scenario);
-    return scenario;
+    return this.store.insert({ name, config, shareCode: randomUUID().slice(0, 8) });
   }
 
-  remove(id: string): void {
-    const scenario = this.get(id);
-    this.scenarios.delete(scenario.id);
+  async remove(id: string): Promise<void> {
+    const scenario = await this.get(id);
+    await this.store.delete(scenario.id);
   }
 
   /** Runs the scenario on the server with the shared engine and returns the summary. */
-  run(id: string, runs = 50) {
-    const scenario = this.get(id);
+  async run(id: string, runs = 50) {
+    const scenario = await this.get(id);
     const safeRuns = Math.max(1, Math.min(200, Math.round(runs) || 50));
     const result = runEnsemble(scenario.config, { runs: safeRuns });
     return { scenarioId: scenario.id, runs: result.runs, days: result.days, summary: result.summary };

@@ -20,6 +20,10 @@
     "build:server": "npm run build:engine && npm run build -w @viralnet/server",
     "test": "npm run test -w @viralnet/engine && npm run build:engine && npm run test -w @viralnet/server && npm run test -w @viralnet/web",
     "test:engine": "npm run test -w @viralnet/engine",
-    "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\""
+    "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\"",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @viralnet/server",
+    "test:db": "npm run build:engine && npm run test:db -w @viralnet/server"
   }
 }
