@@ -76,7 +76,7 @@ Requirements: **Node.js 22.22+ or 24.15+** (LTS) and npm 10+. Check with `node -
 ```bash
 npm install          # installs everything (npm workspaces)
 npm run dev          # web app → http://localhost:4200
-npm run dev:server   # API → http://localhost:3000/api/health
+npm run dev:server   # API → http://localhost:3001/api/health
 npm test             # all tests: engine, server, web
 npm run build        # production builds
 ```

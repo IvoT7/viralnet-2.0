@@ -13,7 +13,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   app.enableCors({ origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] });
-  const port = Number(process.env.PORT ?? 3000);
+  // 3001, not 3000: port 3000 is often taken on our laptops.
+  const port = Number(process.env.PORT ?? 3001);
   await app.listen(port);
   Logger.log(`ViralNet API running on http://localhost:${port}/api`, 'Bootstrap');
 }

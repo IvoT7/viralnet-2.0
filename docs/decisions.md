@@ -17,7 +17,7 @@ Format: **date — decision.** Why. *(Status)*
 ### 2026-12-18 — Lab saves to the server; PDF report with jsPDF (FR-07)
 - **Save to server:** `POST /api/scenarios` with the disease preset (`pathogen`, linked to the `pathogens` table, which the server fills from the engine presets on start). The answer has a short `shareCode`; the link `/lab?id=CODE` opens it for anyone. The old `?s=` link (whole scenario in the URL) still works and needs no server.
 - **"My scenarios"** is the list saved from this browser (localStorage) until login exists; then it becomes per user.
-- **Server features only when an API is configured:** `src/environments/environment.ts` has `apiUrl: ''` for production, so the Netlify demo hides them until the server is hosted (Phase 1, step 5). `npm run dev` uses `http://localhost:3000/api`.
+- **Server features only when an API is configured:** `src/environments/environment.ts` has `apiUrl: ''` for production, so the Netlify demo hides them until the server is hosted (Phase 1, step 5). `npm run dev` uses `http://localhost:3001/api` (API port is 3001, see CLAUDE.md §5).
 - **PDF:** jsPDF, loaded lazily only when the button is pressed (~110 kB gzipped, not in the initial bundle). jsPDF's built-in fonts have no Cyrillic, so the Inter TTF files (SIL OFL, `public/fonts/`) are embedded. Charts come from ECharts as PNG. A typical report is ~180 kB. jsPDF's optional helpers (html2canvas, canvg…) are CommonJS, so they are listed in `allowedCommonJsDependencies`; we never call them.
 - **Run history:** every server run is saved to `simulation_runs` (`GET /api/scenarios/:id/runs`), for the profile page (FR-02). *(Active)*
 
