@@ -1,20 +1,19 @@
-import { Logger, type Provider } from '@nestjs/common';
-import { createPrismaClient } from '../database/prisma.js';
+import type { Provider } from '@nestjs/common';
+import { PRISMA } from '../database/database.module.js';
+import type { PrismaClient } from '../database/prisma.js';
 import { PrismaScenarioStore } from './prisma-scenario.store.js';
 import { InMemoryScenarioStore, SCENARIO_STORE, type ScenarioStore } from './scenario.store.js';
 
 /**
  * Picks the scenario store when the app starts:
- * DATABASE_URL set   → PostgreSQL through Prisma (docker-compose.yml, or a hosted database),
- * DATABASE_URL empty → in memory, like Phase 0 (tests, CI, running without Docker).
+ * a database (DATABASE_URL set) → PostgreSQL through Prisma; none → in memory, like Phase 0.
  */
-export function createScenarioStore(databaseUrl = process.env['DATABASE_URL']): ScenarioStore {
-  if (databaseUrl) return new PrismaScenarioStore(createPrismaClient(databaseUrl));
-  Logger.warn('DATABASE_URL is not set: scenarios are kept in memory and lost on restart.', 'ScenarioStore');
-  return new InMemoryScenarioStore();
+export function createScenarioStore(prisma: PrismaClient | null): ScenarioStore {
+  return prisma ? new PrismaScenarioStore(prisma) : new InMemoryScenarioStore();
 }
 
 export const scenarioStoreProvider: Provider = {
   provide: SCENARIO_STORE,
-  useFactory: () => createScenarioStore(),
+  inject: [PRISMA],
+  useFactory: createScenarioStore,
 };

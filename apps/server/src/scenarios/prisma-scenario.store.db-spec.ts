@@ -1,4 +1,5 @@
 import { PATHOGENS } from '@viralnet/engine';
+import { randomUUID } from 'node:crypto';
 import { describeScenarioStore } from '../../test/scenario-store.contract.js';
 import { createPrismaClient } from '../database/prisma.js';
 import { PrismaScenarioStore, syncPathogens } from './prisma-scenario.store.js';
@@ -23,7 +24,22 @@ describe('pathogens table', () => {
   });
 });
 
-describeScenarioStore('PostgreSQL', () => new PrismaScenarioStore(prisma));
+const testUsers: string[] = [];
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: testUsers } } });
+});
+
+describeScenarioStore(
+  'PostgreSQL',
+  () => new PrismaScenarioStore(prisma),
+  async () => {
+    const user = await prisma.user.create({
+      data: { email: `test-${randomUUID()}@viralnet.test`, displayName: 'Test', passwordHash: 'x' },
+    });
+    testUsers.push(user.id);
+    return user.id;
+  },
+);
 
 describe('ScenariosService on PostgreSQL', () => {
   it('saves a scenario, finds it by share code and runs it with the engine', async () => {

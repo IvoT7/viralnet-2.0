@@ -1,4 +1,4 @@
-import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import type { OnModuleInit } from '@nestjs/common';
 import { PATHOGENS, type ScenarioConfig } from '@viralnet/engine';
 import type { PrismaClient } from '../database/prisma.js';
 import type { Prisma, Scenario, SimulationRun } from '../generated/prisma/client.js';
@@ -7,7 +7,7 @@ import type { NewScenario, ScenarioStore, StoredRun, StoredScenario } from './sc
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** PostgreSQL scenario store (table `scenarios`), Phase 1. */
-export class PrismaScenarioStore implements ScenarioStore, OnModuleInit, OnModuleDestroy {
+export class PrismaScenarioStore implements ScenarioStore, OnModuleInit {
   readonly kind = 'postgres' as const;
 
   constructor(private readonly prisma: PrismaClient) {}
@@ -19,6 +19,16 @@ export class PrismaScenarioStore implements ScenarioStore, OnModuleInit, OnModul
 
   async list(): Promise<StoredScenario[]> {
     const rows = await this.prisma.scenario.findMany({ orderBy: { createdAt: 'desc' }, include: WITH_PATHOGEN });
+    return rows.map(toStored);
+  }
+
+  async listByOwner(ownerId: string): Promise<StoredScenario[]> {
+    if (!UUID.test(ownerId)) return [];
+    const rows = await this.prisma.scenario.findMany({
+      where: { userId: ownerId },
+      orderBy: { createdAt: 'desc' },
+      include: WITH_PATHOGEN,
+    });
     return rows.map(toStored);
   }
 
@@ -38,6 +48,7 @@ export class PrismaScenarioStore implements ScenarioStore, OnModuleInit, OnModul
         config: data.config as unknown as Prisma.InputJsonValue,
         // Links to the pathogens row (foreign key), seeded from the engine presets.
         ...(data.pathogen ? { pathogen: { connect: { slug: data.pathogen } } } : {}),
+        ...(data.ownerId ? { user: { connect: { id: data.ownerId } } } : {}),
       },
       include: WITH_PATHOGEN,
     });
@@ -58,10 +69,6 @@ export class PrismaScenarioStore implements ScenarioStore, OnModuleInit, OnModul
   async listRuns(scenarioId: string): Promise<StoredRun[]> {
     const rows = await this.prisma.simulationRun.findMany({ where: { scenarioId }, orderBy: { createdAt: 'desc' } });
     return rows.map(toStoredRun);
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }
 
@@ -98,6 +105,7 @@ function toStored(row: ScenarioRow): StoredScenario {
     name: row.name,
     shareCode: row.shareCode,
     pathogen: row.pathogen?.slug ?? null,
+    ownerId: row.userId,
     config: row.config as unknown as ScenarioConfig,
     createdAt: row.createdAt.toISOString(),
   };

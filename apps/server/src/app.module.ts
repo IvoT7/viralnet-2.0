@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module.js';
+import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PathogensController } from './pathogens/pathogens.controller.js';
 import { scenarioStoreProvider } from './scenarios/scenario-store.provider.js';
@@ -6,11 +8,11 @@ import { ScenariosController } from './scenarios/scenarios.controller.js';
 import { ScenariosService } from './scenarios/scenarios.service.js';
 
 /**
- * Phase 1 API. Scenarios are stored in PostgreSQL (Prisma) when DATABASE_URL is set,
- * otherwise in memory. Database model: apps/server/prisma/schema.prisma
- * (from docs/specification.md, section 7).
+ * Phase 1 API. Data is stored in PostgreSQL (Prisma) when DATABASE_URL is set, otherwise in
+ * memory. Database model: apps/server/prisma/schema.prisma (from docs/specification.md, section 7).
  */
 @Module({
+  imports: [DatabaseModule, AuthModule],
   controllers: [HealthController, PathogensController, ScenariosController],
   providers: [ScenariosService, scenarioStoreProvider],
 })

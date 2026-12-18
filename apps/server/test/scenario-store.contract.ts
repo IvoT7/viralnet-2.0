@@ -14,13 +14,18 @@ const config: ScenarioConfig = {
  * The same tests for every ScenarioStore, so the PostgreSQL store behaves exactly
  * like the in-memory one (the Phase 0 contract).
  */
-export function describeScenarioStore(name: string, makeStore: () => Promise<ScenarioStore> | ScenarioStore) {
+export function describeScenarioStore(
+  name: string,
+  makeStore: () => Promise<ScenarioStore> | ScenarioStore,
+  /** Returns the id of an existing user (the database checks the foreign key). */
+  makeUser: () => Promise<string>,
+) {
   describe(`${name} scenario store`, () => {
     let store: ScenarioStore;
     let created: string[] = [];
     const code = () => Math.random().toString(16).slice(2, 10);
-    const add = async (name: string, shareCode = code(), pathogen: string | null = null) => {
-      const scenario = await store.insert({ name, shareCode, pathogen, config });
+    const add = async (name: string, shareCode = code(), pathogen: string | null = null, ownerId: string | null = null) => {
+      const scenario = await store.insert({ name, shareCode, pathogen, ownerId, config });
       created.push(scenario.id);
       return scenario;
     };
@@ -62,6 +67,18 @@ export function describeScenarioStore(name: string, makeStore: () => Promise<Sce
       expect(runs[0].results).toEqual({ deaths: { median: 2 } });
       await store.delete(scenario.id);
       expect(await store.listRuns(scenario.id)).toEqual([]);
+    });
+
+    it('lists only the scenarios of one owner', async () => {
+      const ana = await makeUser();
+      const boris = await makeUser();
+      const mine = await add('Ana 1', code(), null, ana);
+      await add('Boris 1', code(), null, boris);
+      await add('Guest');
+      const list = await store.listByOwner(ana);
+      expect(list.map((s) => s.id)).toEqual([mine.id]);
+      expect(list[0].ownerId).toBe(ana);
+      expect(await store.listByOwner('not-a-user')).toEqual([]);
     });
 
     it('returns null for unknown ids and share codes', async () => {

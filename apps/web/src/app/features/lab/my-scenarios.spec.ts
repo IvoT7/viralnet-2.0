@@ -1,4 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { API_URL } from '../../core/api/api-url';
 import { MyScenarios, type SavedRef } from './my-scenarios';
 
 const ref = (id: string, name = `Scenario ${id}`): SavedRef => ({
@@ -11,7 +14,10 @@ const ref = (id: string, name = `Scenario ${id}`): SavedRef => ({
 describe('MyScenarios (saved from this browser)', () => {
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({});
+    // No API URL → nobody is logged in → the browser list is used.
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: '' }],
+    });
   });
 
   it('keeps the newest first, without duplicates, and remembers them in localStorage', () => {

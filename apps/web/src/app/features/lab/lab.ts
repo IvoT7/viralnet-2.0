@@ -20,6 +20,7 @@ import {
   seriesToCsv,
 } from '@viralnet/engine';
 import { debounceTime, finalize, map, startWith } from 'rxjs';
+import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { COMPARE_COLORS, INTERVENTION_COLORS, STATE_COLORS } from '../../core/theme';
@@ -118,6 +119,7 @@ export class Lab implements OnInit {
   private readonly toast = inject(ToastService);
   protected readonly api = inject(ScenarioApi);
   protected readonly myScenarios = inject(MyScenarios);
+  protected readonly auth = inject(Auth);
 
   private readonly mainChartRef = viewChild<Chart>('mainChart');
   private readonly rtChartRef = viewChild<Chart>('rtChart');
@@ -372,6 +374,7 @@ export class Lab implements OnInit {
       error: (error: { status?: number }) => {
         // Already gone on the server: just forget it here too.
         if (error.status === 404) this.myScenarios.remove(ref.id);
+        else if (error.status === 403) this.toast.show(this.i18n.t('saved.notOwner'), 'danger', 4500);
         else this.toast.show(this.i18n.t('saved.offline'), 'danger', 4500);
       },
     });

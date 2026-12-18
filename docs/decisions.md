@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-18 — Auth (FR-01) built now by Claude, at Ivo's request; Konstantin owns it
+- Ivo decided not to wait for Konstantin: Claude wrote the first version of M1 auth so the team can move on. **Konstantin stays the owner** (CLAUDE.md §8): he reviews it in the PR, must be able to explain it, and builds the next parts (achievements, run history on the profile, role changes in admin). The PR says clearly which parts were generated.
+- Server: `POST /auth/register`, `POST /auth/login` → `{ token, user }`, `GET /auth/me`. Passwords with **bcryptjs** (pure JS bcrypt, so Windows needs no C++ build tools), 10 rounds. **JWT** (`@nestjs/jwt`) for 7 days, secret from `JWT_SECRET` (required in production). Roles `user`/`admin`; `ADMIN_EMAILS` makes the first admins. Login/register are **rate limited** (10/min per IP, `@nestjs/throttler`). Same "Wrong email or password" for unknown email and wrong password.
+- Logout is client-side (forget the token). No refresh tokens or server-side sessions yet; revisit if needed.
+- Scenarios get an owner when saved while logged in. Owned scenarios: only owner/admin can delete. `GET /api/scenarios` (everyone's) became admin-only.
+- One shared `PrismaClient` (`DatabaseModule`, token `PRISMA`, null without a database); every store picks Prisma or memory from it.
+- Angular: `Auth` service (signals, token in localStorage), functional `authInterceptor` (adds the token only to our API), `authGuard` / `adminGuard` / `guestGuard`, `/login`, `/register`, `/profile` (`httpResource`), `/admin` (users list). Login UI shows only when an API is configured, so the Netlify demo is unchanged. *(Active)*
+
 ### 2026-12-18 — Lab saves to the server; PDF report with jsPDF (FR-07)
 - **Save to server:** `POST /api/scenarios` with the disease preset (`pathogen`, linked to the `pathogens` table, which the server fills from the engine presets on start). The answer has a short `shareCode`; the link `/lab?id=CODE` opens it for anyone. The old `?s=` link (whole scenario in the URL) still works and needs no server.
 - **"My scenarios"** is the list saved from this browser (localStorage) until login exists; then it becomes per user.

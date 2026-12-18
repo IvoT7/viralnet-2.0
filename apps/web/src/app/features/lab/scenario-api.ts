@@ -27,6 +27,11 @@ export class ScenarioApi {
     return this.http.post<SavedScenario>(`${this.baseUrl}/scenarios`, { name, pathogen, config });
   }
 
+  /** The logged-in user's scenarios (needs the token, added by authInterceptor). */
+  mine(): Observable<SavedScenario[]> {
+    return this.http.get<SavedScenario[]>(`${this.baseUrl}/scenarios/mine`);
+  }
+
   /** By id or by share code. */
   get(idOrShareCode: string): Observable<SavedScenario> {
     return this.http.get<SavedScenario>(`${this.baseUrl}/scenarios/${encodeURIComponent(idOrShareCode)}`);

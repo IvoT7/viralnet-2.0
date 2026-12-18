@@ -7,7 +7,7 @@
   </a>
 
   <nav class="nav" [attr.aria-label]="'nav.label' | t">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
+    <a class="nav-home" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
     <a routerLink="/lab" routerLinkActive="active">{{ 'nav.lab' | t }}</a>
     <a routerLink="/command" routerLinkActive="active">{{ 'nav.command' | t }}</a>
     <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
@@ -16,6 +16,16 @@
   </nav>
 
   <div class="topbar-right">
+    @if (auth.enabled) {
+      @if (auth.user(); as user) {
+        <a class="account" routerLink="/profile" routerLinkActive="active" [attr.aria-label]="'nav.profile' | t">
+          <span class="account-avatar" aria-hidden="true">{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
+          <span class="account-name">{{ user.displayName }}</span>
+        </a>
+      } @else if (auth.ready()) {
+        <a class="btn btn-sm login-link" routerLink="/login" routerLinkActive="btn-on">{{ 'nav.login' | t }}</a>
+      }
+    }
     <div class="seg seg-sm" role="group" [attr.aria-label]="'nav.language' | t">
       <button type="button" [class.on]="i18n.lang() === 'mk'" [attr.aria-pressed]="i18n.lang() === 'mk'" (click)="i18n.set('mk')">МК</button>
       <button type="button" [class.on]="i18n.lang() === 'en'" [attr.aria-pressed]="i18n.lang() === 'en'" (click)="i18n.set('en')">EN</button>

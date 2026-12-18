@@ -126,6 +126,7 @@
       <vn-saved-scenarios
         [items]="myScenarios.items()"
         [busy]="saving()"
+        [loggedIn]="auth.isLoggedIn()"
         [defaultName]="defaultName()"
         (save)="saveToServer($event)"
         (open)="openSaved($event)"

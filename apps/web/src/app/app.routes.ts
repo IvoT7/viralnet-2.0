@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 
 /** Every page is lazy-loaded, so the heavy map and chart code only downloads when needed. */
 export const routes: Routes = [
@@ -16,6 +17,32 @@ export const routes: Routes = [
     path: 'command',
     title: 'title.command',
     loadComponent: () => import('./features/command/command').then((m) => m.Command),
+  },
+  {
+    path: 'login',
+    title: 'title.login',
+    canActivate: [guestGuard],
+    data: { mode: 'login' },
+    loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
+  },
+  {
+    path: 'register',
+    title: 'title.register',
+    canActivate: [guestGuard],
+    data: { mode: 'register' },
+    loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
+  },
+  {
+    path: 'profile',
+    title: 'title.profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+  },
+  {
+    path: 'admin',
+    title: 'title.admin',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
   },
   { path: '**', redirectTo: '' },
 ];

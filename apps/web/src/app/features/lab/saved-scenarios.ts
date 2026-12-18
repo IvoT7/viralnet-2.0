@@ -33,7 +33,7 @@ import type { SavedRef } from './my-scenarios';
           {{ (busy() ? 'saved.saving' : 'saved.save') | t }}
         </button>
       </form>
-      <p class="faint hint">{{ 'saved.hint' | t }}</p>
+      <p class="faint hint">{{ (loggedIn() ? 'saved.hintUser' : 'saved.hint') | t }}</p>
 
       @if (items().length) {
         <h3 class="list-title">{{ 'saved.mine' | t }}</h3>
@@ -71,6 +71,8 @@ import type { SavedRef } from './my-scenarios';
 export class SavedScenarios {
   readonly items = input.required<readonly SavedRef[]>();
   readonly busy = input(false);
+  /** Logged-in users save to their profile; guests to this browser's list. */
+  readonly loggedIn = input(false);
   /** Used when the name field is left empty. */
   readonly defaultName = input('');
 

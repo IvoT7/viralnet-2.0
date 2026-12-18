@@ -46,7 +46,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Database | PostgreSQL 17 (Docker) + Prisma 7 |
 | Tests | Vitest (engine, server, web), Supertest (API) |
 | CI/CD | GitHub Actions (tests on every push and PR), Netlify (auto-deploy from `master`) |
-| Next phases | JWT auth, Socket.IO (multiplayer & audience mode) |
+| Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
+| Next phases | Socket.IO (multiplayer & audience mode) |
 
 ## Project structure
 
@@ -101,14 +102,19 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/api/health` | Service status (`storage`: `postgres` or `memory`) |
+| POST | `/api/auth/register` | `{ email, password, displayName }` → `{ token, user }` (rate limited) |
+| POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` (rate limited) |
+| GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
+| GET | `/api/users` | All users, **admin only** |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
-| GET | `/api/scenarios` | Saved scenarios (PostgreSQL, or memory without `DATABASE_URL`) |
-| POST | `/api/scenarios` | Save a scenario (validated): `{ name, pathogen?, config }` |
+| GET | `/api/scenarios` | All scenarios, **admin only** |
+| GET | `/api/scenarios/mine` | The logged-in user's scenarios |
+| POST | `/api/scenarios` | Save a scenario (validated): `{ name, pathogen?, config }`; with a token it belongs to you |
 | GET | `/api/scenarios/:id` | One scenario (by id or share code) |
 | GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
-| DELETE | `/api/scenarios/:id` | Delete |
+| DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
 
 ## Angular concepts → where we used them
 
@@ -117,10 +123,13 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Standalone components, `OnPush`, zoneless | every component |
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts` |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
-| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` share link) | `app.routes.ts`, `app.config.ts`, `lab.ts` |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
+| Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
+| HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
+| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
-| Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `GameService`, `SimulationService` |
-| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts` |
+| Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
+| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts` (`passwordsMatch`) |
 | Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
@@ -152,7 +161,7 @@ The frontend is hosted on **Netlify** (project `viralnet-mk`): every push to `ma
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Setup, specification, this demo | ✅ Done |
-| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine + database done |
+| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine, database, auth, Lab ↔ API done; server hosting left |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |

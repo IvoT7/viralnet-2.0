@@ -7,6 +7,8 @@ export interface StoredScenario {
   shareCode: string;
   /** Engine preset the scenario started from (e.g. "covid19"), or null. */
   pathogen: string | null;
+  /** The user who saved it, or null for a guest. */
+  ownerId: string | null;
   config: ScenarioConfig;
   createdAt: string;
 }
@@ -15,6 +17,7 @@ export interface NewScenario {
   name: string;
   shareCode: string;
   pathogen: string | null;
+  ownerId: string | null;
   config: ScenarioConfig;
 }
 
@@ -37,6 +40,8 @@ export interface ScenarioStore {
   readonly kind: 'postgres' | 'memory';
   /** Newest first. */
   list(): Promise<StoredScenario[]>;
+  /** One user's scenarios, newest first. */
+  listByOwner(ownerId: string): Promise<StoredScenario[]>;
   /** Finds by id or by share code; null when there is no such scenario. */
   find(idOrShareCode: string): Promise<StoredScenario | null>;
   insert(data: NewScenario): Promise<StoredScenario>;
@@ -57,6 +62,10 @@ export class InMemoryScenarioStore implements ScenarioStore {
 
   async list(): Promise<StoredScenario[]> {
     return [...this.scenarios.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async listByOwner(ownerId: string): Promise<StoredScenario[]> {
+    return (await this.list()).filter((s) => s.ownerId === ownerId);
   }
 
   async find(idOrShareCode: string): Promise<StoredScenario | null> {

@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InMemoryScenarioStore } from './scenario.store.js';
 import { ScenariosService } from './scenarios.service.js';
 
@@ -57,6 +57,19 @@ describe('ScenariosService', () => {
     const first = await service.run(created.id, 5);
     const second = await service.run(created.shareCode, 6);
     expect((await service.runs(created.id)).map((r) => r.id)).toEqual([second.id, first.id]);
+  });
+
+  it('lets only the owner (or an admin) delete an owned scenario', async () => {
+    const owned = await service.create(validBody, 'user-ana');
+    expect((await service.mine('user-ana')).map((s) => s.id)).toEqual([owned.id]);
+    await expect(service.remove(owned.id)).rejects.toThrow(ForbiddenException);
+    await expect(service.remove(owned.id, { id: 'user-boris', email: 'b@x.mk', role: 'user' })).rejects.toThrow(
+      ForbiddenException,
+    );
+    await service.remove(owned.id, { id: 'admin', email: 'a@x.mk', role: 'admin' });
+    const again = await service.create(validBody, 'user-ana');
+    await service.remove(again.id, { id: 'user-ana', email: 'ana@x.mk', role: 'user' });
+    expect(await service.mine('user-ana')).toEqual([]);
   });
 
   it('deletes scenarios', async () => {

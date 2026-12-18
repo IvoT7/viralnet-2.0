@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   INTERVENTION_TYPES,
   PATHOGENS,
@@ -8,6 +8,7 @@ import {
   validateScenario,
 } from '@viralnet/engine';
 import { randomUUID } from 'node:crypto';
+import type { AuthUser } from '../auth/auth-user.js';
 import { SCENARIO_STORE, type ScenarioStore, type StoredRun, type StoredScenario } from './scenario.store.js';
 
 export type { StoredRun, StoredScenario } from './scenario.store.js';
@@ -26,8 +27,14 @@ export class ScenariosService {
     return this.store.kind;
   }
 
+  /** Every scenario (admin overview). */
   list(): Promise<StoredScenario[]> {
     return this.store.list();
+  }
+
+  /** The scenarios a user saved while logged in (profile, "My scenarios"). */
+  mine(userId: string): Promise<StoredScenario[]> {
+    return this.store.listByOwner(userId);
   }
 
   async get(id: string): Promise<StoredScenario> {
@@ -36,13 +43,21 @@ export class ScenariosService {
     return found;
   }
 
-  async create(body: unknown): Promise<StoredScenario> {
+  /** Saves a scenario; it belongs to `ownerId` when the caller is logged in. */
+  async create(body: unknown, ownerId: string | null = null): Promise<StoredScenario> {
     const { name, pathogen, config } = parseCreateBody(body);
-    return this.store.insert({ name, pathogen, config, shareCode: randomUUID().slice(0, 8) });
+    return this.store.insert({ name, pathogen, ownerId, config, shareCode: randomUUID().slice(0, 8) });
   }
 
-  async remove(id: string): Promise<void> {
+  /**
+   * A scenario with an owner can be deleted only by that owner or an admin.
+   * Guest scenarios (no owner) can be deleted by anyone who has the link, as before login existed.
+   */
+  async remove(id: string, user?: AuthUser): Promise<void> {
     const scenario = await this.get(id);
+    if (scenario.ownerId && scenario.ownerId !== user?.id && user?.role !== 'admin') {
+      throw new ForbiddenException('Only the owner can delete this scenario');
+    }
     await this.store.delete(scenario.id);
   }
 
@@ -77,8 +92,9 @@ export function parseCreateBody(body: unknown): { name: string; pathogen: string
   const name = typeof b['name'] === 'string' ? b['name'].trim() : '';
   if (name.length < 1 || name.length > 80) throw new BadRequestException('"name" must be 1-80 characters');
 
-  const pathogen = b['pathogen'] === undefined || b['pathogen'] === null ? null : String(b['pathogen']);
-  if (pathogen !== null && !PATHOGENS.some((p) => p.id === pathogen)) {
+  const rawPathogen = b['pathogen'];
+  const pathogen = rawPathogen === undefined || rawPathogen === null ? null : rawPathogen;
+  if (pathogen !== null && (typeof pathogen !== 'string' || !PATHOGENS.some((p) => p.id === pathogen))) {
     throw new BadRequestException(`"pathogen" must be one of ${PATHOGENS.map((p) => p.id).join(', ')}`);
   }
 
