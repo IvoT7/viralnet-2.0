@@ -43,9 +43,11 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Visuals | deck.gl (3D map), Apache ECharts (charts), Canvas 2D (landing animation) |
 | Engine | `@viralnet/engine` — stochastic SEIR-D + multi-city model + game rules, pure TypeScript |
 | Backend | NestJS 12 (Express), REST API |
+| Database | PostgreSQL 17 (Docker) + Prisma 7 |
 | Tests | Vitest (engine, server, web), Supertest (API) |
 | CI/CD | GitHub Actions (tests on every push and PR), Netlify (auto-deploy from `master`) |
-| Next phases | PostgreSQL + Prisma, JWT auth, Socket.IO (multiplayer & audience mode) |
+| Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
+| Next phases | Socket.IO (multiplayer & audience mode) |
 
 ## Project structure
 
@@ -60,7 +62,7 @@ viralnet/
 │   │           ├── landing/    home page + live particle simulation
 │   │           ├── lab/        Simulation Lab + Web Worker
 │   │           └── command/    Command Center: 3D map, game service
-│   └── server/                 NestJS API
+│   └── server/                 NestJS API (prisma/ = database schema + migrations)
 ├── packages/
 │   └── engine/                 shared SEIR engine (used by web AND server)
 ├── docs/                       specification, screenshots
@@ -74,23 +76,45 @@ Requirements: **Node.js 22.22+ or 24.15+** (LTS) and npm 10+. Check with `node -
 ```bash
 npm install          # installs everything (npm workspaces)
 npm run dev          # web app → http://localhost:4200
-npm run dev:server   # API → http://localhost:3000/api/health
+npm run dev:server   # API → http://localhost:3001/api/health
 npm test             # all tests: engine, server, web
 npm run build        # production builds
 ```
 
-## API (Phase 0)
+### Database (PostgreSQL)
+
+The API works without a database (scenarios are then kept in memory). To save them for real you need **Docker Desktop**:
+
+```powershell
+npm run db:up                                              # start PostgreSQL (docker-compose.yml)
+Copy-Item apps/server/.env.example apps/server/.env        # DATABASE_URL for the API
+npm run db:migrate                                         # create the tables
+npm run dev:server                                         # /api/health now says "storage": "postgres"
+npm run test:db                                            # tests against the real database
+```
+
+ViralNet's PostgreSQL listens on **localhost:5433** (`DATABASE_URL=postgresql://viralnet:viralnet@localhost:5433/viralnet`), not the usual 5432, so it never clashes with another PostgreSQL already running on your computer.
+
+The schema (12 tables from the specification, §7) is in `apps/server/prisma/schema.prisma`. `npm run db:studio -w @viralnet/server` opens a table viewer.
+
+## API
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | `/api/health` | Service status |
+| GET | `/api/health` | Service status (`storage`: `postgres` or `memory`) |
+| POST | `/api/auth/register` | `{ email, password, displayName }` → `{ token, user }` (rate limited) |
+| POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` (rate limited) |
+| GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
+| GET | `/api/users` | All users, **admin only** |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
-| GET | `/api/scenarios` | Saved scenarios (in memory until Phase 1) |
-| POST | `/api/scenarios` | Save a scenario (validated) |
+| GET | `/api/scenarios` | All scenarios, **admin only** |
+| GET | `/api/scenarios/mine` | The logged-in user's scenarios |
+| POST | `/api/scenarios` | Save a scenario (validated): `{ name, pathogen?, config }`; with a token it belongs to you |
 | GET | `/api/scenarios/:id` | One scenario (by id or share code) |
-| POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, returns summary |
-| DELETE | `/api/scenarios/:id` | Delete |
+| GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
+| POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
+| DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
 
 ## Angular concepts → where we used them
 
@@ -99,17 +123,24 @@ npm run build        # production builds
 | Standalone components, `OnPush`, zoneless | every component |
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts` |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
-| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` share link) | `app.routes.ts`, `app.config.ts`, `lab.ts` |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
+| Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
+| HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
+| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
-| Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `GameService`, `SimulationService` |
-| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts` |
+| Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
+| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts` (`passwordsMatch`) |
 | Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
-| HttpClient | map geometry in `map-view.ts` |
-| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal` |
+| HttpClient | map geometry in `map-view.ts`; REST calls in `features/lab/scenario-api.ts` |
+| `InjectionToken` + environment files (`fileReplacements`) | `core/api/api-url.ts`, `src/environments/` (API URL per build) |
+| Component communication with `input()` / `output()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls) |
+| `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF |
+| Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`) |
+| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves |
 | Web Worker | `features/lab/simulation.worker.ts` |
-| Unit tests | `*.spec.ts` (Vitest) |
+| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components |
 
 ## Deploy
 
@@ -130,7 +161,7 @@ The frontend is hosted on **Netlify** (project `viralnet-mk`): every push to `ma
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Setup, specification, this demo | ✅ Done |
-| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine done |
+| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine, database, auth, Lab ↔ API done; server hosting left |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |

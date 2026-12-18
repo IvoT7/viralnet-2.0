@@ -39,11 +39,13 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Visuals | **deck.gl 9** (3D map, no basemap tiles), **Apache ECharts 6** (via our own `vn-chart` wrapper), Canvas 2D (landing animation) |
 | Engine | `@viralnet/engine` — pure TypeScript: stochastic SEIR-D, ensemble runs, 20-city travel model, game rules |
 | Backend | **NestJS 12** (ESM, runs on Express), REST under `/api` |
+| Database | **PostgreSQL 17** (`docker-compose.yml`) + **Prisma 7** (`prisma-client` generator, `@prisma/adapter-pg`) |
 | Tests | Vitest everywhere (engine, server, web), Supertest for the API |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
 | Hosting | **Netlify** (frontend only). Server not hosted yet. |
-| Planned | PostgreSQL + Prisma (Phase 1), JWT auth (Phase 1), Socket.IO (Phase 3), Playwright e2e (Phase 5) |
+| Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
+| Planned | Socket.IO (Phase 3), Playwright e2e (Phase 5) |
 
 Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 
@@ -57,25 +59,39 @@ viralnet/
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
 │   │   ├── data/mk-region.geo.json North Macedonia + neighbours + lakes (Natural Earth, public domain)
+│   │   ├── fonts/                  Inter TTF (OFL) for the PDF report (Cyrillic)
 │   │   └── favicon.svg
 │   └── src/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command'
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
+│           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: '' in production = server features hidden)
+│           │   ├── auth/           Auth service (signals, JWT in localStorage), authInterceptor, authGuard/adminGuard/guestGuard
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
 │           │   └── theme.ts        state colours (S/E/I/R/D/V), intervention colours, helpers
 │           ├── shared/             vn-chart (ECharts), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
 │           └── features/
 │               ├── landing/        home page + hero-sim.ts (agent-based canvas animation)
-│               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts
-│               └── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
+│               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts,
+│               │                   scenario-api.ts (HTTP), my-scenarios.ts (localStorage list), saved-scenarios.ts (panel), pdf-report.ts (jsPDF)
+│               ├── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
+│               ├── auth/           auth-page (login + register, one component, mode from route data)
+│               ├── profile/        profile (user + saved scenarios via httpResource)
+│               └── admin/          admin (users list, admins only)
 ├── apps/server/                    NestJS API (@viralnet/server)
-│   └── src/  main.ts, app.module.ts, health/, pathogens/, scenarios/ (in-memory store + validation)
+│   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
+│   ├── prisma.config.ts             Prisma CLI config (reads apps/server/.env)
+│   ├── .env.example                 copy to .env: DATABASE_URL, PORT
+│   └── src/  main.ts, app.module.ts, health/, pathogens/,
+│             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
+│             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
+│             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners), generated/ (git-ignored)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, engine.spec.ts
+├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── docs/                           specification.md, decisions.md, screenshots/
 ├── .github/                        ci.yml, deploy-pages.yml (manual only, Netlify is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
@@ -89,14 +105,18 @@ viralnet/
 ```bash
 npm install            # whole monorepo
 npm run dev            # web → http://localhost:4200
-npm run dev:server     # builds engine, then API → http://localhost:3000/api/health
+npm run dev:server     # builds engine, then API → http://localhost:3001/api/health
 npm test               # engine + server + web tests (must pass before every PR)
 npm run build          # engine + web + server production builds
 npm run test:engine    # engine only (fast)
 npm run test:e2e -w @viralnet/server   # API tests
+npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
+npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
+npm run test:db        # Prisma store tests against the real database
+npm run db:down        # stop PostgreSQL
 ```
 
-Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add tests with new logic.
+Current test count: engine 21, server 24 unit + 9 API + 12 database, web 23. Never lower it; add tests with new logic.
 
 ---
 
@@ -126,7 +146,13 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 
 ### Server (`apps/server`)
 - NestJS 12, ESM: relative imports end in `.js`. Global prefix `api`. Validate input in services and throw `BadRequestException` with a clear message.
-- Scenario store is **in memory** (Phase 0). Phase 1 replaces it with PostgreSQL but must keep the same service method contract.
+- Storage: `ScenariosService` talks to a `ScenarioStore` (token `SCENARIO_STORE`). With `DATABASE_URL` set it is `PrismaScenarioStore` (PostgreSQL); without it, `InMemoryScenarioStore` (tests, CI unit/API tests, running without Docker). Both pass the same contract tests (`test/scenario-store.contract.ts`). New tables follow the same idea: a store interface + Prisma implementation.
+- Prisma 7: the client is generated into `src/generated/prisma` (git-ignored) by `prisma generate`, which runs automatically before `build`, `test`, `test:e2e`, `test:db` and `start`. Import it from `../generated/prisma/client.js`. Change the schema → `npm run db:migrate -w @viralnet/server -- --name what_changed` and commit the new folder in `prisma/migrations/`.
+- **API port is 3001** (not 3000, which is taken on Ivo's laptop): `PORT=3001` in `apps/server/.env`, default in `main.ts`, and `apiUrl` in `environment.development.ts`.
+- The server's settings file is **`apps/server/.env`** (copy of `apps/server/.env.example`), not a `.env` in the repo root.
+- **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
+- Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')`, `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side (stateless JWT). Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
+- `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
@@ -155,13 +181,13 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 
 | ID | Module | Requirement | Status |
 | --- | --- | --- | --- |
-| FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ⏭ Phase 1 |
-| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ⏭ Phase 1 |
+| FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
+| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | 🟡 profile + saved scenarios done; run history in the API, not shown yet; achievements missing |
 | FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
-| FR-07 | M2 Lab | Save, share by link, export CSV and PDF | 🟡 share + CSV done; save to server + PDF missing |
+| FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
 | FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14) |
 | FR-10 | M3 Command | End of game with result and leaderboard | 🟡 result done, leaderboard missing |
@@ -171,10 +197,10 @@ Current test count: engine 21, server 4 unit + 3 API, web 6. Never lower it; add
 | FR-14 | M5 Data | Import COVID-19 data for North Macedonia (Our World in Data) | ⏭ Phase 4 |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ⏭ Phase 4 |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ⏭ Phase 4 |
-| FR-17 | M6 Admin | Manage users and roles | ⏭ Phase 4 |
+| FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (⏭), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (⏭), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (⏭), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web).
 
 ---
 
@@ -183,7 +209,7 @@ Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) 
 | Part | Owner |
 | --- | --- |
 | `packages/engine`, `features/lab`, M5 real data, `apps/server` base, database, CI/deploy | **Ivo** |
-| `features/command`, M4 multiplayer + audience mode, M1 auth & profiles, M6 admin | **Konstantin** |
+| `features/command`, M4 multiplayer + audience mode, M1 auth & profiles, M6 admin | **Konstantin** (first version of M1 auth was written by Claude at Ivo's request on 2026-12-18 so the team could move on; Konstantin reviews it, explains it, and builds on it) |
 | design system (`styles.css`), `features/landing`, tests, presentation | together |
 
 Each person builds **both frontend and backend** of their modules, so each can be graded on frontend work.
@@ -195,10 +221,10 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
 
 **Phase 1 — core (next)**
-1. `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (users, pathogens, scenarios, simulation_runs, regions, region_links, game_sessions, game_players, game_events, achievements, user_achievements, covid_daily).
-2. Replace the in-memory `ScenariosService` with Prisma (same method contract).
-3. Auth (Konstantin): register/login/logout, bcrypt, JWT, roles; Angular: login/register pages, `authGuard`, `adminGuard`, HTTP interceptor adding the token, profile page.
-4. Connect the Lab to the API: "Save scenario" + "My scenarios" for logged-in users (FR-07, FR-02).
+1. ✅ `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (all 12 tables) — Dec 2026.
+2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
+3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin's next: achievements + run history on the profile, role changes in admin.
+4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
 5. Host the server (Render or Railway) + `environment` config for the API URL in Angular.
 
 **Phase 2 — MVP complete**

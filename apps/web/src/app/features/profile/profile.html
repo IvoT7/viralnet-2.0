@@ -1,0 +1,58 @@
+<div class="profile container">
+  @if (auth.user(); as user) {
+    <header class="head">
+      <div class="avatar" aria-hidden="true">{{ user.displayName.slice(0, 1).toUpperCase() }}</div>
+      <div class="who">
+        <p class="eyebrow">{{ 'profile.eyebrow' | t }}</p>
+        <h1>{{ user.displayName }}</h1>
+        <p class="muted">
+          {{ user.email }} ·
+          <span class="badge" [class.badge-good]="user.role === 'admin'" [class.badge-muted]="user.role !== 'admin'">
+            {{ (user.role === 'admin' ? 'profile.admin' : 'profile.user') | t }}
+          </span>
+          · {{ 'profile.since' | t }} {{ user.createdAt | date: 'dd.MM.yyyy' }}
+        </p>
+      </div>
+      <div class="head-actions">
+        @if (auth.isAdmin()) {
+          <a class="btn btn-sm" routerLink="/admin">{{ 'admin.title' | t }}</a>
+        }
+        <button type="button" class="btn btn-sm" (click)="logout()">{{ 'auth.logout' | t }}</button>
+      </div>
+    </header>
+
+    <section class="panel panel-pad">
+      <div class="section-head">
+        <h2 class="panel-title">{{ 'saved.mine' | t }}</h2>
+        <a class="btn btn-sm btn-primary" routerLink="/lab">+ {{ 'profile.newScenario' | t }}</a>
+      </div>
+
+      @if (scenarios.error()) {
+        <p class="muted">{{ 'saved.offline' | t }}</p>
+      } @else if (scenarios.isLoading() && !scenarios.hasValue()) {
+        <p class="muted">{{ 'profile.loading' | t }}</p>
+      } @else {
+        <ul class="list">
+          @for (s of scenarios.value(); track s.id) {
+            <li class="item">
+              <a class="open" routerLink="/lab" [queryParams]="{ id: s.shareCode }">
+                <span class="name">{{ s.name }}</span>
+                <span class="meta mono">
+                  {{ s.createdAt | date: 'dd.MM.yyyy HH:mm' }} · R₀ {{ s.config.disease.r0 }} · {{ s.config.days }} {{ 'common.days' | t }}
+                </span>
+              </a>
+              <button type="button" class="icon-btn" (click)="remove(s)" [attr.aria-label]="('saved.delete' | t) + ': ' + s.name">✕</button>
+            </li>
+          } @empty {
+            <li class="empty muted">{{ 'profile.empty' | t }}</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel panel-pad">
+      <h2 class="panel-title">{{ 'profile.achievements' | t }}</h2>
+      <p class="muted">{{ 'profile.achievementsSoon' | t }}</p>
+    </section>
+  }
+</div>

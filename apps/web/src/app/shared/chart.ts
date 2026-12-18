@@ -75,4 +75,9 @@ export class Chart {
       this.chart?.setOption(options, { replaceMerge: ['series'], lazyUpdate: true });
     });
   }
+
+  /** The chart as a PNG data URL (used by the PDF export), or undefined before the first render. */
+  toPng(background = '#0a0f17'): string | undefined {
+    return this.chart?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: background });
+  }
 }

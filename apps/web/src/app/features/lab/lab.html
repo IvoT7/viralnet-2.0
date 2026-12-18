@@ -121,6 +121,18 @@
         </div>
       </section>
     </form>
+
+    @if (api.enabled) {
+      <vn-saved-scenarios
+        [items]="myScenarios.items()"
+        [busy]="saving()"
+        [loggedIn]="auth.isLoggedIn()"
+        [defaultName]="defaultName()"
+        (save)="saveToServer($event)"
+        (open)="openSaved($event)"
+        (remove)="removeSaved($event)"
+      />
+    }
   </aside>
 
   <!-- ===== Results ===== -->
@@ -144,6 +156,9 @@
         <button type="button" class="btn btn-sm" (click)="pin()" [disabled]="!result()">📌 {{ 'lab.pin' | t }}</button>
         <button type="button" class="btn btn-sm" (click)="share()">🔗 {{ 'lab.share' | t }}</button>
         <button type="button" class="btn btn-sm" (click)="exportCsv()" [disabled]="!result()">⬇ CSV</button>
+        <button type="button" class="btn btn-sm" (click)="exportPdf()" [disabled]="!result() || exporting()">
+          ⬇ {{ (exporting() ? 'pdf.working' : 'pdf.button') | t }}
+        </button>
       </div>
     </header>
 
@@ -195,7 +210,7 @@
         </div>
 
         @if (mainOptions(); as options) {
-          <vn-chart class="main-chart" [options]="options" [label]="'lab.chartLabel' | t" />
+          <vn-chart #mainChart class="main-chart" [options]="options" [label]="'lab.chartLabel' | t" />
         }
 
         @if (view() === 'compare') {
@@ -220,7 +235,7 @@
           <p class="faint">{{ 'chart.rtHint' | t }}</p>
         </div>
         @if (rtOptions(); as options) {
-          <vn-chart class="rt-chart" [options]="options" [label]="'chart.rtTitle' | t" />
+          <vn-chart #rtChart class="rt-chart" [options]="options" [label]="'chart.rtTitle' | t" />
         }
       </div>
 

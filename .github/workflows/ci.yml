@@ -9,6 +9,20 @@ jobs:
   build-and-test:
     name: Build & test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: viralnet
+          POSTGRES_PASSWORD: viralnet
+          POSTGRES_DB: viralnet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U viralnet -d viralnet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +45,13 @@ jobs:
 
       - name: Server API tests
         run: npm run test:e2e -w @viralnet/server
+
+      - name: Database migrations + tests (PostgreSQL)
+        env:
+          DATABASE_URL: postgresql://viralnet:viralnet@localhost:5432/viralnet
+        run: |
+          npm run db:deploy -w @viralnet/server
+          npm run test:db -w @viralnet/server
 
       - name: Web tests
         run: npm run test -w @viralnet/web

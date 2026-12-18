@@ -16,14 +16,15 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "@viralnet/engine": "*",
-    "echarts": "^6.1.0",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
     "@fontsource-variable/inter": "^5.2.0",
-    "@fontsource-variable/jetbrains-mono": "^5.2.0"
+    "@fontsource-variable/jetbrains-mono": "^5.2.0",
+    "@viralnet/engine": "*",
+    "echarts": "^6.1.0",
+    "jspdf": "^4.2.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",

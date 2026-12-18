@@ -6,6 +6,27 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-18 — Auth (FR-01) built now by Claude, at Ivo's request; Konstantin owns it
+- Ivo decided not to wait for Konstantin: Claude wrote the first version of M1 auth so the team can move on. **Konstantin stays the owner** (CLAUDE.md §8): he reviews it in the PR, must be able to explain it, and builds the next parts (achievements, run history on the profile, role changes in admin). The PR says clearly which parts were generated.
+- Server: `POST /auth/register`, `POST /auth/login` → `{ token, user }`, `GET /auth/me`. Passwords with **bcryptjs** (pure JS bcrypt, so Windows needs no C++ build tools), 10 rounds. **JWT** (`@nestjs/jwt`) for 7 days, secret from `JWT_SECRET` (required in production). Roles `user`/`admin`; `ADMIN_EMAILS` makes the first admins. Login/register are **rate limited** (10/min per IP, `@nestjs/throttler`). Same "Wrong email or password" for unknown email and wrong password.
+- Logout is client-side (forget the token). No refresh tokens or server-side sessions yet; revisit if needed.
+- Scenarios get an owner when saved while logged in. Owned scenarios: only owner/admin can delete. `GET /api/scenarios` (everyone's) became admin-only.
+- One shared `PrismaClient` (`DatabaseModule`, token `PRISMA`, null without a database); every store picks Prisma or memory from it.
+- Angular: `Auth` service (signals, token in localStorage), functional `authInterceptor` (adds the token only to our API), `authGuard` / `adminGuard` / `guestGuard`, `/login`, `/register`, `/profile` (`httpResource`), `/admin` (users list). Login UI shows only when an API is configured, so the Netlify demo is unchanged. *(Active)*
+
+### 2026-12-18 — Lab saves to the server; PDF report with jsPDF (FR-07)
+- **Save to server:** `POST /api/scenarios` with the disease preset (`pathogen`, linked to the `pathogens` table, which the server fills from the engine presets on start). The answer has a short `shareCode`; the link `/lab?id=CODE` opens it for anyone. The old `?s=` link (whole scenario in the URL) still works and needs no server.
+- **"My scenarios"** is the list saved from this browser (localStorage) until login exists; then it becomes per user.
+- **Server features only when an API is configured:** `src/environments/environment.ts` has `apiUrl: ''` for production, so the Netlify demo hides them until the server is hosted (Phase 1, step 5). `npm run dev` uses `http://localhost:3001/api` (API port is 3001, see CLAUDE.md §5).
+- **PDF:** jsPDF, loaded lazily only when the button is pressed (~110 kB gzipped, not in the initial bundle). jsPDF's built-in fonts have no Cyrillic, so the Inter TTF files (SIL OFL, `public/fonts/`) are embedded. Charts come from ECharts as PNG. A typical report is ~180 kB. jsPDF's optional helpers (html2canvas, canvg…) are CommonJS, so they are listed in `allowedCommonJsDependencies`; we never call them.
+- **Run history:** every server run is saved to `simulation_runs` (`GET /api/scenarios/:id/runs`), for the profile page (FR-02). *(Active)*
+
+### 2026-12-18 — PostgreSQL 17 + Prisma 7, with an in-memory fallback (Phase 1, steps 1–2)
+- `docker-compose.yml` runs PostgreSQL 17 locally; `apps/server/prisma/schema.prisma` has all 12 tables from the spec (§7), snake_case table names, JSONB for scenario configs, run results and game actions. First migration: `prisma/migrations/…_init`.
+- **Prisma 7** (latest stable) with the new `prisma-client` generator and the `@prisma/adapter-pg` driver adapter: no native query engine, ESM output that fits our NestJS ESM build. The client is generated into `src/generated/` (git-ignored) before build/test/start.
+- `ScenariosService` keeps its method contract (now async) and talks to a `ScenarioStore`: PostgreSQL when `DATABASE_URL` is set, in memory when it is not. Why: tests, CI and anyone without Docker can still run the API, and the same contract tests prove both stores behave the same. CI runs the database tests against a real PostgreSQL service.
+- Not done yet: seeding `pathogens`/`regions` from the engine presets, saving runs to `simulation_runs`. Auth (Konstantin) builds on the `users` table. *(Active)*
+
 ### 2026-12-17 — Code is written in Claude Code; planning stays in the Claude Project chat
 Claude Code works directly in the repo, runs tests and builds, and fits the branch/PR workflow. The Project chat keeps the big picture (spec, professor, hosting, reviews). Important decisions from either place are recorded **here**. *(Active)*
 

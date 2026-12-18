@@ -1,63 +1,82 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   INTERVENTION_TYPES,
+  PATHOGENS,
   runEnsemble,
   type InterventionType,
   type ScenarioConfig,
   validateScenario,
 } from '@viralnet/engine';
 import { randomUUID } from 'node:crypto';
+import type { AuthUser } from '../auth/auth-user.js';
+import { SCENARIO_STORE, type ScenarioStore, type StoredRun, type StoredScenario } from './scenario.store.js';
 
-export interface StoredScenario {
-  id: string;
-  name: string;
-  shareCode: string;
-  config: ScenarioConfig;
-  createdAt: string;
-}
+export type { StoredRun, StoredScenario } from './scenario.store.js';
 
 /**
- * In-memory scenario store (Phase 0). The public methods are the contract
- * the PostgreSQL version must keep in Phase 1.
+ * Scenario rules: validation, share codes and server-side runs.
+ * Storage is behind ScenarioStore (PostgreSQL via Prisma, or in memory), so the
+ * public methods below stay the same contract as in Phase 0, now async.
  */
 @Injectable()
 export class ScenariosService {
-  private readonly scenarios = new Map<string, StoredScenario>();
+  constructor(@Inject(SCENARIO_STORE) private readonly store: ScenarioStore) {}
 
-  list(): StoredScenario[] {
-    return [...this.scenarios.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  /** "postgres" or "memory", shown by /api/health. */
+  get storage(): ScenarioStore['kind'] {
+    return this.store.kind;
   }
 
-  get(id: string): StoredScenario {
-    const found = this.scenarios.get(id) ?? this.list().find((s) => s.shareCode === id);
+  /** Every scenario (admin overview). */
+  list(): Promise<StoredScenario[]> {
+    return this.store.list();
+  }
+
+  /** The scenarios a user saved while logged in (profile, "My scenarios"). */
+  mine(userId: string): Promise<StoredScenario[]> {
+    return this.store.listByOwner(userId);
+  }
+
+  async get(id: string): Promise<StoredScenario> {
+    const found = await this.store.find(id);
     if (!found) throw new NotFoundException(`Scenario "${id}" not found`);
     return found;
   }
 
-  create(body: unknown): StoredScenario {
-    const { name, config } = parseCreateBody(body);
-    const scenario: StoredScenario = {
-      id: randomUUID(),
-      name,
-      shareCode: randomUUID().slice(0, 8),
-      config,
-      createdAt: new Date().toISOString(),
-    };
-    this.scenarios.set(scenario.id, scenario);
-    return scenario;
+  /** Saves a scenario; it belongs to `ownerId` when the caller is logged in. */
+  async create(body: unknown, ownerId: string | null = null): Promise<StoredScenario> {
+    const { name, pathogen, config } = parseCreateBody(body);
+    return this.store.insert({ name, pathogen, ownerId, config, shareCode: randomUUID().slice(0, 8) });
   }
 
-  remove(id: string): void {
-    const scenario = this.get(id);
-    this.scenarios.delete(scenario.id);
+  /**
+   * A scenario with an owner can be deleted only by that owner or an admin.
+   * Guest scenarios (no owner) can be deleted by anyone who has the link, as before login existed.
+   */
+  async remove(id: string, user?: AuthUser): Promise<void> {
+    const scenario = await this.get(id);
+    if (scenario.ownerId && scenario.ownerId !== user?.id && user?.role !== 'admin') {
+      throw new ForbiddenException('Only the owner can delete this scenario');
+    }
+    await this.store.delete(scenario.id);
   }
 
-  /** Runs the scenario on the server with the shared engine and returns the summary. */
-  run(id: string, runs = 50) {
-    const scenario = this.get(id);
+  /**
+   * Runs the scenario on the server with the shared engine, saves the summary to the
+   * run history (`simulation_runs`) and returns it.
+   */
+  async run(id: string, runs = 50) {
+    const scenario = await this.get(id);
     const safeRuns = Math.max(1, Math.min(200, Math.round(runs) || 50));
     const result = runEnsemble(scenario.config, { runs: safeRuns });
-    return { scenarioId: scenario.id, runs: result.runs, days: result.days, summary: result.summary };
+    const saved = await this.store.insertRun(scenario.id, result.runs, result.summary);
+    return { id: saved.id, scenarioId: scenario.id, runs: result.runs, days: result.days, summary: result.summary };
+  }
+
+  /** Earlier server runs of a scenario (id or share code), newest first. */
+  async runs(id: string): Promise<StoredRun[]> {
+    const scenario = await this.get(id);
+    return this.store.listRuns(scenario.id);
   }
 }
 
@@ -67,11 +86,17 @@ function num(value: unknown, field: string): number {
   return n;
 }
 
-export function parseCreateBody(body: unknown): { name: string; config: ScenarioConfig } {
+export function parseCreateBody(body: unknown): { name: string; pathogen: string | null; config: ScenarioConfig } {
   if (!body || typeof body !== 'object') throw new BadRequestException('Body must be a JSON object');
   const b = body as Record<string, unknown>;
   const name = typeof b['name'] === 'string' ? b['name'].trim() : '';
   if (name.length < 1 || name.length > 80) throw new BadRequestException('"name" must be 1-80 characters');
+
+  const rawPathogen = b['pathogen'];
+  const pathogen = rawPathogen === undefined || rawPathogen === null ? null : rawPathogen;
+  if (pathogen !== null && (typeof pathogen !== 'string' || !PATHOGENS.some((p) => p.id === pathogen))) {
+    throw new BadRequestException(`"pathogen" must be one of ${PATHOGENS.map((p) => p.id).join(', ')}`);
+  }
 
   const c = (b['config'] ?? {}) as Record<string, unknown>;
   const d = (c['disease'] ?? {}) as Record<string, unknown>;
@@ -106,5 +131,5 @@ export function parseCreateBody(body: unknown): { name: string; config: Scenario
   } catch (error) {
     throw new BadRequestException(error instanceof Error ? error.message : 'Invalid scenario');
   }
-  return { name, config };
+  return { name, pathogen, config };
 }

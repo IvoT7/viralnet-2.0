@@ -1,0 +1,194 @@
+// ViralNet 2.0 database (PostgreSQL), from docs/specification.md section 7.
+// Tables use snake_case names (as in the spec); the TypeScript side uses camelCase.
+// Scenario configs, run results and game actions are JSONB, so the engine can grow
+// without new columns.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+// ---------- M1 Auth (Konstantin) ----------
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  /// Shown on the profile and (later) the leaderboard.
+  displayName  String   @map("display_name") @db.VarChar(40)
+  passwordHash String   @map("password_hash")
+  role         Role     @default(user)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  scenarios    Scenario[]
+  gamePlayers  GamePlayer[]
+  achievements UserAchievement[]
+
+  @@map("users")
+}
+
+// ---------- M2 Simulation Lab (Ivo) ----------
+
+model Pathogen {
+  id             Int     @id @default(autoincrement())
+  /// Engine preset id, e.g. "covid19". Lets the API match rows to the shared engine presets.
+  slug           String  @unique
+  name           String
+  beta           Float
+  incubationDays Float   @map("incubation_days")
+  mortalityRate  Float   @map("mortality_rate")
+
+  scenarios    Scenario[]
+  gameSessions GameSession[]
+
+  @@map("pathogens")
+}
+
+model Scenario {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// Owner. Empty for scenarios saved before login existed (or by guests).
+  userId     String?  @map("user_id") @db.Uuid
+  pathogenId Int?     @map("pathogen_id")
+  name       String   @db.VarChar(80)
+  /// The engine's ScenarioConfig as JSON.
+  config     Json     @db.JsonB
+  shareCode  String   @unique @map("share_code") @db.VarChar(16)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pathogen Pathogen?       @relation(fields: [pathogenId], references: [id], onDelete: SetNull)
+  runs     SimulationRun[]
+
+  @@index([userId])
+  @@map("scenarios")
+}
+
+model SimulationRun {
+  id         String   @id @default(uuid()) @db.Uuid
+  scenarioId String   @map("scenario_id") @db.Uuid
+  runs       Int
+  results    Json     @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  scenario Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@index([scenarioId])
+  @@map("simulation_runs")
+}
+
+// ---------- M3 Command Center map (regions) ----------
+
+model Region {
+  id           Int    @id @default(autoincrement())
+  name         String @unique
+  population   Int
+  hospitalBeds Int    @map("hospital_beds")
+
+  linksFrom RegionLink[] @relation("link_from")
+  linksTo   RegionLink[] @relation("link_to")
+
+  @@map("regions")
+}
+
+model RegionLink {
+  fromRegionId Int @map("from_region")
+  toRegionId   Int @map("to_region")
+  dailyTravel  Int @map("daily_travel")
+
+  from Region @relation("link_from", fields: [fromRegionId], references: [id], onDelete: Cascade)
+  to   Region @relation("link_to", fields: [toRegionId], references: [id], onDelete: Cascade)
+
+  @@id([fromRegionId, toRegionId])
+  @@map("region_links")
+}
+
+// ---------- M3 / M4 Games (Konstantin) ----------
+
+model GameSession {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// "solo" (Command Center), "versus" (Virus vs Ministry), "audience".
+  mode       String
+  /// "lobby", "running", "finished".
+  status     String
+  pathogenId Int?     @map("pathogen_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  pathogen Pathogen?    @relation(fields: [pathogenId], references: [id], onDelete: SetNull)
+  players  GamePlayer[]
+  events   GameEvent[]
+
+  @@map("game_sessions")
+}
+
+model GamePlayer {
+  sessionId String @map("session_id") @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+  /// "ministry", "virus" or "spectator".
+  side      String
+  score     Int    @default(0)
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("game_players")
+}
+
+model GameEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  day       Int
+  action    Json     @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, day])
+  @@map("game_events")
+}
+
+// ---------- Achievements (profile, FR-02) ----------
+
+model Achievement {
+  id    Int               @id @default(autoincrement())
+  name  String            @unique
+  users UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  userId        String   @map("user_id") @db.Uuid
+  achievementId Int      @map("achievement_id")
+  earnedAt      DateTime @default(now()) @map("earned_at") @db.Timestamptz
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+  @@map("user_achievements")
+}
+
+// ---------- M5 Real data (Ivo) — not linked to the other tables ----------
+
+model CovidDaily {
+  id          Int      @id @default(autoincrement())
+  country     String   @db.VarChar(3)
+  date        DateTime @db.Date
+  newCases    Int      @map("new_cases")
+  totalCases  Int      @map("total_cases")
+  deaths      Int
+
+  @@unique([country, date])
+  @@map("covid_daily")
+}

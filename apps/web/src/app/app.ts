@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Auth } from './core/auth/auth';
 import { I18n } from './core/i18n/i18n';
 import { TranslatePipe } from './core/i18n/pipes';
 import { Logo } from './shared/logo';
@@ -16,6 +17,7 @@ import { Toasts } from './shared/toast';
 })
 export class App {
   protected readonly i18n = inject(I18n);
+  protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
   private readonly url = toSignal(

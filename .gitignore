@@ -23,3 +23,6 @@ npm-debug.log*
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Prisma client (made by `prisma generate`, runs before build/test/start)
+apps/server/src/generated/

@@ -1,0 +1,27 @@
+# Local PostgreSQL for the ViralNet API (Phase 1).
+#   docker compose up -d                     start it (data survives restarts in the "viralnet-db" volume)
+#   npm run db:migrate -w @viralnet/server   create/update the tables
+#   docker compose down                      stop it   (add -v to also delete the data)
+# Host port 5433, NOT 5432: another PostgreSQL (not ViralNet's) may already use 5432 on the
+# developer's machine and must never be touched. Inside Docker it is still 5432.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: viralnet-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: viralnet
+      POSTGRES_PASSWORD: viralnet
+      POSTGRES_DB: viralnet
+    ports:
+      - '5433:5432'
+    volumes:
+      - viralnet-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U viralnet -d viralnet']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  viralnet-db:
