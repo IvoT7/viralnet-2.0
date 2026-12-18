@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-18 — API hosted on Render (free) with the database on Neon (free) (Phase 1, step 5)
+- Ivo chose **Render + Neon** over Railway Hobby (~$5/month) and over postponing hosting: $0, no card, and CLAUDE.md already planned Render. Both in **Frankfurt** (closest to Skopje).
+- **Why Neon, not Render Postgres:** free Render databases are deleted after 30 days; Neon's free plan does not expire (1 GB per project, sleeps after 5 min idle, wakes in under a second).
+- **Trade-off:** the free Render API sleeps after 15 min without visitors and the next request waits ~1 min. Before a demo or the presentation, open `/api/health` first. If multiplayer (Phase 3) needs an always-on server, move to a paid plan then; that is Ivo's call.
+- Everything is in `render.yaml` (Blueprint): build `npm ci --include=dev && npm run build:server`, start `npm run start:server` (migrations first, because Render's pre-deploy command is paid-only). Direct Neon connection string (pooling off) so Prisma migrations work.
+- API settings for hosting: `CORS_ORIGINS` (live site + `*--viralnet-mk.netlify.app` previews) and `TRUST_PROXY=3` (Cloudflare + Render's load balancers in front of the app; without it all visitors share one IP and the login rate limit would block everyone). The value 3 comes from other Render users' tests, not Render's docs, so it is checked after the first deploy. *(Active)*
+
 ### 2026-12-18 — Auth (FR-01) built now by Claude, at Ivo's request; Konstantin owns it
 - Ivo decided not to wait for Konstantin: Claude wrote the first version of M1 auth so the team can move on. **Konstantin stays the owner** (CLAUDE.md §8): he reviews it in the PR, must be able to explain it, and builds the next parts (achievements, run history on the profile, role changes in admin). The PR says clearly which parts were generated.
 - Server: `POST /auth/register`, `POST /auth/login` → `{ token, user }`, `GET /auth/me`. Passwords with **bcryptjs** (pure JS bcrypt, so Windows needs no C++ build tools), 10 rounds. **JWT** (`@nestjs/jwt`) for 7 days, secret from `JWT_SECRET` (required in production). Roles `user`/`admin`; `ADMIN_EMAILS` makes the first admins. Login/register are **rate limited** (10/min per IP, `@nestjs/throttler`). Same "Wrong email or password" for unknown email and wrong password.

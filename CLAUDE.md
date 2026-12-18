@@ -43,7 +43,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Tests | Vitest everywhere (engine, server, web), Supertest for the API |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
-| Hosting | **Netlify** (frontend only). Server not hosted yet. |
+| Hosting | **Netlify** (frontend). API on **Render** (free web service, `render.yaml`) + database on **Neon** (free PostgreSQL), both in Frankfurt. |
 | Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
 | Planned | Socket.IO (Phase 3), Playwright e2e (Phase 5) |
 
@@ -85,13 +85,14 @@ viralnet/
 │   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
 │   ├── prisma.config.ts             Prisma CLI config (reads apps/server/.env)
 │   ├── .env.example                 copy to .env: DATABASE_URL, PORT
-│   └── src/  main.ts, app.module.ts, health/, pathogens/,
+│   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), app.module.ts, health/, pathogens/,
 │             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners), generated/ (git-ignored)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, engine.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
+├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
 ├── docs/                           specification.md, decisions.md, screenshots/
 ├── .github/                        ci.yml, deploy-pages.yml (manual only, Netlify is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
@@ -114,9 +115,11 @@ npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host p
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
 npm run test:db        # Prisma store tests against the real database
 npm run db:down        # stop PostgreSQL
+npm run build:server   # engine + API production build (what Render runs)
+npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 21, server 24 unit + 9 API + 12 database, web 23. Never lower it; add tests with new logic.
+Current test count: engine 21, server 27 unit + 11 API + 12 database, web 23. Never lower it; add tests with new logic.
 
 ---
 
@@ -153,6 +156,7 @@ Current test count: engine 21, server 24 unit + 9 API + 12 database, web 23. Nev
 - **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
 - Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')`, `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side (stateless JWT). Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
+- Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part for Netlify previews) and `TRUST_PROXY` (proxy hops; without it every visitor behind Render's proxies shares one IP and the login rate limit blocks everyone).
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
@@ -165,6 +169,9 @@ Current test count: engine 21, server 24 unit + 9 API + 12 database, web 23. Nev
 - No server-side rendering for now. It is a **future option** (e.g. for link previews), not needed now.
 - Project visibility on Netlify must be **Public** (new Netlify projects start private).
 - `apps/web/public/_redirects` keeps deep links (`/lab`, `/command`) working after refresh.
+- **API on Render** (free, `render.yaml` Blueprint, service `viralnet-api`, region Frankfurt, deploys `master` when `apps/server`, `packages/engine` or dependencies change). Build `npm ci --include=dev && npm run build:server`, start `npm run start:server` (runs `prisma migrate deploy` first, because Render's pre-deploy command is paid-only). Free instances **sleep after 15 min**; the first request takes ~1 min, so open `/api/health` before a demo.
+- **Database on Neon** (free, Frankfurt), not Render Postgres (free Render databases are deleted after 30 days). Use the **direct** connection string (pooling off) as `DATABASE_URL`: Prisma migrations need a direct connection.
+- Render variables: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (generated by Render), `ADMIN_EMAILS`, `CORS_ORIGINS`, `TRUST_PROXY=3`. Netlify needs none: the API address is `apiUrl` in `apps/web/src/environments/environment.ts`.
 
 ---
 
@@ -225,7 +232,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
 3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin's next: achievements + run history on the profile, role changes in admin.
 4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
-5. Host the server (Render or Railway) + `environment` config for the API URL in Angular.
+5. 🔄 Host the API (Dec 2026, Ivo chose Render + Neon, both free): `render.yaml`, CORS/proxy settings, `start:server`. Left: Ivo creates the Neon project and the Render Blueprint, then `apiUrl` in `environment.ts` gets the Render address.
 
 **Phase 2 — MVP complete**
 - Lab: PDF export (FR-07). Command: leaderboard saved on the server (FR-10).
