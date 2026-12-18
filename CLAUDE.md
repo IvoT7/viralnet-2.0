@@ -100,7 +100,7 @@ npm test               # engine + server + web tests (must pass before every PR)
 npm run build          # engine + web + server production builds
 npm run test:engine    # engine only (fast)
 npm run test:e2e -w @viralnet/server   # API tests
-npm run db:up          # start PostgreSQL in Docker (docker-compose.yml)
+npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
 npm run test:db        # Prisma store tests against the real database
 npm run db:down        # stop PostgreSQL
@@ -138,6 +138,7 @@ Current test count: engine 21, server 9 unit + 4 API + 5 database, web 6. Never 
 - NestJS 12, ESM: relative imports end in `.js`. Global prefix `api`. Validate input in services and throw `BadRequestException` with a clear message.
 - Storage: `ScenariosService` talks to a `ScenarioStore` (token `SCENARIO_STORE`). With `DATABASE_URL` set it is `PrismaScenarioStore` (PostgreSQL); without it, `InMemoryScenarioStore` (tests, CI unit/API tests, running without Docker). Both pass the same contract tests (`test/scenario-store.contract.ts`). New tables follow the same idea: a store interface + Prisma implementation.
 - Prisma 7: the client is generated into `src/generated/prisma` (git-ignored) by `prisma generate`, which runs automatically before `build`, `test`, `test:e2e`, `test:db` and `start`. Import it from `../generated/prisma/client.js`. Change the schema → `npm run db:migrate -w @viralnet/server -- --name what_changed` and commit the new folder in `prisma/migrations/`.
+- **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
 
 ### Design

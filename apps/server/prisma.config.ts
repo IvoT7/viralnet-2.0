@@ -12,6 +12,7 @@ export default defineConfig({
   migrations: { path: 'prisma/migrations' },
   datasource: {
     // `prisma generate` needs no database, so a missing URL must not break CI or the web build.
-    url: process.env['DATABASE_URL'] ?? 'postgresql://viralnet:viralnet@localhost:5432/viralnet',
+    // The fallback is ViralNet's Docker database on port 5433, never 5432 (see docker-compose.yml).
+    url: process.env['DATABASE_URL'] ?? 'postgresql://viralnet:viralnet@localhost:5433/viralnet',
   },
 });

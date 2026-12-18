@@ -92,6 +92,8 @@ npm run dev:server                                         # /api/health now say
 npm run test:db                                            # tests against the real database
 ```
 
+ViralNet's PostgreSQL listens on **localhost:5433** (`DATABASE_URL=postgresql://viralnet:viralnet@localhost:5433/viralnet`), not the usual 5432, so it never clashes with another PostgreSQL already running on your computer.
+
 The schema (12 tables from the specification, §7) is in `apps/server/prisma/schema.prisma`. `npm run db:studio -w @viralnet/server` opens a table viewer.
 
 ## API
