@@ -18,6 +18,7 @@
     "build:engine": "npm run build -w @viralnet/engine",
     "build:web": "npm run build -w @viralnet/web",
     "build:server": "npm run build:engine && npm run build -w @viralnet/server",
+    "start:server": "npm run db:deploy -w @viralnet/server && npm run start:prod -w @viralnet/server",
     "test": "npm run test -w @viralnet/engine && npm run build:engine && npm run test -w @viralnet/server && npm run test -w @viralnet/web",
     "test:engine": "npm run test -w @viralnet/engine",
     "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\"",
