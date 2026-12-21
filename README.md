@@ -164,7 +164,7 @@ One-time setup:
 
 1. **Neon:** create a project (region *AWS Europe Central 1, Frankfurt*). In **Connect**, turn **Connection pooling off** and copy the connection string.
 2. **Render:** **New → Blueprint**, pick this repository, branch `master`. Render asks for `DATABASE_URL` (paste the Neon string) and `ADMIN_EMAILS`; `JWT_SECRET` is generated.
-3. When the first deploy is green, put the API address in `apps/web/src/environments/environment.ts` (`apiUrl: 'https://<service>.onrender.com/api'`), so Netlify shows login and "Save to server".
+3. When the first deploy is green, put the API address in `apps/web/src/environments/environment.ts` (`apiUrl`), so Netlify shows login and "Save to server". Ours: **https://viralnet-api.onrender.com/api** (`/api/health` shows the status).
 
 | Render variable | Value |
 | --- | --- |
@@ -182,7 +182,7 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Setup, specification, this demo | ✅ Done |
-| 1 | Engine, auth (JWT), layout, PostgreSQL | 🔄 Engine, database, auth, Lab ↔ API done; API hosting on Render + Neon being set up |
+| 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |
