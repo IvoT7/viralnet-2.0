@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Auth } from './core/auth/auth';
+import { ColorScheme } from './core/color-scheme';
 import { I18n } from './core/i18n/i18n';
 import { TranslatePipe } from './core/i18n/pipes';
 import { Logo } from './shared/logo';
@@ -18,6 +19,7 @@ import { Toasts } from './shared/toast';
 export class App {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(Auth);
+  protected readonly scheme = inject(ColorScheme);
   private readonly router = inject(Router);
 
   private readonly url = toSignal(
@@ -31,4 +33,9 @@ export class App {
   /** The Command Center uses the whole screen, so it hides the footer. */
   protected readonly fullscreen = computed(() => this.url().startsWith('/command'));
   protected readonly year = new Date().getFullYear();
+
+  constructor() {
+    // The Command Center map only has a dark look, so it stays dark in the light theme.
+    effect(() => this.scheme.forceDark.set(this.fullscreen()));
+  }
 }

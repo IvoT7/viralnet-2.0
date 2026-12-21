@@ -22,6 +22,45 @@ export const UI_COLORS = {
   brand: '#ff3d5a',
 } as const;
 
+/** Axis, grid and tooltip colours of the charts, per theme (see ColorScheme). */
+export interface ChartColors {
+  text: string;
+  text2: string;
+  text3: string;
+  grid: string;
+  tooltipBg: string;
+  tooltipBorder: string;
+  pointer: string;
+  accent: string;
+  /** Background of chart images exported to the PDF report. */
+  exportBg: string;
+}
+
+export const CHART_COLORS: Record<'dark' | 'light', ChartColors> = {
+  dark: {
+    text: UI_COLORS.text,
+    text2: UI_COLORS.text2,
+    text3: UI_COLORS.text3,
+    grid: UI_COLORS.grid,
+    tooltipBg: 'rgba(12, 17, 26, 0.96)',
+    tooltipBorder: '#273345',
+    pointer: '#3a4a61',
+    accent: UI_COLORS.accent,
+    exportBg: '#0a0f17',
+  },
+  light: {
+    text: '#0f1722',
+    text2: '#4a5768',
+    text3: '#6f7b8c',
+    grid: '#e3e8ef',
+    tooltipBg: 'rgba(255, 255, 255, 0.97)',
+    tooltipBorder: '#c3cddb',
+    pointer: '#a9b5c6',
+    accent: '#0b7896',
+    exportBg: '#ffffff',
+  },
+};
+
 /** Colours for pinned scenarios in the comparison chart. */
 export const COMPARE_COLORS = ['#38e1ff', '#a78bfa', '#ffd166'] as const;
 

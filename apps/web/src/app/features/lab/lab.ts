@@ -21,6 +21,7 @@ import {
 } from '@viralnet/engine';
 import { debounceTime, finalize, map, startWith } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
+import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { COMPARE_COLORS, INTERVENTION_COLORS, STATE_COLORS } from '../../core/theme';
@@ -106,6 +107,7 @@ export class Lab implements OnInit {
   protected readonly api = inject(ScenarioApi);
   protected readonly myScenarios = inject(MyScenarios);
   protected readonly auth = inject(Auth);
+  private readonly scheme = inject(ColorScheme);
 
   private readonly mainChartRef = viewChild<Chart>('mainChart');
   private readonly rtChartRef = viewChild<Chart>('rtChart');
@@ -194,6 +196,7 @@ export class Lab implements OnInit {
     return {
       t: (key: string, params?: Record<string, string | number>) => this.i18n.t(key, params),
       fmt: (v: number, style: Parameters<I18n['format']>[1] = 'int') => this.i18n.format(v, style),
+      colors: this.scheme.chartColors(), // and when the theme changes
     };
   });
 
@@ -409,8 +412,8 @@ export class Lab implements OnInit {
           interventions: v.interventions,
           summary: r.summary,
           herdImmunity: this.herdImmunity(),
-          mainChart: this.mainChartRef()?.toPng(),
-          rtChart: this.rtChartRef()?.toPng(),
+          mainChart: this.mainChartRef()?.toPng(this.scheme.chartColors().exportBg),
+          rtChart: this.rtChartRef()?.toPng(this.scheme.chartColors().exportBg),
           link: this.shareCode() ? this.serverLink(this.shareCode()!) : undefined,
           date: new Date(),
         },

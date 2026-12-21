@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 import { API_URL } from '../../core/api/api-url';
+import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { Chart } from '../../shared/chart';
@@ -43,6 +44,7 @@ export class RealData {
   private readonly apiUrl = inject(API_URL);
   protected readonly i18n = inject(I18n);
   protected readonly sim = inject(SimulationService);
+  private readonly scheme = inject(ColorScheme);
 
   /** False when the app runs without the API (apiUrl ''): the page explains instead. */
   protected readonly enabled = this.apiUrl !== '';
@@ -138,6 +140,7 @@ export class RealData {
       fmt: (value, style) => this.i18n.format(value, style),
       date: (iso) => (days ? days.format(new Date(`${iso}T00:00:00Z`)) : iso.split('-').reverse().join('.')),
       month: (iso) => (months ? months.format(new Date(`${iso}T00:00:00Z`)) : `${iso.slice(5, 7)}.${iso.slice(0, 4)}`),
+      colors: this.scheme.chartColors(), // rebuild when the theme changes
     };
   });
 

@@ -1,4 +1,4 @@
-import { STATE_COLORS, UI_COLORS, withAlpha } from '../../core/theme';
+import { STATE_COLORS, withAlpha } from '../../core/theme';
 import type { ChartOptions } from '../../shared/chart';
 import type { ChartText } from '../lab/lab-charts';
 import type { CovidWeek } from './covid-model';
@@ -13,7 +13,6 @@ export interface DataChartText extends ChartText {
 const FONT = 'Inter Variable, Segoe UI, sans-serif';
 const MONO = 'JetBrains Mono Variable, Consolas, monospace';
 const REAL = STATE_COLORS.I;
-const MODEL = UI_COLORS.accent;
 
 interface TooltipParam {
   axisValue: string;
@@ -25,9 +24,9 @@ interface TooltipParam {
 function tooltip(text: DataChartText) {
   return {
     trigger: 'axis',
-    backgroundColor: 'rgba(12, 17, 26, 0.96)',
-    borderColor: '#273345',
-    textStyle: { color: UI_COLORS.text, fontSize: 12, fontFamily: FONT },
+    backgroundColor: text.colors.tooltipBg,
+    borderColor: text.colors.tooltipBorder,
+    textStyle: { color: text.colors.text, fontSize: 12, fontFamily: FONT },
     axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(56, 225, 255, 0.06)' } },
     formatter: (raw: unknown) => {
       const params = (Array.isArray(raw) ? raw : [raw]) as TooltipParam[];
@@ -39,7 +38,7 @@ function tooltip(text: DataChartText) {
             `<div style="display:flex;justify-content:space-between;gap:18px">${p.marker}<span style="flex:1">${p.seriesName}</span><b style="font-family:${MONO}">${text.fmt(Number(p.value))}</b></div>`,
         )
         .join('');
-      return `<div style="font-family:${MONO};color:${UI_COLORS.text2};margin-bottom:4px">${text.t('data.weekEnding', { date: text.date(params[0].axisValue) })}</div>${rows}`;
+      return `<div style="font-family:${MONO};color:${text.colors.text2};margin-bottom:4px">${text.t('data.weekEnding', { date: text.date(params[0].axisValue) })}</div>${rows}`;
     },
   };
 }
@@ -49,7 +48,7 @@ function base(text: DataChartText, weeks: readonly string[]): Record<string, unk
     backgroundColor: 'transparent',
     animationDuration: 600,
     animationDurationUpdate: 350,
-    textStyle: { fontFamily: FONT, color: UI_COLORS.text2 },
+    textStyle: { fontFamily: FONT, color: text.colors.text2 },
     grid: { left: 8, right: 12, top: 44, bottom: 28, containLabel: true },
     legend: {
       top: 0,
@@ -57,16 +56,16 @@ function base(text: DataChartText, weeks: readonly string[]): Record<string, unk
       icon: 'roundRect',
       itemWidth: 12,
       itemHeight: 4,
-      textStyle: { color: UI_COLORS.text2, fontSize: 12 },
-      inactiveColor: UI_COLORS.text3,
+      textStyle: { color: text.colors.text2, fontSize: 12 },
+      inactiveColor: text.colors.text3,
     },
     tooltip: tooltip(text),
     xAxis: {
       type: 'category',
       data: weeks,
-      axisLine: { lineStyle: { color: UI_COLORS.grid } },
+      axisLine: { lineStyle: { color: text.colors.grid } },
       axisTick: { show: false },
-      axisLabel: { color: UI_COLORS.text3, fontFamily: MONO, fontSize: 11, formatter: (v: string) => text.month(v) },
+      axisLabel: { color: text.colors.text3, fontFamily: MONO, fontSize: 11, formatter: (v: string) => text.month(v) },
     },
   };
 }
@@ -75,8 +74,8 @@ function valueAxis(text: DataChartText, extra: object = {}) {
   return {
     type: 'value',
     min: 0,
-    splitLine: { lineStyle: { color: UI_COLORS.grid } },
-    axisLabel: { color: UI_COLORS.text3, fontFamily: MONO, fontSize: 11, formatter: (v: number) => text.fmt(v, 'compact') },
+    splitLine: { lineStyle: { color: text.colors.grid } },
+    axisLabel: { color: text.colors.text3, fontFamily: MONO, fontSize: 11, formatter: (v: number) => text.fmt(v, 'compact') },
     ...extra,
   };
 }
@@ -103,7 +102,7 @@ export function timelineChart(
       markArea: window
         ? {
             silent: true,
-            itemStyle: { color: withAlpha(MODEL, 0.1) },
+            itemStyle: { color: withAlpha(text.colors.accent, 0.1) },
             data: [[{ xAxis: window.from }, { xAxis: window.to }]],
           }
         : undefined,
@@ -147,8 +146,8 @@ export function compareChart(
       itemStyle: { color: withAlpha(REAL, 0.75), borderRadius: [2, 2, 0, 0] },
       markArea: {
         silent: true,
-        itemStyle: { color: withAlpha(MODEL, 0.07) },
-        label: { show: true, position: 'insideTop', color: UI_COLORS.text3, fontSize: 11, formatter: text.t('data.fitWindow') },
+        itemStyle: { color: withAlpha(text.colors.accent, 0.07) },
+        label: { show: true, position: 'insideTop', color: text.colors.text3, fontSize: 11, formatter: text.t('data.fitWindow') },
         data: [[{ xAxis: labels[0] }, { xAxis: fitTo }]],
       },
     },
@@ -166,7 +165,7 @@ export function compareChart(
         stack: 'band',
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: withAlpha(MODEL, 0.16) },
+        areaStyle: { color: withAlpha(text.colors.accent, 0.16) },
         silent: true,
       },
       {
@@ -176,8 +175,8 @@ export function compareChart(
         data: at(model.median),
         showSymbol: false,
         smooth: 0.2,
-        color: MODEL,
-        lineStyle: { width: 3, color: MODEL },
+        color: text.colors.accent,
+        lineStyle: { width: 3, color: text.colors.accent },
       },
     );
   }

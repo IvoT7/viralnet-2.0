@@ -1,6 +1,6 @@
 import type { EnsembleResult, Intervention } from '@viralnet/engine';
 import type { NumberStyle } from '../../core/i18n/i18n';
-import { INTERVENTION_COLORS, STATE_COLORS, UI_COLORS, withAlpha } from '../../core/theme';
+import { type ChartColors, INTERVENTION_COLORS, STATE_COLORS, withAlpha } from '../../core/theme';
 import type { ChartOptions } from '../../shared/chart';
 
 export type LabView = 'all' | 'active' | 'compare';
@@ -16,6 +16,8 @@ export interface PinnedScenario {
 export interface ChartText {
   t: (key: string, params?: Record<string, string | number>) => string;
   fmt: (value: number, style?: NumberStyle) => string;
+  /** Axis, grid and tooltip colours of the current theme. */
+  colors: ChartColors;
 }
 
 const FONT = 'Inter Variable, Segoe UI, sans-serif';
@@ -37,7 +39,7 @@ function baseChart(text: ChartText, days: number, log: boolean): ChartOptions {
     backgroundColor: 'transparent',
     animationDuration: 600,
     animationDurationUpdate: 350,
-    textStyle: { fontFamily: FONT, color: UI_COLORS.text2 },
+    textStyle: { fontFamily: FONT, color: text.colors.text2 },
     grid: { left: 8, right: 18, top: 44, bottom: 28, containLabel: true },
     legend: {
       top: 0,
@@ -45,15 +47,15 @@ function baseChart(text: ChartText, days: number, log: boolean): ChartOptions {
       icon: 'roundRect',
       itemWidth: 12,
       itemHeight: 4,
-      textStyle: { color: UI_COLORS.text2, fontSize: 12 },
-      inactiveColor: UI_COLORS.text3,
+      textStyle: { color: text.colors.text2, fontSize: 12 },
+      inactiveColor: text.colors.text3,
     },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(12, 17, 26, 0.96)',
-      borderColor: '#273345',
-      textStyle: { color: UI_COLORS.text, fontSize: 12, fontFamily: FONT },
-      axisPointer: { type: 'line', lineStyle: { color: '#3a4a61', type: 'dashed' } },
+      backgroundColor: text.colors.tooltipBg,
+      borderColor: text.colors.tooltipBorder,
+      textStyle: { color: text.colors.text, fontSize: 12, fontFamily: FONT },
+      axisPointer: { type: 'line', lineStyle: { color: text.colors.pointer, type: 'dashed' } },
       formatter: (raw: unknown) => {
         const params = (Array.isArray(raw) ? raw : [raw]) as TooltipParam[];
         if (params.length === 0) return '';
@@ -66,24 +68,24 @@ function baseChart(text: ChartText, days: number, log: boolean): ChartOptions {
             return `<div style="display:flex;justify-content:space-between;gap:18px">${p.marker}<span style="flex:1">${p.seriesName}</span><b style="font-family:${MONO}">${shown}</b></div>`;
           })
           .join('');
-        return `<div style="font-family:${MONO};color:${UI_COLORS.text2};margin-bottom:4px">${text.t('chart.day', { day })}</div>${rows}`;
+        return `<div style="font-family:${MONO};color:${text.colors.text2};margin-bottom:4px">${text.t('chart.day', { day })}</div>${rows}`;
       },
     },
     xAxis: {
       type: 'value',
       min: 0,
       max: days,
-      axisLine: { lineStyle: { color: UI_COLORS.grid } },
+      axisLine: { lineStyle: { color: text.colors.grid } },
       axisTick: { show: false },
       splitLine: { show: false },
-      axisLabel: { color: UI_COLORS.text3, fontFamily: MONO, fontSize: 11 },
+      axisLabel: { color: text.colors.text3, fontFamily: MONO, fontSize: 11 },
     },
     yAxis: {
       type: log ? 'log' : 'value',
       min: log ? 1 : 0,
-      splitLine: { lineStyle: { color: UI_COLORS.grid } },
+      splitLine: { lineStyle: { color: text.colors.grid } },
       axisLabel: {
-        color: UI_COLORS.text3,
+        color: text.colors.text3,
         fontFamily: MONO,
         fontSize: 11,
         formatter: (v: number) => text.fmt(v, 'compact'),
@@ -183,7 +185,7 @@ export function mainChart(
         type: 'bar',
         data: points(median.newInfections, log),
         barWidth: '70%',
-        itemStyle: { color: withAlpha('#38e1ff', 0.45), borderRadius: [2, 2, 0, 0] },
+        itemStyle: { color: withAlpha(text.colors.accent, 0.45), borderRadius: [2, 2, 0, 0] },
       },
       line('E', name('E'), STATE_COLORS.E, points(median.E, log)),
       line('I', name('I'), STATE_COLORS.I, points(median.I, log), {
@@ -232,9 +234,9 @@ export function rtChart(result: EnsembleResult, text: ChartText): ChartOptions {
   options['yAxis'] = {
     type: 'value',
     min: 0,
-    splitLine: { lineStyle: { color: UI_COLORS.grid } },
+    splitLine: { lineStyle: { color: text.colors.grid } },
     axisLabel: {
-      color: UI_COLORS.text3,
+      color: text.colors.text3,
       fontFamily: MONO,
       fontSize: 11,
       formatter: (v: number) => (Number.isInteger(v) ? text.fmt(v) : text.fmt(v, 'dec1')),
@@ -260,8 +262,8 @@ export function rtChart(result: EnsembleResult, text: ChartText): ChartOptions {
       markLine: {
         silent: true,
         symbol: 'none',
-        lineStyle: { color: UI_COLORS.text3, type: 'dashed' },
-        label: { formatter: 'R = 1', position: 'insideEndTop', color: UI_COLORS.text2, fontFamily: MONO, fontSize: 11 },
+        lineStyle: { color: text.colors.text3, type: 'dashed' },
+        label: { formatter: 'R = 1', position: 'insideEndTop', color: text.colors.text2, fontFamily: MONO, fontSize: 11 },
         data: [{ yAxis: 1 }],
       },
     },

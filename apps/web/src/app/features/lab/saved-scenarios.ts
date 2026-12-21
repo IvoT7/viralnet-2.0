@@ -70,11 +70,11 @@ export type ServerCheck = 'running' | 'same' | 'different';
     .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .item { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; padding: 4px 4px 4px 0; }
     .open { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; background: none; border: 0; color: inherit; padding: 4px 10px; cursor: pointer; border-radius: 8px; }
-    .open:hover, .open:focus-visible { background: rgba(255, 255, 255, 0.04); }
+    .open:hover, .open:focus-visible { background: var(--hover); }
     .item-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .item-meta { font-size: 11px; color: var(--text-3); }
     .icon-btn { background: none; border: 0; color: var(--text-3); cursor: pointer; width: 30px; height: 30px; border-radius: 8px; flex: none; }
-    .icon-btn:hover, .icon-btn:focus-visible { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+    .icon-btn:hover, .icon-btn:focus-visible { color: var(--text); background: var(--hover-strong); }
   `,
 })
 export class SavedScenarios {

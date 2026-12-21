@@ -6,7 +6,15 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#05070b" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Apply the saved theme before the app starts, so a light page does not flash dark first.
+      try {
+        if (localStorage.getItem('viralnet-theme') === 'light' && !location.pathname.startsWith('/command')) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch (e) {}
+    </script>
     <meta
       name="description"
       content="ViralNet 2.0 — веб-платформа за симулација на ширење на епидемии. Epidemic simulation platform built with Angular."
