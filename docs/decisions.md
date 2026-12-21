@@ -6,6 +6,9 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-21 — Each person builds only their own modules again
+On 2026-12-18 Ivo had Claude build Konstantin's auth module (M1) so the team could move on. New deal from Ivo and Konstantin: **once API hosting (Phase 1, step 5) is finished, each person builds only their own parts** from CLAUDE.md §8. Ivo: engine, Lab, M5 real data, server base, database, CI/deploy. Konstantin: Command (incl. leaderboard FR-10 and vaccine escape), M4 multiplayer + audience mode, M1 auth & profiles, M6 admin. Why: the professor grades each person on their own modules, so each one must build (and be able to explain) their own. Both still review each other's PRs (`master` needs one approval, and nobody can approve their own PR). *(Active)*
+
 ### 2026-12-18 — API hosted on Render (free) with the database on Neon (free) (Phase 1, step 5)
 - Ivo chose **Render + Neon** over Railway Hobby (~$5/month) and over postponing hosting: $0, no card, and CLAUDE.md already planned Render. Both in **Frankfurt** (closest to Skopje).
 - **Why Neon, not Render Postgres:** free Render databases are deleted after 30 days; Neon's free plan does not expire (1 GB per project, sleeps after 5 min idle, wakes in under a second).

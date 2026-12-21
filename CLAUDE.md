@@ -221,6 +221,8 @@ Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) 
 
 Each person builds **both frontend and backend** of their modules, so each can be graded on frontend work.
 
+**From 2026-12-21 (new deal):** once API hosting is finished, each person builds **only their own modules**. When Ivo asks Claude for work, build only Ivo's parts; Konstantin builds his own (Command incl. leaderboard and vaccine escape, multiplayer, auth/profiles, admin). Every PR needs the other person's approval (`master` is protected, admins included, and nobody can approve their own PR).
+
 ---
 
 ## 9. Roadmap — what to build next
