@@ -269,7 +269,15 @@ Each person builds **both frontend and backend** of their modules, so each can b
   5. Tests in `engine.spec.ts`: an escape returns about half of `V` to S; S+E+I+R+D always equals the population; after an escape the same vaccination speed protects fewer people per day; the existing mutation tests and "acting saves lives" still pass. The do-nothing baseline has no vaccination, so "lives saved" stays fair.
   Then update the FR-09 entry in `docs/decisions.md`.
 - Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
-- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark (Konstantin can add a light look).
+- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark for now (plan below).
+- **Command: light theme (NFR-03 follow-up, Command owner = Konstantin).**
+  Every page switches between light and dark except `/command`, which looks odd next to the rest. Today the app shell keeps it dark on purpose: `app.ts` sets `ColorScheme.forceDark` on `/command`, `app.html` hides the sun/moon button there, and the early script in `apps/web/src/index.html` skips `/command`. Suggested steps (check them, and use a better way if you find one):
+  1. `features/command/command.css`: replace the ~30 hard-coded colours with the tokens from `styles.css` (`--bg`, `--panel`, `--border`, `--hover`, `--subtle`, `--track`, `--overlay`, `--shadow`, `--bad-text`…). Keep the state colours (S/E/I/R/D/V) and the accent. The page background (`#04060a` + grid lines in `rgba(255,255,255,0.018)`) becomes `var(--bg)` + grid lines in `var(--subtle)`. Panels `#1a2331`/`#141c28` → `var(--panel)`/`var(--subtle)`; white text `#fff` → `var(--text)`.
+  2. `map-view.ts` (deck.gl): its colours are RGB arrays, not CSS, so tokens don't reach them. Add a `MAP_COLORS = { dark, light }` table in `core/theme.ts` next to `CHART_COLORS` (land fill + edge, Macedonia fill + edge, lakes, travel arcs, idle dots, labels + label outline, tooltip background/border/text). Inject `ColorScheme` and read `MAP_COLORS[scheme.effective()]` where the layers are built, so the map redraws when the theme changes. Light idea: land `#e6ebf1`, Macedonia `#f7f9fb` with an accent edge, lakes `#bfe3f2`, labels dark with a white outline, columns keep the prevalence colours.
+  3. `command.ts`: the ECharts tooltip colours (`rgba(12,17,26,0.96)`, `#273345`) → `ColorScheme.chartColors()`, like `lab-charts.ts`; the grade colours can stay. `command.html`: the inline `color: #ff6b81` → a class with the I state colour.
+  4. Turn it on: remove the `forceDark` effect from `app.ts` (then `forceDark` itself, if nothing else uses it), show the button on `/command` in `app.html`, and drop the `/command` check from the script in `index.html`. Update the Design rule in §5.
+  5. Check both themes at 1280 px and 390 px (the map, the side panels, the end screen, the news ticker). Keep `command.css` under the 12 kB warning (it is 10 kB now).
+  6. Test: a unit test that `MAP_COLORS` has the same keys for both themes, and a `color-scheme.spec.ts` case if `forceDark` changes.
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
 - Socket.IO gateway in NestJS; server runs `stepGame` with the shared engine (no cheating).
