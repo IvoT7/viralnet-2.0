@@ -25,6 +25,7 @@ let nextId = 0;
         [max]="max()"
         [step]="step()"
         [value]="value()"
+        [attr.aria-valuetext]="display()"
         [disabled]="disabled()"
         [style.--fill]="fill()"
         (input)="onInput($event)"

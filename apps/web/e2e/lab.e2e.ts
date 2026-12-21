@@ -139,7 +139,7 @@ test.describe('Simulation Lab', () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/lab\?id=\w+/);
     const short = page.url();
-    await expect(page.getByRole('button', { name: `Open: ${name}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Open: ${name}`) })).toBeVisible();
 
     // The short link works in a fresh tab.
     const other = await context.newPage();
@@ -151,6 +151,6 @@ test.describe('Simulation Lab', () => {
     // A guest's scenario can be deleted from "My scenarios".
     await page.getByRole('button', { name: `Delete: ${name}` }).click();
     await expect(page.getByText('Scenario deleted')).toBeVisible();
-    await expect(page.getByRole('button', { name: `Open: ${name}` })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: new RegExp(`^Open: ${name}`) })).toHaveCount(0);
   });
 });

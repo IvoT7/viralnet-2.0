@@ -20,6 +20,7 @@ import {
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { prefersReducedMotion } from '../core/theme';
 
 echarts.use([
   LineChart,
@@ -37,7 +38,8 @@ export type ChartOptions = echarts.EChartsCoreOption;
 
 /**
  * Thin Angular wrapper around Apache ECharts (only the parts we use, so the
- * bundle stays small). Pass new options and the chart animates to them.
+ * bundle stays small). Pass new options and the chart animates to them
+ * (no animation when the visitor asked the system for reduced motion).
  */
 @Component({
   selector: 'vn-chart',
@@ -54,13 +56,14 @@ export class Chart {
 
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   private chart?: echarts.ECharts;
+  private readonly still = prefersReducedMotion();
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const el = this.host().nativeElement;
       this.chart = echarts.init(el, undefined, { renderer: 'canvas' });
-      this.chart.setOption(this.options(), true);
+      this.chart.setOption(this.withMotion(this.options()), true);
       const observer = new ResizeObserver(() => this.chart?.resize());
       observer.observe(el);
       destroyRef.onDestroy(() => {
@@ -70,10 +73,14 @@ export class Chart {
     });
 
     effect(() => {
-      const options = this.options();
+      const options = this.withMotion(this.options());
       // replaceMerge keeps animations for series that stay (matched by id) and drops the rest.
       this.chart?.setOption(options, { replaceMerge: ['series'], lazyUpdate: true });
     });
+  }
+
+  private withMotion(options: ChartOptions): ChartOptions {
+    return this.still ? { ...options, animation: false } : options;
   }
 
   /** The chart as a PNG data URL (used by the PDF export), or undefined before the first render. */

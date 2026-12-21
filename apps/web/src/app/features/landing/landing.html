@@ -115,7 +115,7 @@
       </ol>
     </div>
     <div class="audience-visual" aria-hidden="true">
-      <div class="phone">
+      <div class="phone theme-dark">
         <div class="phone-notch"></div>
         <p class="phone-title">{{ 'audience.phoneTitle' | t }}</p>
         <p class="phone-city">Битола · <span class="mono">85 000</span></p>
@@ -175,7 +175,7 @@
           <span class="mono r0">R₀ {{ p.r0 | num: 'dec1' }}</span>
         </div>
         <p class="muted">{{ p.description | loc }}</p>
-        <div class="disease-bar" [attr.aria-label]="'R0 ' + p.r0">
+        <div class="disease-bar" aria-hidden="true">
           <span [style.width.%]="(p.r0 / 15) * 100"></span>
         </div>
         <p class="faint mono disease-meta">IFR {{ p.ifr | num: 'pct' }} · {{ 'diseases.infectious' | t: { days: p.infectiousDays } }}</p>

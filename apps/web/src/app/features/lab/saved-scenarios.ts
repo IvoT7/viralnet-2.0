@@ -47,7 +47,8 @@ export type ServerCheck = 'running' | 'same' | 'different';
         <ul class="list">
           @for (item of items(); track item.id) {
             <li class="item">
-              <button type="button" class="open" (click)="open.emit(item)" [attr.aria-label]="('saved.open' | t) + ': ' + item.name">
+              <button type="button" class="open" (click)="open.emit(item)">
+                <span class="sr-only">{{ 'saved.open' | t }}: </span>
                 <span class="item-name">{{ item.name }}</span>
                 <span class="item-meta mono">{{ item.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ item.shareCode }}</span>
               </button>

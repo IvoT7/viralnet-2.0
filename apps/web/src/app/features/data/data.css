@@ -113,8 +113,7 @@
 .formula {
   font-size: 13px;
   color: var(--accent);
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: rgba(56, 225, 255, 0.05);

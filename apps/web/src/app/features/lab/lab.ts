@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   type AbstractControl,
   type FormControl,
@@ -19,7 +19,7 @@ import {
   type ScenarioConfig,
   seriesToCsv,
 } from '@viralnet/engine';
-import { debounceTime, finalize, map, startWith } from 'rxjs';
+import { debounceTime, filter, finalize, forkJoin, map, startWith, type Subscription, take } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
 import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
@@ -129,6 +129,9 @@ export class Lab implements OnInit {
   private readonly shareCode = signal<string | null>(null);
   /** The server's run of the last saved scenario compared with the browser's. */
   protected readonly serverCheck = signal<ServerCheck | null>(null);
+  private checkSub: Subscription | null = null;
+  /** Emits when the Web Worker is not running a simulation. */
+  private readonly simIdle$ = toObservable(this.sim.running).pipe(filter((running) => !running));
 
   protected readonly pathogens = PATHOGENS;
   protected readonly interventionTypes = INTERVENTION_TYPES;
@@ -213,7 +216,9 @@ export class Lab implements OnInit {
 
   constructor() {
     this.form.valueChanges.pipe(startWith(null), debounceTime(120), takeUntilDestroyed()).subscribe(() => {
-      this.serverCheck.set(null); // the check was about the scenario as it was saved
+      // The check was about the scenario as it was saved.
+      this.checkSub?.unsubscribe();
+      this.serverCheck.set(null);
       if (this.form.valid) this.sim.run(this.toConfig(), this.form.controls.runs.value);
     });
   }
@@ -227,6 +232,23 @@ export class Lab implements OnInit {
 
   protected get interventions() {
     return this.form.controls.interventions;
+  }
+
+  /** Arrow keys move through the diseases like a radio group (only the chosen one is in the Tab order). */
+  protected pathogenKey(event: KeyboardEvent, index: number): void {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const target = step
+      ? (index + step + PATHOGENS.length) % PATHOGENS.length
+      : event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? PATHOGENS.length - 1
+          : null;
+    if (target === null) return;
+    event.preventDefault();
+    this.choosePathogen(PATHOGENS[target].id);
+    const group = (event.currentTarget as HTMLElement).parentElement;
+    group?.querySelectorAll<HTMLElement>('[role="radio"]')[target]?.focus();
   }
 
   protected choosePathogen(id: string): void {
@@ -372,10 +394,16 @@ export class Lab implements OnInit {
    * same engine → same epidemic, which is what multiplayer will rely on.
    */
   private checkOnServer(id: string, runs: number): void {
-    const local = this.sim.running() ? null : this.result();
+    this.checkSub?.unsubscribe();
     this.serverCheck.set('running');
-    this.api.run(id, runs).subscribe({
-      next: (run) => this.serverCheck.set(local ? (sameSummary(local.summary, run.summary) ? 'same' : 'different') : null),
+    // If the browser is still running the simulation (saved right after a change), wait for it.
+    const local$ = this.simIdle$.pipe(
+      take(1),
+      map(() => this.result()),
+    );
+    this.checkSub = forkJoin({ server: this.api.run(id, runs), local: local$ }).subscribe({
+      next: ({ server, local }) =>
+        this.serverCheck.set(local ? (sameSummary(local.summary, server.summary) ? 'same' : 'different') : null),
       error: () => this.serverCheck.set(null),
     });
   }
