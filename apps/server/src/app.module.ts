@@ -4,6 +4,7 @@ import { CovidModule } from './covid/covid.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PathogensController } from './pathogens/pathogens.controller.js';
+import { RegionsSync } from './regions/regions-sync.js';
 import { scenarioStoreProvider } from './scenarios/scenario-store.provider.js';
 import { ScenariosController } from './scenarios/scenarios.controller.js';
 import { ScenariosService } from './scenarios/scenarios.service.js';
@@ -15,6 +16,6 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
 @Module({
   imports: [DatabaseModule, AuthModule, CovidModule],
   controllers: [HealthController, PathogensController, ScenariosController],
-  providers: [ScenariosService, scenarioStoreProvider],
+  providers: [ScenariosService, scenarioStoreProvider, RegionsSync],
 })
 export class AppModule {}

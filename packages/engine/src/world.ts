@@ -73,6 +73,11 @@ export interface StepModifiers {
   vaccinationRate: number;
 }
 
+/** Hospital beds per 1,000 people that the model gives every city by default. */
+export const DEFAULT_BEDS_PER_1000 = 1.2;
+/** Share of residents who travel to another city on a normal day, by default. */
+export const DEFAULT_MOBILITY = 0.02;
+
 export const NO_MODIFIERS: StepModifiers = { transmission: 1, mobility: 1, capacity: 1, vaccinationRate: 0 };
 
 export type WorldEvent =
@@ -82,7 +87,7 @@ export type WorldEvent =
 
 export function createWorld(options: WorldOptions): WorldState {
   const cities = options.cities ?? CITIES;
-  const bedsPer1000 = options.bedsPer1000 ?? 1.2;
+  const bedsPer1000 = options.bedsPer1000 ?? DEFAULT_BEDS_PER_1000;
   const originIndex = cities.findIndex((c) => c.id === options.originCityId);
   if (originIndex < 0) throw new Error(`Unknown city: ${options.originCityId}`);
 
@@ -111,7 +116,7 @@ export function createWorld(options: WorldOptions): WorldState {
     disease: options.disease,
     cities: states,
     travel: gravityMatrix(cities),
-    baseMobility: options.baseMobility ?? 0.02,
+    baseMobility: options.baseMobility ?? DEFAULT_MOBILITY,
     hospitalizationRate: options.hospitalizationRate ?? 0.04,
     overloadMortality: options.overloadMortality ?? 3,
     bedsPer1000,

@@ -328,6 +328,15 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'saved.saved': { mk: 'Сценариото е зачувано', en: 'Scenario saved' },
   'saved.savedCopied': { mk: 'Зачувано. Линкот е копиран', en: 'Saved. Link copied' },
   'saved.deleted': { mk: 'Сценариото е избришано', en: 'Scenario deleted' },
+  'saved.checkRunning': { mk: 'Серверот го извршува истото сценарио…', en: 'The server is running the same scenario…' },
+  'saved.checkSame': {
+    mk: '✓ Серверот го изврши со истиот engine и го доби истиот резултат. Извршувањето е зачувано.',
+    en: '✓ The server ran it with the same engine and got the same result. The run is saved.',
+  },
+  'saved.checkDifferent': {
+    mk: 'Серверот доби поинаков резултат. Можеби серверот има постара верзија на engine-от.',
+    en: 'The server got a different result. Maybe it runs an older version of the engine.',
+  },
   'saved.notOwner': {
     mk: 'Само сопственикот може да го избрише ова сценарио. Најави се.',
     en: 'Only the owner can delete this scenario. Log in first.',

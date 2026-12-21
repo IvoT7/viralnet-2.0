@@ -31,9 +31,9 @@ import { ToastService } from '../../shared/toast';
 import { type LabView, mainChart, type PinnedScenario, rtChart } from './lab-charts';
 import { MyScenarios, type SavedRef } from './my-scenarios';
 import { downloadPdfReport } from './pdf-report';
-import { SavedScenarios } from './saved-scenarios';
+import { SavedScenarios, type ServerCheck } from './saved-scenarios';
 import { decodeShared, encodeShared, type SharedScenario } from './share-link';
-import { ScenarioApi } from './scenario-api';
+import { sameSummary, ScenarioApi } from './scenario-api';
 import { SimulationService } from './simulation.service';
 
 type InterventionForm = FormGroup<{
@@ -116,6 +116,8 @@ export class Lab implements OnInit {
   protected readonly scenarioName = signal<string | null>(null);
   /** Share code of the scenario loaded from or saved to the server. */
   private readonly shareCode = signal<string | null>(null);
+  /** The server's run of the last saved scenario compared with the browser's. */
+  protected readonly serverCheck = signal<ServerCheck | null>(null);
 
   protected readonly pathogens = PATHOGENS;
   protected readonly interventionTypes = INTERVENTION_TYPES;
@@ -197,6 +199,7 @@ export class Lab implements OnInit {
 
   constructor() {
     this.form.valueChanges.pipe(startWith(null), debounceTime(120), takeUntilDestroyed()).subscribe(() => {
+      this.serverCheck.set(null); // the check was about the scenario as it was saved
       if (this.form.valid) this.sim.run(this.toConfig(), this.form.controls.runs.value);
     });
   }
@@ -331,6 +334,7 @@ export class Lab implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: async (saved) => {
+          this.checkOnServer(saved.id, v.runs);
           this.myScenarios.add({ id: saved.id, name: saved.name, shareCode: saved.shareCode, createdAt: saved.createdAt });
           this.scenarioName.set(saved.name);
           this.shareCode.set(saved.shareCode);
@@ -345,6 +349,20 @@ export class Lab implements OnInit {
         },
         error: () => this.toast.show(this.i18n.t('saved.offline'), 'danger', 4500),
       });
+  }
+
+  /**
+   * Asks the server to run the saved scenario with the same engine (the result is kept in
+   * simulation_runs) and checks that it got the same numbers as this browser. Same seed,
+   * same engine → same epidemic, which is what multiplayer will rely on.
+   */
+  private checkOnServer(id: string, runs: number): void {
+    const local = this.sim.running() ? null : this.result();
+    this.serverCheck.set('running');
+    this.api.run(id, runs).subscribe({
+      next: (run) => this.serverCheck.set(local ? (sameSummary(local.summary, run.summary) ? 'same' : 'different') : null),
+      error: () => this.serverCheck.set(null),
+    });
   }
 
   protected openSaved(ref: SavedRef): void {
