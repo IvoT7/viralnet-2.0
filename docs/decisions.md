@@ -6,6 +6,12 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-21 — The app says "Македонија" / "Macedonia", without "North"
+Ivo's choice: all user-visible text, the API's country names, code comments and docs say **"Македонија"** (MK) and **"Macedonia"** (EN), never "Северна Македонија" / "North Macedonia". Only data keys from outside sources keep their own spelling, because code matches them exactly: Our World in Data's CSV `location` ("North Macedonia") and the Natural Earth map file (its name is never shown). The approved `docs/specification.md` is left as it was approved. *(Active)*
+
+### 2026-12-21 — The Command Center gets a light version too, built by Konstantin
+Every page switches between light and dark except `/command`, which looks out of place. Ivo decided that **Konstantin** builds the light version, because the Command Center is his module and the who-built-what split must stay clear for the professor. A step-by-step plan is in CLAUDE.md §9 ("Command: light theme"). If it is not done before the presentation, Ivo will raise it again. *(Planned)*
+
 ### 2026-12-21 — Real COVID-19 data (M5, FR-14/15): a bundled Our World in Data file, and β from the growth rate
 - **Source:** Our World in Data's cases/deaths file (WHO numbers), as the spec says. For Macedonia it is **weekly** (WHO reports on Sundays) and **final** (no updates since August 2024). The Macedonia rows are kept in the repo (`apps/server/data/covid/`, CC BY 4.0, credited on the page). Why a file in the repo and not a download on every start: the numbers no longer change, CI and tests work offline, and Render/Neon need no manual import step.
 - **Import:** on start, if `covid_daily` has no rows for the country, the API imports the file (OWID's daily rows as they are; `deaths` = new deaths that day). An admin can import it again with `POST /api/covid/MKD/import` (an admin button can come with M6). The API serves weeks ending on Sunday.
@@ -20,7 +26,7 @@ Format: **date — decision.** Why. *(Status)*
 ### 2026-12-21 — Light/dark theme (NFR-03)
 - **Dark stays the default** (the "mission control" look); the switch in the top bar remembers the choice (localStorage). A small script in `index.html` applies it before Angular starts, so a light page does not flash dark.
 - Built on the CSS tokens in `styles.css` (`<html data-theme="light">` swaps them); charts take their colours from the theme. Rule from now on: **no hard-coded dark colours in page CSS**, use the tokens.
-- The landing hero (the glowing simulation) and the **Command Center map stay dark** in both themes (`.theme-dark`, `ColorScheme.forceDark`). The Command Center is Konstantin's page: if he wants a light version, he can add it. *(Active)*
+- The landing hero (the glowing simulation) and the **Command Center map stay dark** in both themes (`.theme-dark`, `ColorScheme.forceDark`). The Command Center is Konstantin's page: if he wants a light version, he can add it. *(Updated below: Command gets a light version too.)*
 
 ### 2026-12-21 — Each person builds only their own modules again
 On 2026-12-18 Ivo had Claude build Konstantin's auth module (M1) so the team could move on. New deal from Ivo and Konstantin: **once API hosting (Phase 1, step 5) is finished, each person builds only their own parts** from CLAUDE.md §8. Ivo: engine, Lab, M5 real data, server base, database, CI/deploy. Konstantin: Command (incl. leaderboard FR-10 and vaccine escape), M4 multiplayer + audience mode, M1 auth & profiles, M6 admin. Why: the professor grades each person on their own modules, so each one must build (and be able to explain) their own. Both still review each other's PRs (`master` needs one approval, and nobody can approve their own PR). *(Active)*
