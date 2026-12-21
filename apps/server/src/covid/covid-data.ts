@@ -18,7 +18,7 @@ export const COVID_COUNTRIES: readonly CovidCountry[] = [
   {
     code: 'MKD',
     location: 'North Macedonia',
-    name: { mk: 'Северна Македонија', en: 'North Macedonia' },
+    name: { mk: 'Македонија', en: 'North Macedonia' },
     population: 1_836_713,
     file: 'owid-north-macedonia.csv',
   },

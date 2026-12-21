@@ -40,7 +40,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
 
   // ----- Real data (M5, FR-14/15) -----
   'data.eyebrow': { mk: 'Реални податоци · COVID-19', en: 'Real data · COVID-19' },
-  'data.title': { mk: 'COVID-19 во Северна Македонија', en: 'COVID-19 in North Macedonia' },
+  'data.title': { mk: 'COVID-19 во Македонија', en: 'COVID-19 in North Macedonia' },
   'data.lead': {
     mk: 'Пријавените случаи и починати од 2020 до 2024. Избери бран, пресметај колку брзо растел и види што би направил нашиот модел со иста брзина.',
     en: 'Reported cases and deaths from 2020 to 2024. Pick a wave, measure how fast it grew and see what our model does at the same speed.',

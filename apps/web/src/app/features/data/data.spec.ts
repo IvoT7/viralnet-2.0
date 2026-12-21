@@ -18,7 +18,7 @@ class ChartStub {
 
 const series: CovidSeries = {
   country: 'MKD',
-  name: { mk: 'Северна Македонија', en: 'North Macedonia' },
+  name: { mk: 'Македонија', en: 'North Macedonia' },
   population: 1_836_713,
   source: { name: 'Our World in Data (WHO)', url: 'https://example.org', license: 'CC BY 4.0' },
   from: '2020-09-27',
