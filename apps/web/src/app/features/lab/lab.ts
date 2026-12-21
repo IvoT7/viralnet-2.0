@@ -32,6 +32,7 @@ import { type LabView, mainChart, type PinnedScenario, rtChart } from './lab-cha
 import { MyScenarios, type SavedRef } from './my-scenarios';
 import { downloadPdfReport } from './pdf-report';
 import { SavedScenarios } from './saved-scenarios';
+import { decodeShared, encodeShared, type SharedScenario } from './share-link';
 import { ScenarioApi } from './scenario-api';
 import { SimulationService } from './simulation.service';
 
@@ -63,21 +64,6 @@ const POPULATION_PRESETS = [
   { key: 'lab.popBitola', value: 85_000 },
   { key: 'lab.popTown', value: 20_000 },
 ];
-
-/** Shareable state, kept short so it fits in a URL. */
-interface SharedScenario {
-  p: string;
-  r0: number;
-  inc: number;
-  inf: number;
-  ifr: number;
-  pop: number;
-  i0: number;
-  d: number;
-  n: number;
-  seed: number;
-  iv: [InterventionType, number, number][];
-}
 
 function endAfterStart(control: AbstractControl): ValidationErrors | null {
   const { startDay, endDay } = control.value as { startDay: number; endDay: number };
@@ -320,7 +306,7 @@ export class Lab implements OnInit {
       seed: v.seed,
       iv: v.interventions.map((iv) => [iv.type, iv.startDay, iv.endDay]),
     };
-    const encoded = btoa(JSON.stringify(data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const encoded = encodeShared(data);
     const url = new URL(window.location.href);
     url.searchParams.set('s', encoded);
     history.replaceState(history.state, '', url);
@@ -490,8 +476,7 @@ export class Lab implements OnInit {
 
   private loadShared(encoded: string): void {
     try {
-      const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
-      const d = JSON.parse(json) as SharedScenario;
+      const d = decodeShared(encoded);
       this.applyScenario({
         pathogenId: d.p,
         r0: d.r0,

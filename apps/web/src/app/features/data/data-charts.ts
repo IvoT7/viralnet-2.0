@@ -1,0 +1,187 @@
+import { STATE_COLORS, UI_COLORS, withAlpha } from '../../core/theme';
+import type { ChartOptions } from '../../shared/chart';
+import type { ChartText } from '../lab/lab-charts';
+import type { CovidWeek } from './covid-model';
+
+export interface DataChartText extends ChartText {
+  /** Full date, for tooltips. */
+  date: (iso: string) => string;
+  /** Month and year, for axis labels. */
+  month: (iso: string) => string;
+}
+
+const FONT = 'Inter Variable, Segoe UI, sans-serif';
+const MONO = 'JetBrains Mono Variable, Consolas, monospace';
+const REAL = STATE_COLORS.I;
+const MODEL = UI_COLORS.accent;
+
+interface TooltipParam {
+  axisValue: string;
+  seriesName: string;
+  marker: string;
+  value: number | null;
+}
+
+function tooltip(text: DataChartText) {
+  return {
+    trigger: 'axis',
+    backgroundColor: 'rgba(12, 17, 26, 0.96)',
+    borderColor: '#273345',
+    textStyle: { color: UI_COLORS.text, fontSize: 12, fontFamily: FONT },
+    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(56, 225, 255, 0.06)' } },
+    formatter: (raw: unknown) => {
+      const params = (Array.isArray(raw) ? raw : [raw]) as TooltipParam[];
+      if (params.length === 0) return '';
+      const rows = params
+        .filter((p) => !p.seriesName.startsWith('_') && p.value !== null && p.value !== undefined)
+        .map(
+          (p) =>
+            `<div style="display:flex;justify-content:space-between;gap:18px">${p.marker}<span style="flex:1">${p.seriesName}</span><b style="font-family:${MONO}">${text.fmt(Number(p.value))}</b></div>`,
+        )
+        .join('');
+      return `<div style="font-family:${MONO};color:${UI_COLORS.text2};margin-bottom:4px">${text.t('data.weekEnding', { date: text.date(params[0].axisValue) })}</div>${rows}`;
+    },
+  };
+}
+
+function base(text: DataChartText, weeks: readonly string[]): Record<string, unknown> {
+  return {
+    backgroundColor: 'transparent',
+    animationDuration: 600,
+    animationDurationUpdate: 350,
+    textStyle: { fontFamily: FONT, color: UI_COLORS.text2 },
+    grid: { left: 8, right: 12, top: 44, bottom: 28, containLabel: true },
+    legend: {
+      top: 0,
+      left: 0,
+      icon: 'roundRect',
+      itemWidth: 12,
+      itemHeight: 4,
+      textStyle: { color: UI_COLORS.text2, fontSize: 12 },
+      inactiveColor: UI_COLORS.text3,
+    },
+    tooltip: tooltip(text),
+    xAxis: {
+      type: 'category',
+      data: weeks,
+      axisLine: { lineStyle: { color: UI_COLORS.grid } },
+      axisTick: { show: false },
+      axisLabel: { color: UI_COLORS.text3, fontFamily: MONO, fontSize: 11, formatter: (v: string) => text.month(v) },
+    },
+  };
+}
+
+function valueAxis(text: DataChartText, extra: object = {}) {
+  return {
+    type: 'value',
+    min: 0,
+    splitLine: { lineStyle: { color: UI_COLORS.grid } },
+    axisLabel: { color: UI_COLORS.text3, fontFamily: MONO, fontSize: 11, formatter: (v: number) => text.fmt(v, 'compact') },
+    ...extra,
+  };
+}
+
+/** The whole pandemic: weekly cases (bars) and deaths (line, right axis), with the chosen window shaded. */
+export function timelineChart(
+  weeks: readonly CovidWeek[],
+  window: { from: string; to: string } | null,
+  text: DataChartText,
+): ChartOptions {
+  const options = base(
+    text,
+    weeks.map((w) => w.week),
+  );
+  options['yAxis'] = [valueAxis(text), valueAxis(text, { splitLine: { show: false } })];
+  options['series'] = [
+    {
+      id: 'cases',
+      name: text.t('data.casesWeek'),
+      type: 'bar',
+      data: weeks.map((w) => w.cases),
+      barWidth: '80%',
+      itemStyle: { color: withAlpha(REAL, 0.75), borderRadius: [2, 2, 0, 0] },
+      markArea: window
+        ? {
+            silent: true,
+            itemStyle: { color: withAlpha(MODEL, 0.1) },
+            data: [[{ xAxis: window.from }, { xAxis: window.to }]],
+          }
+        : undefined,
+    },
+    {
+      id: 'deaths',
+      name: text.t('data.deathsWeek'),
+      type: 'line',
+      yAxisIndex: 1,
+      data: weeks.map((w) => w.deaths),
+      showSymbol: false,
+      smooth: 0.2,
+      color: STATE_COLORS.D,
+      lineStyle: { width: 2, color: STATE_COLORS.D },
+    },
+  ];
+  return options;
+}
+
+/**
+ * Reality against the model for one wave: reported cases (bars) and what the model says
+ * would have been reported (line + 10–90% band). The growing part used for the fit is shaded.
+ */
+export function compareChart(
+  weeks: readonly CovidWeek[],
+  model: { median: readonly number[]; low: readonly number[]; high: readonly number[] } | null,
+  fitTo: string,
+  text: DataChartText,
+): ChartOptions {
+  const labels = weeks.map((w) => w.week);
+  const options = base(text, labels);
+  options['yAxis'] = valueAxis(text);
+  const at = (values: readonly number[] | undefined) => labels.map((_, i) => (values && i < values.length ? Math.round(values[i]) : null));
+  const series: object[] = [
+    {
+      id: 'real',
+      name: text.t('data.reported'),
+      type: 'bar',
+      data: weeks.map((w) => w.cases),
+      barWidth: '70%',
+      itemStyle: { color: withAlpha(REAL, 0.75), borderRadius: [2, 2, 0, 0] },
+      markArea: {
+        silent: true,
+        itemStyle: { color: withAlpha(MODEL, 0.07) },
+        label: { show: true, position: 'insideTop', color: UI_COLORS.text3, fontSize: 11, formatter: text.t('data.fitWindow') },
+        data: [[{ xAxis: labels[0] }, { xAxis: fitTo }]],
+      },
+    },
+  ];
+  if (model) {
+    const low = at(model.low);
+    const high = at(model.high);
+    series.push(
+      { id: 'lo', name: '_lo', type: 'line', data: low, stack: 'band', showSymbol: false, lineStyle: { opacity: 0 }, silent: true },
+      {
+        id: 'hi',
+        name: '_hi',
+        type: 'line',
+        data: high.map((h, i) => (h === null || low[i] === null ? null : h - (low[i] ?? 0))),
+        stack: 'band',
+        showSymbol: false,
+        lineStyle: { opacity: 0 },
+        areaStyle: { color: withAlpha(MODEL, 0.16) },
+        silent: true,
+      },
+      {
+        id: 'model',
+        name: text.t('data.model'),
+        type: 'line',
+        data: at(model.median),
+        showSymbol: false,
+        smooth: 0.2,
+        color: MODEL,
+        lineStyle: { width: 3, color: MODEL },
+      },
+    );
+  }
+  options['series'] = series;
+  (options['legend'] as Record<string, unknown>)['data'] = [text.t('data.reported'), text.t('data.model')];
+  return options;
+}

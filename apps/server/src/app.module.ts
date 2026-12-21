@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { CovidModule } from './covid/covid.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PathogensController } from './pathogens/pathogens.controller.js';
@@ -12,7 +13,7 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
  * memory. Database model: apps/server/prisma/schema.prisma (from docs/specification.md, section 7).
  */
 @Module({
-  imports: [DatabaseModule, AuthModule],
+  imports: [DatabaseModule, AuthModule, CovidModule],
   controllers: [HealthController, PathogensController, ScenariosController],
   providers: [ScenariosService, scenarioStoreProvider],
 })

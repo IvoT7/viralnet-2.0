@@ -7,3 +7,4 @@ export * from './ensemble.js';
 export * from './cities.js';
 export * from './world.js';
 export * from './game.js';
+export * from './fit.js';
