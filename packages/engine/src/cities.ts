@@ -10,7 +10,7 @@ export interface City {
 }
 
 /**
- * The 20 largest urban municipalities of North Macedonia.
+ * The 20 largest urban municipalities of Macedonia.
  * Populations are approximate (2021 census, rounded); Skopje is the whole City of Skopje.
  * TODO (Phase 2): replace with official State Statistical Office data for all 80 municipalities.
  */

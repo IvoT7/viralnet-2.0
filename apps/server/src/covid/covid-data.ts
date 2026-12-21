@@ -8,7 +8,7 @@ export interface CovidCountry {
   /** The `location` value in Our World in Data's files. */
   location: string;
   name: LocalizedText;
-  /** Population used by the simulation (2021 census for North Macedonia). */
+  /** Population used by the simulation (2021 census for Macedonia). */
   population: number;
   /** File name in apps/server/data/covid/. */
   file: string;
@@ -17,8 +17,8 @@ export interface CovidCountry {
 export const COVID_COUNTRIES: readonly CovidCountry[] = [
   {
     code: 'MKD',
-    location: 'North Macedonia',
-    name: { mk: 'Македонија', en: 'North Macedonia' },
+    location: 'North Macedonia', // OWID's name for the country in its CSV: must match exactly
+    name: { mk: 'Македонија', en: 'Macedonia' },
     population: 1_836_713,
     file: 'owid-north-macedonia.csv',
   },

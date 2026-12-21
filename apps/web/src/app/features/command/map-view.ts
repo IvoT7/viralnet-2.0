@@ -58,7 +58,7 @@ function prevalenceColor(p: number, alpha = 255): RGBA {
 }
 
 /**
- * 3D map of North Macedonia rendered with deck.gl (WebGL2): columns rise with
+ * 3D map of Macedonia rendered with deck.gl (WebGL2): columns rise with
  * active infections, dots travel between cities, overloaded hospitals pulse.
  */
 @Component({

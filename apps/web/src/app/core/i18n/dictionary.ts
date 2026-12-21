@@ -40,7 +40,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
 
   // ----- Real data (M5, FR-14/15) -----
   'data.eyebrow': { mk: 'Реални податоци · COVID-19', en: 'Real data · COVID-19' },
-  'data.title': { mk: 'COVID-19 во Македонија', en: 'COVID-19 in North Macedonia' },
+  'data.title': { mk: 'COVID-19 во Македонија', en: 'COVID-19 in Macedonia' },
   'data.lead': {
     mk: 'Пријавените случаи и починати од 2020 до 2024. Избери бран, пресметај колку брзо растел и види што би направил нашиот модел со иста брзина.',
     en: 'Reported cases and deaths from 2020 to 2024. Pick a wave, measure how fast it grew and see what our model does at the same speed.',
@@ -67,7 +67,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'data.source': { mk: 'Извор:', en: 'Source:' },
   'data.weeklyNote': {
     mk: 'СЗО ги објавува бројките за Македонија еднаш неделно, па графиконите се по недела.',
-    en: 'WHO publishes the numbers for North Macedonia once a week, so the charts are weekly.',
+    en: 'WHO publishes the numbers for Macedonia once a week, so the charts are weekly.',
   },
   'data.pickTitle': { mk: 'Избери бран', en: 'Pick a wave' },
   'data.from': { mk: 'Од (недела до)', en: 'From (week to)' },
@@ -136,7 +136,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'hero.title2': { mk: 'следната пандемија.', en: 'next pandemic.' },
   'hero.sub': {
     mk: 'ViralNet е веб-платформа за симулација на епидемии. Експериментирај со болести и мерки во Лабораторијата, или преземи го Министерството за здравство и води ја Македонија низ криза.',
-    en: 'ViralNet is a web platform for simulating epidemics. Experiment with diseases and measures in the Lab, or take over the Ministry of Health and steer North Macedonia through a crisis.',
+    en: 'ViralNet is a web platform for simulating epidemics. Experiment with diseases and measures in the Lab, or take over the Ministry of Health and steer Macedonia through a crisis.',
   },
   'hero.ctaCommand': { mk: 'Влези во Командната сала', en: 'Enter the Command Center' },
   'hero.ctaLab': { mk: 'Отвори ја Лабораторијата', en: 'Open the Lab' },
@@ -163,7 +163,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'mode.command.title': { mk: 'Командна сала', en: 'Command Center' },
   'mode.command.text': {
     mk: '3D мапа на Македонија, буџет, доверба на јавноста и 9 мерки. Колку животи можеш да спасиш за 180 дена?',
-    en: 'A 3D map of North Macedonia, a budget, public trust and 9 measures. How many lives can you save in 180 days?',
+    en: 'A 3D map of Macedonia, a budget, public trust and 9 measures. How many lives can you save in 180 days?',
   },
   'mode.lab.title': { mk: 'Лабораторија', en: 'Simulation Lab' },
   'mode.lab.text': {
@@ -178,7 +178,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'mode.data.title': { mk: 'Реални податоци', en: 'Real data' },
   'mode.data.text': {
     mk: 'COVID-19 во Македонија: нашата симулација наспроти она што навистина се случи.',
-    en: 'COVID-19 in North Macedonia: our simulation against what really happened.',
+    en: 'COVID-19 in Macedonia: our simulation against what really happened.',
   },
 
   'audience.badge': { mk: 'Фаза 3 · Режим за публика', en: 'Phase 3 · Audience mode' },
@@ -269,7 +269,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'lab.infectious': { mk: 'Период на заразност', en: 'Infectious period' },
   'lab.ifr': { mk: 'Смртност кај заразените (IFR)', en: 'Infection fatality rate (IFR)' },
   'lab.population': { mk: 'Популација', en: 'Population' },
-  'lab.popCountry': { mk: 'Македонија', en: 'North Macedonia' },
+  'lab.popCountry': { mk: 'Македонија', en: 'Macedonia' },
   'lab.popSkopje': { mk: 'Скопје', en: 'Skopje' },
   'lab.popBitola': { mk: 'Битола', en: 'Bitola' },
   'lab.popTown': { mk: 'Мал град', en: 'Small town' },
@@ -584,7 +584,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'end.text.contained': { mk: 'Нема повеќе активни случаи. Одлична работа.', en: 'No active cases left. Great work.' },
   'end.text.time': {
     mk: 'Кризата заврши. Еве како помина Македонија под ваше раководство.',
-    en: 'The crisis is over. Here is how North Macedonia did under your leadership.',
+    en: 'The crisis is over. Here is how Macedonia did under your leadership.',
   },
   'end.text.trust': {
     mk: 'Јавноста повеќе не ви верува. Премногу строги мерки, премалку резултати.',

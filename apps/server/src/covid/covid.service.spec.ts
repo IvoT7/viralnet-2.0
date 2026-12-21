@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InMemoryCovidStore } from './covid.store.js';
 import { CovidService } from './covid.service.js';
 
-describe('CovidService (real data for North Macedonia)', () => {
+describe('CovidService (real data for Macedonia)', () => {
   let store: InMemoryCovidStore;
   let service: CovidService;
 

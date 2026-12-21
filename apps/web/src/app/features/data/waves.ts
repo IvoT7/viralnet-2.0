@@ -1,7 +1,7 @@
 import type { LocalizedText } from '@viralnet/engine';
 
 /**
- * The big COVID-19 waves in North Macedonia. `from`–`to` is the growing part of each wave
+ * The big COVID-19 waves in Macedonia. `from`–`to` is the growing part of each wave
  * (weeks ending on these Sundays), picked by hand from the weekly WHO numbers: from the
  * week cases started to climb steadily to the last week before the peak.
  */

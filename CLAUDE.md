@@ -23,7 +23,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
 | **Multiplayer "Virus vs Ministry"** + **Audience mode** (whole classroom joins by QR) | — | ⏭ Phase 3 |
-| **Real data** — COVID-19 in North Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
+| **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
 - **Live demo:** https://viralnet-mk.netlify.app (Netlify project `viralnet-mk`, team "IvoT7's team")
@@ -58,7 +58,7 @@ viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
-│   │   ├── data/mk-region.geo.json North Macedonia + neighbours + lakes (Natural Earth, public domain)
+│   │   ├── data/mk-region.geo.json Macedonia + neighbours + lakes (Natural Earth, public domain)
 │   │   ├── fonts/                  Inter TTF (OFL) for the PDF report (Cyrillic)
 │   │   └── favicon.svg
 │   └── src/
@@ -95,7 +95,7 @@ viralnet/
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
-│   (data/covid/ next to src/: OWID snapshot for North Macedonia, CC BY 4.0, + README on how to refresh it)
+│   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, fit (β from real data), *.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
@@ -211,7 +211,7 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
 | FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
-| FR-14 | M5 Data | Import COVID-19 data for North Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
+| FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ⏭ Phase 4 |
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
@@ -277,12 +277,12 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
 
 **Phase 4 — real data + admin**
-- ✅ Import OWID COVID-19 data for North Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. Possible next steps: deaths vs the model's deaths, an "already immune" share for later waves, more countries.
+- ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. Possible next steps: deaths vs the model's deaths, an "already immune" share for later waves, more countries.
 - Admin panel: pathogens, regions, users, activity (FR-16–18).
 
 **Phase 5 — finish**
 - Playwright e2e tests, accessibility pass, performance pass, final README/screenshots.
-- Presentation: start with the real COVID curve for North Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
+- Presentation: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---
 

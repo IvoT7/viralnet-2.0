@@ -28,7 +28,7 @@ const COUNTRY = 'MKD';
 const RUNS = 40;
 
 /**
- * /data — module M5 (FR-14, FR-15): COVID-19 in North Macedonia from Our World in Data,
+ * /data — module M5 (FR-14, FR-15): COVID-19 in Macedonia from Our World in Data,
  * a β estimate from a growing wave (done by the API with the shared engine), and the
  * engine's simulation of that wave next to what really happened.
  */

@@ -19,7 +19,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 ## What works in this demo
 
 **Command Center** (`/command`) — the game
-- 3D map of North Macedonia (deck.gl / WebGL2) with 20 cities; column height = active infections, colour = % infected
+- 3D map of Macedonia (deck.gl / WebGL2) with 20 cities; column height = active infections, colour = % infected
 - Travellers move between cities along the busiest routes (gravity model); red dots carry the virus
 - 9 measures with a daily cost and an effect on public trust; low trust makes people follow rules less
 - Budget, hospital capacity per city (overloaded hospitals pulse red and raise mortality), vaccine unlocks on day 60
@@ -34,7 +34,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Pin up to 3 scenarios and compare, share a scenario as a link, export CSV
 - Save to the server (short link, PDF report); the server then runs the saved scenario with the same engine and the Lab shows that it got the same result
 
-**Real data** (`/data`) — COVID-19 in North Macedonia
+**Real data** (`/data`) — COVID-19 in Macedonia
 - Weekly reported cases and deaths 2020–2024 from Our World in Data (WHO), stored in PostgreSQL (`covid_daily`)
 - Pick a wave (or any weeks): the API fits the growth rate and turns it into β and R₀ for our engine
 - Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported) and a button to open it in the Lab
@@ -67,7 +67,7 @@ viralnet/
 │   │       └── features/
 │   │           ├── landing/    home page + live particle simulation
 │   │           ├── lab/        Simulation Lab + Web Worker
-│   │           ├── data/       Real data: COVID-19 in North Macedonia vs the model
+│   │           ├── data/       Real data: COVID-19 in Macedonia vs the model
 │   │           └── command/    Command Center: 3D map, game service
 │   └── server/                 NestJS API (prisma/ = database schema + migrations, data/covid/ = OWID snapshot)
 ├── packages/
@@ -198,7 +198,7 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo; light/dark theme ✅ |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
-| 4 | Real COVID-19 data for North Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
+| 4 | Real COVID-19 data for Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
 | 5 | End-to-end tests, polish, presentation | ⏭ |
 
 Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
@@ -215,6 +215,6 @@ How we work together: [CONTRIBUTING.md](CONTRIBUTING.md)
 ## Data & disclaimer
 
 - Country borders and lakes: [Natural Earth](https://www.naturalearthdata.com/) (public domain), simplified.
-- COVID-19 cases and deaths for North Macedonia: [Our World in Data](https://github.com/owid/covid-19-data) (based on WHO figures), **CC BY 4.0**. Snapshot and notes in `apps/server/data/covid/`.
+- COVID-19 cases and deaths for Macedonia: [Our World in Data](https://github.com/owid/covid-19-data) (based on WHO figures), **CC BY 4.0**. Snapshot and notes in `apps/server/data/covid/`.
 - City populations are rounded approximations of the 2021 census; Phase 2 switches to official State Statistical Office data for all municipalities.
 - Disease parameters are rounded, illustrative values. **This is an educational simulation, not a forecast.**
