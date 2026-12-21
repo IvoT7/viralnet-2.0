@@ -45,6 +45,28 @@ test.describe('Simulation Lab', () => {
     await expect(page.locator('.pin')).toHaveCount(2);
   });
 
+  test('people already immune make the outbreak smaller, and too many is an error', async ({
+    page,
+  }) => {
+    await page.goto('/lab');
+    await waitForLabResult(page);
+    const everInfected = kpiValue(page, 'Ever infected');
+    const before = parseShown(await everInfected.textContent());
+    await page.getByLabel('Already immune').fill('40');
+    await expect
+      .poll(async () => parseShown(await everInfected.textContent()))
+      .toBeLessThan(before - 0.25);
+    await waitForLabResult(page);
+
+    await page.getByLabel('Residents').fill('1000');
+    await page.getByLabel('Initially infected').fill('700');
+    await expect(
+      page.getByText(
+        'Infected and already immune people together cannot be more than the residents.',
+      ),
+    ).toBeVisible();
+  });
+
   test('a wrong population shows an error instead of running', async ({ page }) => {
     await page.goto('/lab');
     await waitForLabResult(page);

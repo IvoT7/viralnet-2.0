@@ -44,6 +44,19 @@ describe('CovidService (real data for Macedonia)', () => {
     expect(longer.r0).toBeGreaterThan(estimate.r0);
   });
 
+  it('turns the growth of a later wave into R0 when part of the people were already immune', async () => {
+    const delta = { from: '2021-07-18', to: '2021-08-15' };
+    const naive = await service.estimate('MKD', delta);
+    expect(naive.immuneShare).toBe(0);
+    expect(naive.rt).toBeCloseTo(naive.r0, 9);
+    const aware = await service.estimate('MKD', { ...delta, immune: '0.4' });
+    expect(aware.immuneShare).toBe(0.4);
+    expect(aware.rt).toBeCloseTo(naive.r0, 9);
+    expect(aware.r0).toBeCloseTo(naive.r0 / 0.6, 9);
+    await expect(service.estimate('MKD', { ...delta, immune: '0.99' })).rejects.toThrow(/immune/);
+    await expect(service.estimate('MKD', { ...delta, immune: 'lots' })).rejects.toThrow(BadRequestException);
+  });
+
   it('explains bad requests', async () => {
     await expect(service.estimate('MKD', { from: '2020-10-04' })).rejects.toThrow(BadRequestException);
     await expect(service.estimate('MKD', { from: '2020-11-08', to: '2020-09-27' })).rejects.toThrow(/before/);

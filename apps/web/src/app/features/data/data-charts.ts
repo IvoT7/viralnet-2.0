@@ -6,8 +6,10 @@ import type { CovidWeek } from './covid-model';
 export interface DataChartText extends ChartText {
   /** Full date, for tooltips. */
   date: (iso: string) => string;
-  /** Month and year, for axis labels. */
+  /** Month and year, for axis labels over years. */
   month: (iso: string) => string;
+  /** Day and month, for axis labels over a few weeks. */
+  day: (iso: string) => string;
 }
 
 const FONT = 'Inter Variable, Segoe UI, sans-serif';
@@ -43,7 +45,7 @@ function tooltip(text: DataChartText) {
   };
 }
 
-function base(text: DataChartText, weeks: readonly string[]): Record<string, unknown> {
+function base(text: DataChartText, weeks: readonly string[], axisLabel: 'month' | 'day' = 'month'): Record<string, unknown> {
   return {
     backgroundColor: 'transparent',
     animationDuration: 600,
@@ -65,7 +67,7 @@ function base(text: DataChartText, weeks: readonly string[]): Record<string, unk
       data: weeks,
       axisLine: { lineStyle: { color: text.colors.grid } },
       axisTick: { show: false },
-      axisLabel: { color: text.colors.text3, fontFamily: MONO, fontSize: 11, formatter: (v: string) => text.month(v) },
+      axisLabel: { color: text.colors.text3, fontFamily: MONO, fontSize: 11, formatter: (v: string) => text[axisLabel](v) },
     },
   };
 }
@@ -126,29 +128,37 @@ export function timelineChart(
  * Reality against the model for one wave: reported cases (bars) and what the model says
  * would have been reported (line + 10–90% band). The growing part used for the fit is shaded.
  */
-export function compareChart(
-  weeks: readonly CovidWeek[],
-  model: { median: readonly number[]; low: readonly number[]; high: readonly number[] } | null,
-  fitTo: string,
-  text: DataChartText,
-): ChartOptions {
-  const labels = weeks.map((w) => w.week);
-  const options = base(text, labels);
+/** Real weekly numbers (bars) against the model's median (line) and its 90% band. */
+interface RealVsModel {
+  weeks: readonly CovidWeek[];
+  real: readonly number[];
+  model: { median: readonly number[]; low: readonly number[]; high: readonly number[] } | null;
+  fitTo: string;
+  realName: string;
+  modelName: string;
+  realColor: string;
+  modelColor: string;
+}
+
+function realVsModelChart(input: RealVsModel, text: DataChartText): ChartOptions {
+  const { model } = input;
+  const labels = input.weeks.map((w) => w.week);
+  const options = base(text, labels, 'day');
   options['yAxis'] = valueAxis(text);
   const at = (values: readonly number[] | undefined) => labels.map((_, i) => (values && i < values.length ? Math.round(values[i]) : null));
   const series: object[] = [
     {
       id: 'real',
-      name: text.t('data.reported'),
+      name: input.realName,
       type: 'bar',
-      data: weeks.map((w) => w.cases),
+      data: [...input.real],
       barWidth: '70%',
-      itemStyle: { color: withAlpha(REAL, 0.75), borderRadius: [2, 2, 0, 0] },
+      itemStyle: { color: withAlpha(input.realColor, 0.75), borderRadius: [2, 2, 0, 0] },
       markArea: {
         silent: true,
         itemStyle: { color: withAlpha(text.colors.accent, 0.07) },
         label: { show: true, position: 'insideTop', color: text.colors.text3, fontSize: 11, formatter: text.t('data.fitWindow') },
-        data: [[{ xAxis: labels[0] }, { xAxis: fitTo }]],
+        data: [[{ xAxis: labels[0] }, { xAxis: input.fitTo }]],
       },
     },
   ];
@@ -165,22 +175,67 @@ export function compareChart(
         stack: 'band',
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: withAlpha(text.colors.accent, 0.16) },
+        areaStyle: { color: withAlpha(input.modelColor, 0.16) },
         silent: true,
       },
       {
         id: 'model',
-        name: text.t('data.model'),
+        name: input.modelName,
         type: 'line',
         data: at(model.median),
         showSymbol: false,
         smooth: 0.2,
-        color: text.colors.accent,
-        lineStyle: { width: 3, color: text.colors.accent },
+        color: input.modelColor,
+        lineStyle: { width: 3, color: input.modelColor },
       },
     );
   }
   options['series'] = series;
-  (options['legend'] as Record<string, unknown>)['data'] = [text.t('data.reported'), text.t('data.model')];
+  // Only name series that exist (ECharts warns about legend entries without a series).
+  (options['legend'] as Record<string, unknown>)['data'] = model ? [input.realName, input.modelName] : [input.realName];
   return options;
+}
+
+/** Reported cases per week against the model's reported cases. */
+export function compareChart(
+  weeks: readonly CovidWeek[],
+  model: RealVsModel['model'],
+  fitTo: string,
+  text: DataChartText,
+): ChartOptions {
+  return realVsModelChart(
+    {
+      weeks,
+      real: weeks.map((w) => w.cases),
+      model,
+      fitTo,
+      realName: text.t('data.reported'),
+      modelName: text.t('data.model'),
+      realColor: REAL,
+      modelColor: text.colors.accent,
+    },
+    text,
+  );
+}
+
+/** Reported deaths per week against the model's deaths. */
+export function deathsChart(
+  weeks: readonly CovidWeek[],
+  model: RealVsModel['model'],
+  fitTo: string,
+  text: DataChartText,
+): ChartOptions {
+  return realVsModelChart(
+    {
+      weeks,
+      real: weeks.map((w) => w.deaths),
+      model,
+      fitTo,
+      realName: text.t('data.deathsReal'),
+      modelName: text.t('data.deathsModel'),
+      realColor: STATE_COLORS.D,
+      modelColor: STATE_COLORS.I,
+    },
+    text,
+  );
 }

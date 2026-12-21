@@ -35,6 +35,11 @@ export interface Intervention {
 export interface ScenarioConfig {
   population: number;
   initialInfected: number;
+  /**
+   * People who are already immune on day 0 (an earlier wave or vaccination). They start
+   * in R and can't be infected. Default 0 (everyone except the infected is susceptible).
+   */
+  initialImmune?: number;
   days: number;
   disease: DiseaseParams;
   interventions: Intervention[];
@@ -52,6 +57,8 @@ export interface SeriesSet {
   V: number[];
   /** New infections on that day (S -> E). */
   newInfections: number[];
+  /** Deaths on that day (I -> D). */
+  newDeaths: number[];
   /** Effective reproduction number on that day. */
   rt: number[];
 }

@@ -4,13 +4,16 @@ import { binomial, createRng, rateToProbability, type Rng } from './rng.js';
 import type { ScenarioConfig, SeriesSet, SimulationResult, SimulationSummary } from './types.js';
 
 export function emptySeries(): SeriesSet {
-  return { S: [], E: [], I: [], R: [], D: [], V: [], newInfections: [], rt: [] };
+  return { S: [], E: [], I: [], R: [], D: [], V: [], newInfections: [], newDeaths: [], rt: [] };
 }
 
 export function validateScenario(config: ScenarioConfig): void {
   const { population, initialInfected, days, disease } = config;
   if (!Number.isFinite(population) || population < 10) throw new Error('population must be at least 10');
   if (initialInfected < 1 || initialInfected > population) throw new Error('initialInfected must be between 1 and population');
+  const immune = config.initialImmune ?? 0;
+  if (!Number.isFinite(immune) || immune < 0) throw new Error('initialImmune must be 0 or more');
+  if (initialInfected + immune > population) throw new Error('initialInfected + initialImmune must not be more than population');
   if (days < 1 || days > 2000) throw new Error('days must be between 1 and 2000');
   if (disease.r0 < 0) throw new Error('r0 must be >= 0');
   if (disease.incubationDays <= 0 || disease.infectiousDays <= 0) throw new Error('periods must be > 0');
@@ -23,6 +26,8 @@ export function validateScenario(config: ScenarioConfig): void {
  *   S --(infection)--> E --(incubation)--> I --(recovery)--> R
  *                                           \--(death)-----> D
  *   S --(vaccination)--> R
+ *
+ * People in `initialImmune` (an earlier wave or vaccination) start in R.
  */
 export function simulate(config: ScenarioConfig, rng: Rng = createRng(config.seed ?? 42)): SimulationResult {
   validateScenario(config);
@@ -31,15 +36,16 @@ export function simulate(config: ScenarioConfig, rng: Rng = createRng(config.see
   const pIncubation = rateToProbability(1 / disease.incubationDays);
   const pLeave = rateToProbability(1 / disease.infectiousDays);
 
-  let S = N - config.initialInfected;
+  const immune = Math.floor(config.initialImmune ?? 0);
+  let S = N - config.initialInfected - immune;
   let E = 0;
   let I = config.initialInfected;
-  let R = 0;
+  let R = immune;
   let D = 0;
   let V = 0;
 
   const s = emptySeries();
-  const record = (newInf: number, rt: number) => {
+  const record = (newInf: number, newDeaths: number, rt: number) => {
     s.S.push(S);
     s.E.push(E);
     s.I.push(I);
@@ -47,9 +53,10 @@ export function simulate(config: ScenarioConfig, rng: Rng = createRng(config.see
     s.D.push(D);
     s.V.push(V);
     s.newInfections.push(newInf);
+    s.newDeaths.push(newDeaths);
     s.rt.push(rt);
   };
-  record(0, disease.r0 * transmissionMultiplier(interventions, 0) * (S / N));
+  record(0, 0, disease.r0 * transmissionMultiplier(interventions, 0) * (S / N));
 
   let totalInfected = config.initialInfected;
 
@@ -73,7 +80,7 @@ export function simulate(config: ScenarioConfig, rng: Rng = createRng(config.see
     totalInfected += newExposed;
 
     const aliveAfter = S + E + I + R;
-    record(newExposed, aliveAfter > 0 ? disease.r0 * m * (S / aliveAfter) : 0);
+    record(newExposed, deaths, aliveAfter > 0 ? disease.r0 * m * (S / aliveAfter) : 0);
   }
 
   return { days, series: s, summary: summarize(s, N, totalInfected) };

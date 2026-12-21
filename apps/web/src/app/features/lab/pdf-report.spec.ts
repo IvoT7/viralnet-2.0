@@ -14,6 +14,7 @@ const input: ReportInput = {
   ifrPct: 0.6,
   population: 1840000,
   initialInfected: 20,
+  immunePct: 0,
   days: 365,
   runs: 50,
   seed: 42,
@@ -61,5 +62,12 @@ describe('PDF report content', () => {
     expect(c.measures).toEqual(['No measures']);
     expect(c.parameters[0][1]).toContain('COVID-19 (');
     expect(c.results.map((r) => r[0])).toContain('Deaths');
+    expect(c.parameters.map((p) => p[0])).not.toContain('Already immune');
+  });
+
+  it('lists the people already immune when there are some', () => {
+    i18n.set('en');
+    const c = build({ ...input, immunePct: 35 });
+    expect(c.parameters).toContainEqual(['Already immune', '35.0%']);
   });
 });

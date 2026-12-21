@@ -71,9 +71,18 @@ function endAfterStart(control: AbstractControl): ValidationErrors | null {
   return endDay < startDay ? { order: true } : null;
 }
 
+/** People already immune at the start (from the "Already immune" percentage). */
+export function immuneCount(population: number, immunePct: number): number {
+  return Math.round((population * immunePct) / 100);
+}
+
 function infectedWithinPopulation(control: AbstractControl): ValidationErrors | null {
-  const { population, initialInfected } = control.value as { population: number; initialInfected: number };
-  return initialInfected > population ? { tooManyInfected: true } : null;
+  const { population, initialInfected, immunePct } = control.value as {
+    population: number;
+    initialInfected: number;
+    immunePct: number;
+  };
+  return initialInfected + immuneCount(population, immunePct) > population ? { tooManyInfected: true } : null;
 }
 
 @Component({
@@ -137,6 +146,8 @@ export class Lab implements OnInit {
       ifrPct: [0.6, [Validators.required, Validators.min(0), Validators.max(80)]],
       population: [1_840_000, [Validators.required, Validators.min(1000), Validators.max(10_000_000)]],
       initialInfected: [20, [Validators.required, Validators.min(1), Validators.max(100_000)]],
+      /** % of people already immune on day 0 (an earlier wave or vaccination). */
+      immunePct: [0, [Validators.required, Validators.min(0), Validators.max(95)]],
       days: [365, [Validators.required, Validators.min(30), Validators.max(730)]],
       runs: [50, [Validators.required, Validators.min(5), Validators.max(200)]],
       seed: [42, [Validators.required]],
@@ -307,6 +318,7 @@ export class Lab implements OnInit {
       ifr: v.ifrPct,
       pop: v.population,
       i0: v.initialInfected,
+      ...(v.immunePct > 0 ? { im: v.immunePct } : {}),
       d: v.days,
       n: v.runs,
       seed: v.seed,
@@ -406,6 +418,7 @@ export class Lab implements OnInit {
           ifrPct: v.ifrPct,
           population: v.population,
           initialInfected: v.initialInfected,
+          immunePct: v.immunePct,
           days: v.days,
           runs: r.runs,
           seed: v.seed,
@@ -441,6 +454,7 @@ export class Lab implements OnInit {
           ifrPct: Math.round(c.disease.ifr * 100 * 1000) / 1000,
           population: c.population,
           initialInfected: c.initialInfected,
+          immunePct: c.initialImmune ? Math.round((c.initialImmune / c.population) * 1000) / 10 : 0,
           days: c.days,
           seed: c.seed ?? 42,
           interventions: c.interventions.map((iv) => [iv.type, iv.startDay, iv.endDay]),
@@ -470,6 +484,7 @@ export class Lab implements OnInit {
     ifrPct: number;
     population: number;
     initialInfected: number;
+    immunePct?: number;
     days: number;
     seed: number;
     runs?: number;
@@ -489,6 +504,7 @@ export class Lab implements OnInit {
       ifrPct: Number(d.ifrPct),
       population: Number(d.population),
       initialInfected: Number(d.initialInfected),
+      immunePct: Number(d.immunePct ?? 0),
       days: Number(d.days),
       seed: Number(d.seed),
       ...(d.runs ? { runs: Number(d.runs) } : {}),
@@ -506,6 +522,7 @@ export class Lab implements OnInit {
         ifrPct: d.ifr,
         population: d.pop,
         initialInfected: d.i0,
+        immunePct: d.im ?? 0,
         days: d.d,
         runs: d.n,
         seed: d.seed,
@@ -534,6 +551,8 @@ export class Lab implements OnInit {
     return {
       population: v.population,
       initialInfected: v.initialInfected,
+      // Left out when 0, so older saved scenarios and links stay exactly the same.
+      ...(v.immunePct > 0 ? { initialImmune: immuneCount(v.population, v.immunePct) } : {}),
       days: v.days,
       seed: v.seed,
       disease: {

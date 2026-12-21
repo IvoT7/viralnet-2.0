@@ -56,6 +56,7 @@
         @if (form.hasError('tooManyInfected')) {
           <p class="field-error">{{ 'lab.errInfected' | t }}</p>
         }
+        <vn-slider formControlName="immunePct" [label]="'lab.immune' | t" [min]="0" [max]="95" [step]="1" unit="%" [hint]="'lab.immuneHint' | t" />
         <vn-slider formControlName="days" [label]="'lab.days' | t" [min]="30" [max]="730" [step]="5" [unit]="'common.days' | t" />
       </section>
 

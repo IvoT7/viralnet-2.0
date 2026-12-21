@@ -49,6 +49,40 @@ describe('fitting the engine to real data', () => {
     expect(estimate.r0).toBeCloseTo(estimate.beta * covid.infectiousDays, 9);
   });
 
+  it('recovers R0 of a later wave when it knows how many people were already immune', () => {
+    const immuneShare = 0.4;
+    const disease = { ...covid, r0: 5 };
+    const run = simulate({
+      population: 5_000_000,
+      initialInfected: 200,
+      initialImmune: 5_000_000 * immuneShare,
+      days: 63,
+      disease,
+      interventions: [],
+      seed: 5,
+    });
+    const weekly = sumBlocks(run.series.newInfections.slice(1), 7).slice(2, 8);
+
+    const naive = estimateBeta(weekly, disease);
+    const aware = estimateBeta(weekly, disease, 7, immuneShare);
+    // The growth only shows Rt = R0 × 0.6; knowing the immune share gives R0 back.
+    expect(naive.r0).toBeLessThan(disease.r0 * 0.7);
+    expect(aware.rt).toBeCloseTo(naive.r0, 9);
+    expect(aware.immuneShare).toBe(immuneShare);
+    expect(aware.r0).toBeGreaterThan(disease.r0 * 0.95);
+    expect(aware.r0).toBeLessThan(disease.r0 * 1.05);
+    expect(aware.beta).toBeCloseTo(naive.beta / (1 - immuneShare), 9);
+    expect(() => estimateBeta(weekly, disease, 7, 0.99)).toThrow(/immuneShare/);
+  });
+
+  it('counts deaths per day, adding up to the running total', () => {
+    const run = simulate({ population: 200_000, initialInfected: 50, days: 200, disease: covid, interventions: [], seed: 9 });
+    const { newDeaths, D } = run.series;
+    expect(newDeaths).toHaveLength(201);
+    expect(newDeaths[0]).toBe(0);
+    expect(newDeaths.reduce((a, b) => a + b, 0)).toBe(D[200]);
+  });
+
   it('turns zero growth into a β just high enough to replace each case', () => {
     const beta = betaFromGrowthRate(0, covid);
     // At zero growth every infectious person is replaced: β = chance per day to stop being infectious.

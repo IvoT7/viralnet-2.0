@@ -11,6 +11,8 @@ export interface SharedScenario {
   ifr: number;
   pop: number;
   i0: number;
+  /** % already immune on day 0; left out when 0 (older links have none). */
+  im?: number;
   d: number;
   /** Number of runs. */
   n: number;

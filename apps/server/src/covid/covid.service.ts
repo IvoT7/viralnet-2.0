@@ -7,7 +7,7 @@ import {
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
-import { type BetaEstimate, estimateBeta, getPathogen, type LocalizedText } from '@viralnet/engine';
+import { type BetaEstimate, estimateBeta, getPathogen, type LocalizedText, MAX_IMMUNE_SHARE } from '@viralnet/engine';
 import { COVID_STORE, type CovidStore } from './covid.store.js';
 import {
   COVID_COUNTRIES,
@@ -115,6 +115,8 @@ export class CovidService implements OnApplicationBootstrap {
   /**
    * Fits the growth of weekly cases between `from` and `to` (dates, both included) and turns it
    * into β and R0 for the engine. Pick a window where a wave is still growing.
+   * Optional `immune` (0 to 0.95): the share of people already immune when the wave started;
+   * the growth then shows Rt and R0 = Rt / (1 − immune).
    */
   async estimate(code: string, query: Record<string, string | undefined>): Promise<CovidEstimate> {
     const from = parseDate(query['from'], 'from');
@@ -122,13 +124,14 @@ export class CovidService implements OnApplicationBootstrap {
     if (from >= to) throw new BadRequestException('"from" must be before "to"');
     const incubationDays = parsePeriod(query['incubationDays'], COVID.incubationDays, 'incubationDays');
     const infectiousDays = parsePeriod(query['infectiousDays'], COVID.infectiousDays, 'infectiousDays');
+    const immuneShare = parseShare(query['immune'], 'immune');
 
     const { country, weeks } = await this.series(code);
     const counts = weeks.filter((w) => w.week >= from && w.week <= to).map((w) => w.cases);
     if (counts.filter((c) => c > 0).length < 3) {
       throw new BadRequestException('Pick a longer window: at least 3 weeks with reported cases are needed');
     }
-    const fit = estimateBeta(counts, { incubationDays, infectiousDays });
+    const fit = estimateBeta(counts, { incubationDays, infectiousDays }, 7, immuneShare);
     return { country, from, to, incubationDays, infectiousDays, ...fit };
   }
 
@@ -150,5 +153,14 @@ function parsePeriod(value: string | undefined, fallback: number, name: string):
   if (value === undefined || value === '') return fallback;
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0.5 || n > 30) throw new BadRequestException(`"${name}" must be between 0.5 and 30 days`);
+  return n;
+}
+
+function parseShare(value: string | undefined, name: string): number {
+  if (value === undefined || value === '') return 0;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_IMMUNE_SHARE) {
+    throw new BadRequestException(`"${name}" must be a share between 0 and ${MAX_IMMUNE_SHARE}`);
+  }
   return n;
 }

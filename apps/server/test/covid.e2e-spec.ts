@@ -37,6 +37,12 @@ describe('Real COVID-19 data (e2e)', () => {
     expect(res.body.beta).toBeGreaterThan(0.2);
     expect(res.body.r0).toBeCloseTo(res.body.beta * 7, 9);
     await request(app.getHttpServer()).get('/api/covid/MKD/estimate?from=2020-09-27').expect(400);
+
+    const later = await request(app.getHttpServer())
+      .get('/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08&immune=0.2')
+      .expect(200);
+    expect(later.body.rt).toBeCloseTo(res.body.r0, 9);
+    expect(later.body.r0).toBeCloseTo(res.body.r0 / 0.8, 9);
   });
 
   it('POST /api/covid/MKD/import is for admins only', async () => {

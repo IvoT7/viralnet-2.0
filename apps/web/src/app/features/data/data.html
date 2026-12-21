@@ -93,14 +93,21 @@
             </span>
             <span class="kpi-sub">{{ 'data.growth' | t: { pct: i18n.format(e.growthPerDay, 'pct') } }}</span>
           </div>
+          @let a = adjusted()!;
           <div class="kpi kpi-hero">
             <span class="kpi-label">R₀</span>
-            <span class="kpi-value">{{ e.r0 | num: 'dec2' }}</span>
-            <span class="kpi-sub">{{ 'data.r0Sub' | t }}</span>
+            <span class="kpi-value">{{ a.r0 | num: 'dec2' }}</span>
+            <span class="kpi-sub">
+              @if (a.immune > 0) {
+                {{ 'data.r0SubImmune' | t: { rt: i18n.format(a.rt, 'dec2'), pct: i18n.format(a.immune, 'pct') } }}
+              } @else {
+                {{ 'data.r0Sub' | t }}
+              }
+            </span>
           </div>
           <div class="kpi">
             <span class="kpi-label">β</span>
-            <span class="kpi-value">{{ e.beta | num: 'dec2' }}</span>
+            <span class="kpi-value">{{ a.beta | num: 'dec2' }}</span>
             <span class="kpi-sub">{{ 'data.betaSub' | t }}</span>
           </div>
           <div class="kpi">
@@ -131,8 +138,27 @@
       </h2>
       <div class="compare">
         <div class="controls">
-          <vn-slider [formControl]="r0Control" label="R₀" [min]="0.5" [max]="6" [step]="0.05" format="dec2" [hint]="'data.r0Hint' | t" />
           <vn-slider [formControl]="shareControl" [label]="'data.share' | t" [min]="5" [max]="100" [step]="5" unit="%" [hint]="'data.shareHint' | t" />
+          <vn-slider
+            [formControl]="immuneControl"
+            [label]="'data.immune' | t"
+            [min]="0"
+            [max]="90"
+            [step]="1"
+            unit="%"
+            [hint]="
+              suggestion()
+                ? ('data.immuneHint'
+                  | t
+                    : {
+                        cases: i18n.format(suggestion()!.casesBefore),
+                        share: i18n.format(shareControl.value / 100, 'pct'),
+                        pct: i18n.format(suggestion()!.share, 'pct'),
+                      })
+                : ''
+            "
+          />
+          <vn-slider [formControl]="r0Control" label="R₀" [min]="0.5" [max]="maxR0" [step]="0.05" format="dec2" [hint]="'data.r0Hint' | t" />
           @if (labLink(); as link) {
             <a class="btn btn-sm btn-primary" routerLink="/lab" [queryParams]="{ s: link }">{{ 'data.openLab' | t }} →</a>
           }
@@ -145,6 +171,46 @@
             <p class="verdict">{{ 'data.verdict' | t: { times: i18n.format(st.times, 'dec1'), pct: i18n.format(st.attackRate, 'pct'), date: date(st.lastWeek) } }}</p>
           }
           <p class="hint faint">{{ 'data.compareNote' | t: { weeks: weeksAfter } }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Deaths: model against reality ===== -->
+    <section class="panel panel-pad">
+      <h2 class="panel-title"><span class="step mono">4</span>{{ 'data.deathsTitle' | t }}</h2>
+      <div class="compare">
+        <div class="controls">
+          <vn-slider
+            [formControl]="ifrControl"
+            [label]="'data.ifr' | t"
+            [min]="0.1"
+            [max]="3"
+            [step]="0.1"
+            format="dec1"
+            unit="%"
+            [hint]="'data.ifrHint' | t: { pct: i18n.format(covidIfrPct, 'dec1') + '%' }"
+          />
+        </div>
+        <div class="compare-main">
+          @if (deathsOptions(); as options) {
+            <vn-chart class="chart chart-compare" [options]="options" [label]="'data.deathsTitle' | t" />
+          }
+          @if (deathStats(); as d) {
+            <p class="verdict">
+              {{
+                'data.deathsVerdict'
+                  | t
+                    : {
+                        weeks: d.weeks,
+                        real: i18n.format(d.real),
+                        model: i18n.format(d.model),
+                        low: i18n.format(d.low),
+                        high: i18n.format(d.high),
+                      }
+              }}
+            </p>
+          }
+          <p class="hint faint">{{ 'data.deathsNote' | t }}</p>
         </div>
       </div>
     </section>

@@ -121,9 +121,29 @@ describe('SEIR model', () => {
     expect(transmissionMultiplier(ivs, 30)).toBe(1);
   });
 
+  it('people who are already immune start in R and shrink the outbreak', () => {
+    const fresh = simulate(scenario());
+    const later = simulate(scenario({ initialImmune: 40_000 }));
+    const { S, E, I, R, D } = later.series;
+    expect(R[0]).toBe(40_000);
+    expect(S[0]).toBe(100_000 - 40_000 - scenario().initialInfected);
+    for (let day = 0; day <= later.days; day++) expect(S[day] + E[day] + I[day] + R[day] + D[day]).toBe(100_000);
+    expect(later.summary.attackRate).toBeLessThan(fresh.summary.attackRate - 0.25);
+    // R at the start is R0 × the share still susceptible.
+    expect(later.series.rt[0]).toBeCloseTo(covid.r0 * (S[0] / 100_000), 9);
+  });
+
+  it('with enough people immune, the outbreak dies out (herd immunity)', () => {
+    const herd = 1 - 1 / covid.r0;
+    const result = simulate(scenario({ initialImmune: Math.round(100_000 * (herd + 0.1)) }));
+    expect(result.summary.attackRate).toBeLessThan(0.02);
+  });
+
   it('rejects invalid input', () => {
     expect(() => simulate(scenario({ population: 0 }))).toThrow();
     expect(() => simulate(scenario({ initialInfected: 0 }))).toThrow();
+    expect(() => simulate(scenario({ initialImmune: -1 }))).toThrow(/initialImmune/);
+    expect(() => simulate(scenario({ initialImmune: 100_000 }))).toThrow(/initialImmune/);
   });
 });
 
