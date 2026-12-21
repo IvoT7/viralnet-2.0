@@ -29,6 +29,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 
 **Simulation Lab** (`/lab`)
 - 6 diseases (COVID-19, flu, measles, SARS, Ebola, Alpha-X from our first-semester project) or custom R₀, incubation, infectious period, IFR
+- Population, initially infected, and a share of people **already immune** at the start (earlier waves or vaccination)
 - Measures on a timeline (masks, distancing, schools, lockdown, vaccination) + quick scenarios
 - 5–200 stochastic runs in a **Web Worker**: median curves with a 10–90% uncertainty band, Rt chart
 - Pin up to 3 scenarios and compare, share a scenario as a link, export CSV
@@ -37,9 +38,11 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 **Real data** (`/data`) — COVID-19 in Macedonia
 - Weekly reported cases and deaths 2020–2024 from Our World in Data (WHO), stored in PostgreSQL (`covid_daily`)
 - Pick a wave (or any weeks): the API fits the growth rate and turns it into β and R₀ for our engine
-- Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported) and a button to open it in the Lab
+- Later waves: the share of people **already immune** (suggested from the cases reported before the wave) turns the measured Rₜ into R₀ = Rₜ / (1 − immune)
+- Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported, already immune) and a button to open it in the Lab
+- **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
-**Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support.
+**Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
 ## Tech stack
 
@@ -50,8 +53,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Engine | `@viralnet/engine` — stochastic SEIR-D + multi-city model + game rules, pure TypeScript |
 | Backend | NestJS 12 (Express), REST API |
 | Database | PostgreSQL 17 (Docker) + Prisma 7 |
-| Tests | Vitest (engine, server, web), Supertest (API) |
-| CI/CD | GitHub Actions (tests on every push and PR), Netlify (auto-deploy from `master`) |
+| Tests | Vitest (engine, server, web), Supertest (API), Playwright (browser tests) + axe-core (accessibility) |
+| CI/CD | GitHub Actions (unit + API tests and browser tests on every push and PR), Netlify (auto-deploy from `master`) |
 | Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
 | Next phases | Socket.IO (multiplayer & audience mode) |
 
@@ -61,6 +64,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 viralnet/
 ├── apps/
 │   ├── web/                    Angular app
+│   │   ├── e2e/                Playwright browser tests (+ axe accessibility checks)
 │   │   └── src/app/
 │   │       ├── core/           i18n (MK/EN), theme colours + light/dark switch, title strategy
 │   │       ├── shared/         chart, slider form control, directives, toasts
@@ -87,6 +91,15 @@ npm run dev:server   # API → http://localhost:3001/api/health
 npm test             # all tests: engine, server, web
 npm run build        # production builds
 ```
+
+### Browser tests (Playwright)
+
+```powershell
+cd apps/web; npx playwright install chromium; cd ../..   # once per computer: downloads Chromium for the tests
+npm run e2e                                              # builds the API, starts API + web, runs every browser test
+```
+
+Playwright starts the API (in memory, no database needed) on port 3001 and the web app on 4200 by itself, and stops them at the end. If `npm run dev` and `npm run dev:server` are already running, it uses those. The tests fail on any error in the browser console. In CI a failed run uploads a report with screenshots and a trace.
 
 ### Database (PostgreSQL)
 
@@ -124,7 +137,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
-| GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`) |
+| GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |
 | POST | `/api/covid/MKD/import` | Import the bundled data file again, **admin only** |
 
 ## Angular concepts → where we used them
@@ -143,17 +156,19 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
 | Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
 | Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts` (`passwordsMatch`) |
-| Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` |
+| Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` (also reads its value out to screen readers with `aria-valuetext`) |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
 | HttpClient | map geometry in `map-view.ts`; REST calls in `features/lab/scenario-api.ts` |
 | `InjectionToken` + environment files (`fileReplacements`) | `core/api/api-url.ts`, `src/environments/` (API URL per build) |
 | Component communication with `input()` / `output()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls) |
-| `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF |
+| `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF; `app.ts` focuses `<main>` for "Skip to content" |
 | Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`) |
-| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves |
+| RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves, `forkJoin` + `toObservable` (the Lab's server check waits for the server run **and** the Web Worker, `lab.ts`) |
 | Web Worker | `features/lab/simulation.worker.ts` |
 | Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components, `TestBed.overrideComponent` to swap the chart for a stub (`features/data/data.spec.ts`) |
+| Accessibility (keyboard, ARIA) | roving `tabindex` + arrow keys for the disease `radiogroup` (`lab.ts` `pathogenKey`), skip link, `role="img"` charts, `.sr-only` text; checked by axe in `e2e/a11y.e2e.ts` |
+| Browser (end-to-end) tests | Playwright in `apps/web/e2e/` with our own fixture that fails a test on any console error (`fixtures.ts`) |
 
 ## Deploy
 
@@ -199,7 +214,7 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo; light/dark theme ✅ |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
-| 5 | End-to-end tests, polish, presentation | ⏭ |
+| 5 | End-to-end tests, polish, presentation | 🔄 Browser tests + accessibility checks in CI ✅; polish and presentation next |
 
 Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
 

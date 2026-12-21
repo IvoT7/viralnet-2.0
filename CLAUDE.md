@@ -40,12 +40,12 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Engine | `@viralnet/engine` — pure TypeScript: stochastic SEIR-D, ensemble runs, 20-city travel model, game rules |
 | Backend | **NestJS 12** (ESM, runs on Express), REST under `/api` |
 | Database | **PostgreSQL 17** (`docker-compose.yml`) + **Prisma 7** (`prisma-client` generator, `@prisma/adapter-pg`) |
-| Tests | Vitest everywhere (engine, server, web), Supertest for the API |
+| Tests | Vitest everywhere (engine, server, web), Supertest for the API, **Playwright** browser tests + **axe-core** accessibility checks (`apps/web/e2e/`) |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
 | Hosting | **Netlify** (frontend). API on **Render** (free web service, `render.yaml`) + database on **Neon** (free PostgreSQL), both in Frankfurt. |
 | Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
-| Planned | Socket.IO (Phase 3), Playwright e2e (Phase 5) |
+| Planned | Socket.IO (Phase 3) |
 
 Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 
@@ -56,6 +56,9 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 ```text
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
+│   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
+│   │                               data, theme, phone (390 px), accounts, a11y (axe WCAG 2.2 AA + keyboard)
+│   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
 │   │   ├── data/mk-region.geo.json Macedonia + neighbours + lakes (Natural Earth, public domain)
@@ -118,6 +121,8 @@ npm test               # engine + server + web tests (must pass before every PR)
 npm run build          # engine + web + server production builds
 npm run test:engine    # engine only (fast)
 npm run test:e2e -w @viralnet/server   # API tests
+npm run e2e            # browser tests (Playwright): builds the API, starts API + web, runs Chromium
+                       # once per computer first: cd apps/web; npx playwright install chromium
 npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
 npm run test:db        # Prisma store tests against the real database
@@ -126,7 +131,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Never lower it; add tests with new logic.
+Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, browser (Playwright) 49. Never lower it; add tests with new logic.
 
 ---
 
@@ -153,6 +158,7 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 - Relative imports end in **`.js`** (`import { x } from './seir.js'`) — required by the server's ESM build.
 - Web uses the engine **source** via tsconfig `paths`; the server uses the **built** `dist` → run `npm run build:engine` before server work.
 - Disease numbers are illustrative; label them as such in the UI.
+- `SimConfig.initialImmune` puts people in R at the start (earlier waves, vaccination); the series include daily `newDeaths`. `estimateBeta(counts, disease, stepDays, immuneShare)` in `fit.ts` turns the growth rate into Rₜ, then R₀ = Rₜ/(1 − immuneShare) (at most `MAX_IMMUNE_SHARE` = 0.95).
 
 ### Server (`apps/server`)
 - NestJS 12, ESM: relative imports end in `.js`. Global prefix `api`. Validate input in services and throw `BadRequestException` with a clear message.
@@ -171,6 +177,8 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
 - Component CSS budget: warning 12 kB, error 24 kB.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login and register, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero); the Command Center map is dark-only (`ColorScheme.forceDark`, set by the app shell on `/command`).
 
 ### Hosting / deploy
@@ -200,7 +208,7 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 | --- | --- | --- | --- |
 | FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
 | FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | 🟡 profile + saved scenarios done; run history in the API, not shown yet; achievements missing |
-| FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ |
+| FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
@@ -212,12 +220,12 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
 | FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
 | FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
-| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality (Dec 2026) |
+| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ⏭ Phase 4 |
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register: axe + keyboard tests in CI, Dec 2026; Command Center start screen also passes axe, in-game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -285,11 +293,12 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
 
 **Phase 4 — real data + admin**
-- ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. Possible next steps: deaths vs the model's deaths, an "already immune" share for later waves, more countries.
+- ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. ✅ Also done (Dec 2026): deaths vs the model's deaths (IFR slider) and an "already immune" share for later waves (suggested from the cases reported before the wave). Possible next step: more countries.
 - Admin panel: pathogens, regions, users, activity (FR-16–18).
 
 **Phase 5 — finish**
-- Playwright e2e tests, accessibility pass, performance pass, final README/screenshots.
+- ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
+- Performance pass, final README/screenshots.
 - Presentation: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---
