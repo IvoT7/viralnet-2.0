@@ -23,7 +23,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
 | **Multiplayer "Virus vs Ministry"** + **Audience mode** (whole classroom joins by QR) | — | ⏭ Phase 3 |
-| **Real data** — COVID-19 in North Macedonia vs our simulation | — | ⏭ Phase 4 |
+| **Real data** — COVID-19 in North Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
 - **Live demo:** https://viralnet-mk.netlify.app (Netlify project `viralnet-mk`, team "IvoT7's team")
@@ -65,18 +65,22 @@ viralnet/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
 │           │   ├── auth/           Auth service (signals, JWT in localStorage), authInterceptor, authGuard/adminGuard/guestGuard
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
-│           │   └── theme.ts        state colours (S/E/I/R/D/V), intervention colours, helpers
+│           │   ├── theme.ts        state colours (S/E/I/R/D/V), intervention colours, CHART_COLORS per theme, helpers
+│           │   └── color-scheme.ts ColorScheme service: light/dark theme (signals, localStorage, <html data-theme>, forceDark)
 │           ├── shared/             vn-chart (ECharts), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
 │           └── features/
 │               ├── landing/        home page + hero-sim.ts (agent-based canvas animation)
 │               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts,
-│               │                   scenario-api.ts (HTTP), my-scenarios.ts (localStorage list), saved-scenarios.ts (panel), pdf-report.ts (jsPDF)
+│               │                   scenario-api.ts (HTTP, server run check), my-scenarios.ts (localStorage list), saved-scenarios.ts (panel),
+│               │                   pdf-report.ts (jsPDF), share-link.ts (?s= encode/decode)
+│               ├── data/           /data real COVID-19 data: data.ts/html/css, covid-model.ts (API types, comparison scenario),
+│               │                   data-charts.ts (ECharts options), waves.ts (preset waves)
 │               ├── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
 │               ├── profile/        profile (user + saved scenarios via httpResource)
@@ -88,9 +92,12 @@ viralnet/
 │   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), client-ip.ts (CLIENT_IP_HEADER), app.module.ts, health/, pathogens/,
 │             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
-│             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners), generated/ (git-ignored)
+│             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
+│             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
+│             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
+│   (data/covid/ next to src/: OWID snapshot for North Macedonia, CC BY 4.0, + README on how to refresh it)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
-│   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, engine.spec.ts
+│   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, fit (β from real data), *.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
 ├── docs/                           specification.md, decisions.md, screenshots/
@@ -119,7 +126,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 21, server 30 unit + 12 API + 12 database, web 23. Never lower it; add tests with new logic.
+Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Never lower it; add tests with new logic.
 
 ---
 
@@ -156,12 +163,15 @@ Current test count: engine 21, server 30 unit + 12 API + 12 database, web 23. Ne
 - **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
 - Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')`, `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side (stateless JWT). Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
+- On start the API fills reference data: `pathogens` from the engine presets, `regions` + `region_links` from the engine cities (`regions/`), and `covid_daily` from `apps/server/data/covid/` when the table has no rows for the country (`covid/`). No manual seeding is needed on Render/Neon.
+- In Claude's cloud sandbox `prisma migrate dev` refuses to run (non-interactive). Create a migration with `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` into a new `prisma/migrations/<timestamp>_<name>/migration.sql`, then `prisma migrate deploy`.
 - Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part for Netlify previews) and `TRUST_PROXY` (proxy hops for `req.ip`, for hosts that need it). The login/register rate limit counts per visitor with `clientIp()` (`client-ip.ts`): the header named in `CLIENT_IP_HEADER` (on Render `cf-connecting-ip`, set by Cloudflare, can't be faked), otherwise `req.ip`. **Never rate-limit on `X-Forwarded-For` on Render:** Render and Cloudflare keep whatever the visitor puts there. Verified live (2026-12-21): the 11th wrong login gets 429 even with a faked `X-Forwarded-For`, and a faked `CF-Connecting-IP` gets 403 from Cloudflare. `/api/health` shows `clientIpFrom: "header"` when it works. To test the limit from Claude's cloud sandbox, send all requests over **one** connection (`curl … --next …`): the sandbox gets a new outgoing IP for every new connection.
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
 - Component CSS budget: warning 12 kB, error 24 kB.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
+- **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero); the Command Center map is dark-only (`ColorScheme.forceDark`, set by the app shell on `/command`).
 
 ### Hosting / deploy
 - Netlify builds `npm run build -w @viralnet/web`, publishes `apps/web/dist/web/browser`, package directory `apps/web`.
@@ -201,13 +211,13 @@ Current test count: engine 21, server 30 unit + 12 API + 12 database, web 23. Ne
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
 | FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
-| FR-14 | M5 Data | Import COVID-19 data for North Macedonia (Our World in Data) | ⏭ Phase 4 |
-| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ⏭ Phase 4 |
+| FR-14 | M5 Data | Import COVID-19 data for North Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
+| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ⏭ Phase 4 |
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (⏭), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -231,7 +241,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 1 — core (next)**
 1. ✅ `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (all 12 tables) — Dec 2026.
-2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
+2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. `pathogens` and `regions` are filled from the engine on start; runs are saved to `simulation_runs` (the Lab runs every saved scenario on the server too and shows that the result is the same).
 3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin's next: achievements + run history on the profile, role changes in admin.
 4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
 5. ✅ Host the API (Dec 2026, Ivo chose Render + Neon, both free): `render.yaml`, CORS/proxy settings, `start:server`. Live at https://viralnet-api.onrender.com/api (health: `/api/health`). `environment.ts` points the Netlify site at it, and `main.ts` pings `/health` on page load so the sleeping free instance starts waking early.
@@ -259,7 +269,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
   5. Tests in `engine.spec.ts`: an escape returns about half of `V` to S; S+E+I+R+D always equals the population; after an escape the same vaccination speed protects fewer people per day; the existing mutation tests and "acting saves lives" still pass. The do-nothing baseline has no vaccination, so "lives saved" stays fair.
   Then update the FR-09 entry in `docs/decisions.md`.
 - Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
-- Light/dark theme toggle (NFR-03).
+- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark (Konstantin can add a light look).
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
 - Socket.IO gateway in NestJS; server runs `stepGame` with the shared engine (no cheating).
@@ -267,7 +277,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
 
 **Phase 4 — real data + admin**
-- Import OWID COVID-19 data for North Macedonia into `covid_daily`; estimate β (same method as the earlier data-science notebook); chart simulation vs reality (FR-14–15).
+- ✅ Import OWID COVID-19 data for North Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. Possible next steps: deaths vs the model's deaths, an "already immune" share for later waves, more countries.
 - Admin panel: pathogens, regions, users, activity (FR-16–18).
 
 **Phase 5 — finish**

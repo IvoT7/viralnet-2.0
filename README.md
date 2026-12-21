@@ -32,8 +32,14 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Measures on a timeline (masks, distancing, schools, lockdown, vaccination) + quick scenarios
 - 5–200 stochastic runs in a **Web Worker**: median curves with a 10–90% uncertainty band, Rt chart
 - Pin up to 3 scenarios and compare, share a scenario as a link, export CSV
+- Save to the server (short link, PDF report); the server then runs the saved scenario with the same engine and the Lab shows that it got the same result
 
-**Everywhere:** Macedonian / English switch without reload, responsive down to phones, keyboard friendly, reduced-motion support.
+**Real data** (`/data`) — COVID-19 in North Macedonia
+- Weekly reported cases and deaths 2020–2024 from Our World in Data (WHO), stored in PostgreSQL (`covid_daily`)
+- Pick a wave (or any weeks): the API fits the growth rate and turns it into β and R₀ for our engine
+- Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported) and a button to open it in the Lab
+
+**Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support.
 
 ## Tech stack
 
@@ -56,13 +62,14 @@ viralnet/
 ├── apps/
 │   ├── web/                    Angular app
 │   │   └── src/app/
-│   │       ├── core/           i18n (MK/EN), theme, title strategy
+│   │       ├── core/           i18n (MK/EN), theme colours + light/dark switch, title strategy
 │   │       ├── shared/         chart, slider form control, directives, toasts
 │   │       └── features/
 │   │           ├── landing/    home page + live particle simulation
 │   │           ├── lab/        Simulation Lab + Web Worker
+│   │           ├── data/       Real data: COVID-19 in North Macedonia vs the model
 │   │           └── command/    Command Center: 3D map, game service
-│   └── server/                 NestJS API (prisma/ = database schema + migrations)
+│   └── server/                 NestJS API (prisma/ = database schema + migrations, data/covid/ = OWID snapshot)
 ├── packages/
 │   └── engine/                 shared SEIR engine (used by web AND server)
 ├── docs/                       specification, screenshots
@@ -115,18 +122,24 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
 | DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
+| GET | `/api/covid` | Countries with real data (now `MKD`) |
+| GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
+| GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`) |
+| POST | `/api/covid/MKD/import` | Import the bundled data file again, **admin only** |
 
 ## Angular concepts → where we used them
 
 | Concept | Where |
 | --- | --- |
 | Standalone components, `OnPush`, zoneless | every component |
-| Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts` |
+| Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts`, `features/data/data.ts`, `core/color-scheme.ts` |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
 | Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
-| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts` |
+| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`; with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
+| `@let` template variables | `features/data/data.html` |
+| Theming with signals + CSS custom properties (`<html data-theme>`) | `core/color-scheme.ts` (light/dark, saved in localStorage), tokens in `styles.css` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
 | Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
 | Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts` (`passwordsMatch`) |
@@ -140,7 +153,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`) |
 | RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves |
 | Web Worker | `features/lab/simulation.worker.ts` |
-| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components |
+| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components, `TestBed.overrideComponent` to swap the chart for a stub (`features/data/data.spec.ts`) |
 
 ## Deploy
 
@@ -183,9 +196,9 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | --- | --- | --- |
 | 0 | Setup, specification, this demo | ✅ Done |
 | 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
-| 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo |
+| 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo; light/dark theme ✅ |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
-| 4 | Real COVID-19 data for North Macedonia + admin panel | ⏭ |
+| 4 | Real COVID-19 data for North Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
 | 5 | End-to-end tests, polish, presentation | ⏭ |
 
 Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
@@ -202,5 +215,6 @@ How we work together: [CONTRIBUTING.md](CONTRIBUTING.md)
 ## Data & disclaimer
 
 - Country borders and lakes: [Natural Earth](https://www.naturalearthdata.com/) (public domain), simplified.
+- COVID-19 cases and deaths for North Macedonia: [Our World in Data](https://github.com/owid/covid-19-data) (based on WHO figures), **CC BY 4.0**. Snapshot and notes in `apps/server/data/covid/`.
 - City populations are rounded approximations of the 2021 census; Phase 2 switches to official State Statistical Office data for all municipalities.
 - Disease parameters are rounded, illustrative values. **This is an educational simulation, not a forecast.**
