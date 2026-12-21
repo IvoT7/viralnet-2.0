@@ -41,7 +41,7 @@ services:
       # The live site and its Netlify deploy previews may call the API.
       - key: CORS_ORIGINS
         value: https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app
-      # Proxies in front of the app on Render (Cloudflare + Render's load balancers), so the login
-      # rate limit sees each visitor's own IP. Checked after the first deploy (docs/decisions.md).
-      - key: TRUST_PROXY
-        value: '3'
+      # The login rate limit counts per visitor using Cloudflare's CF-Connecting-IP header, which visitors
+      # cannot fake. Not X-Forwarded-For: Render keeps whatever the visitor sends there (tested 2026-12-21).
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

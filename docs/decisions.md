@@ -6,12 +6,15 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-21 — Each person builds only their own modules again
+On 2026-12-18 Ivo had Claude build Konstantin's auth module (M1) so the team could move on. New deal from Ivo and Konstantin: **once API hosting (Phase 1, step 5) is finished, each person builds only their own parts** from CLAUDE.md §8. Ivo: engine, Lab, M5 real data, server base, database, CI/deploy. Konstantin: Command (incl. leaderboard FR-10 and vaccine escape), M4 multiplayer + audience mode, M1 auth & profiles, M6 admin. Why: the professor grades each person on their own modules, so each one must build (and be able to explain) their own. Both still review each other's PRs (`master` needs one approval, and nobody can approve their own PR). *(Active)*
+
 ### 2026-12-18 — API hosted on Render (free) with the database on Neon (free) (Phase 1, step 5)
 - Ivo chose **Render + Neon** over Railway Hobby (~$5/month) and over postponing hosting: $0, no card, and CLAUDE.md already planned Render. Both in **Frankfurt** (closest to Skopje).
 - **Why Neon, not Render Postgres:** free Render databases are deleted after 30 days; Neon's free plan does not expire (1 GB per project, sleeps after 5 min idle, wakes in under a second).
 - **Trade-off:** the free Render API sleeps after 15 min without visitors and the next request waits ~1 min. Before a demo or the presentation, open `/api/health` first. If multiplayer (Phase 3) needs an always-on server, move to a paid plan then; that is Ivo's call.
 - Everything is in `render.yaml` (Blueprint): build `npm ci --include=dev && npm run build:server`, start `npm run start:server` (migrations first, because Render's pre-deploy command is paid-only). Direct Neon connection string (pooling off) so Prisma migrations work.
-- API settings for hosting: `CORS_ORIGINS` (live site + `*--viralnet-mk.netlify.app` previews) and `TRUST_PROXY=3` (Cloudflare + Render's load balancers in front of the app; without it all visitors share one IP and the login rate limit would block everyone). The value 3 comes from other Render users' tests, not Render's docs, so it is checked after the first deploy. *(Active)*
+- API settings for hosting: `CORS_ORIGINS` (live site + `*--viralnet-mk.netlify.app` previews). For the login rate limit we first used `TRUST_PROXY=3` (a number from other Render users' tests). **Tested after the first deploy (2026-12-21): it was not safe.** Render and Cloudflare keep whatever the visitor puts in `X-Forwarded-For`, so a faked header gave a new "IP" each time and skipped the limit. Now the limit counts per visitor with Cloudflare's `CF-Connecting-IP` header (`CLIENT_IP_HEADER=cf-connecting-ip`), which Cloudflare sets itself and which Cloudflare recommends over `X-Forwarded-For`. *(Active)*
 
 ### 2026-12-18 — Auth (FR-01) built now by Claude, at Ivo's request; Konstantin owns it
 - Ivo decided not to wait for Konstantin: Claude wrote the first version of M1 auth so the team can move on. **Konstantin stays the owner** (CLAUDE.md §8): he reviews it in the PR, must be able to explain it, and builds the next parts (achievements, run history on the profile, role changes in admin). The PR says clearly which parts were generated.

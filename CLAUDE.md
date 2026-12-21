@@ -68,7 +68,7 @@ viralnet/
 │           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
-│           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: '' in production = server features hidden)
+│           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
 │           │   ├── auth/           Auth service (signals, JWT in localStorage), authInterceptor, authGuard/adminGuard/guestGuard
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
 │           │   └── theme.ts        state colours (S/E/I/R/D/V), intervention colours, helpers
@@ -85,7 +85,7 @@ viralnet/
 │   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
 │   ├── prisma.config.ts             Prisma CLI config (reads apps/server/.env)
 │   ├── .env.example                 copy to .env: DATABASE_URL, PORT
-│   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), app.module.ts, health/, pathogens/,
+│   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), client-ip.ts (CLIENT_IP_HEADER), app.module.ts, health/, pathogens/,
 │             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners), generated/ (git-ignored)
@@ -119,7 +119,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 21, server 27 unit + 11 API + 12 database, web 23. Never lower it; add tests with new logic.
+Current test count: engine 21, server 30 unit + 12 API + 12 database, web 23. Never lower it; add tests with new logic.
 
 ---
 
@@ -156,7 +156,7 @@ Current test count: engine 21, server 27 unit + 11 API + 12 database, web 23. Ne
 - **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
 - Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')`, `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side (stateless JWT). Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
-- Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part for Netlify previews) and `TRUST_PROXY` (proxy hops; without it every visitor behind Render's proxies shares one IP and the login rate limit blocks everyone).
+- Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part for Netlify previews) and `TRUST_PROXY` (proxy hops for `req.ip`, for hosts that need it). The login/register rate limit counts per visitor with `clientIp()` (`client-ip.ts`): the header named in `CLIENT_IP_HEADER` (on Render `cf-connecting-ip`, set by Cloudflare, can't be faked), otherwise `req.ip`. **Never rate-limit on `X-Forwarded-For` on Render:** Render keeps whatever the visitor puts there (we tested it: a faked header bypassed the limit with `TRUST_PROXY=3`). `/api/health` shows `clientIpFrom: "header"` when it works.
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
@@ -171,7 +171,7 @@ Current test count: engine 21, server 27 unit + 11 API + 12 database, web 23. Ne
 - `apps/web/public/_redirects` keeps deep links (`/lab`, `/command`) working after refresh.
 - **API on Render** (free, `render.yaml` Blueprint, service `viralnet-api`, region Frankfurt, deploys `master` when `apps/server`, `packages/engine` or dependencies change). Build `npm ci --include=dev && npm run build:server`, start `npm run start:server` (runs `prisma migrate deploy` first, because Render's pre-deploy command is paid-only). Free instances **sleep after 15 min**; the first request takes ~1 min, so open `/api/health` before a demo.
 - **Database on Neon** (free, Frankfurt), not Render Postgres (free Render databases are deleted after 30 days). Use the **direct** connection string (pooling off) as `DATABASE_URL`: Prisma migrations need a direct connection.
-- Render variables: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (generated by Render), `ADMIN_EMAILS`, `CORS_ORIGINS`, `TRUST_PROXY=3`. Netlify needs none: the API address is `apiUrl` in `apps/web/src/environments/environment.ts`.
+- Render variables: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (generated by Render), `ADMIN_EMAILS`, `CORS_ORIGINS`, `CLIENT_IP_HEADER=cf-connecting-ip`. Netlify needs none: the API address is `apiUrl` in `apps/web/src/environments/environment.ts`.
 
 ---
 
@@ -207,7 +207,7 @@ Current test count: engine 21, server 27 unit + 11 API + 12 database, web 23. Ne
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (⏭), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (⏭), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -221,6 +221,8 @@ Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) 
 
 Each person builds **both frontend and backend** of their modules, so each can be graded on frontend work.
 
+**From 2026-12-21 (new deal):** once API hosting is finished, each person builds **only their own modules**. When Ivo asks Claude for work, build only Ivo's parts; Konstantin builds his own (Command incl. leaderboard and vaccine escape, multiplayer, auth/profiles, admin). Every PR needs the other person's approval (`master` is protected, admins included, and nobody can approve their own PR).
+
 ---
 
 ## 9. Roadmap — what to build next
@@ -232,10 +234,22 @@ Each person builds **both frontend and backend** of their modules, so each can b
 2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. Not yet: seed `pathogens`/`regions` from the engine presets, save runs to `simulation_runs`.
 3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin's next: achievements + run history on the profile, role changes in admin.
 4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
-5. 🔄 Host the API (Dec 2026, Ivo chose Render + Neon, both free): `render.yaml`, CORS/proxy settings, `start:server`. Left: Ivo creates the Neon project and the Render Blueprint, then `apiUrl` in `environment.ts` gets the Render address.
+5. ✅ Host the API (Dec 2026, Ivo chose Render + Neon, both free): `render.yaml`, CORS/proxy settings, `start:server`. Live at https://viralnet-api.onrender.com/api (health: `/api/health`). `environment.ts` points the Netlify site at it, and `main.ts` pings `/health` on page load so the sleeping free instance starts waking early.
 
 **Phase 2 — MVP complete**
-- Lab: PDF export (FR-07). Command: leaderboard saved on the server (FR-10).
+- ✅ Lab: PDF export (FR-07), done Dec 2026.
+- **Command: leaderboard saved on the server (FR-10, Command owner = Konstantin).**
+  This is a suggested design. Konstantin (and his Claude): check it, and if there is a better option, use that instead. Write the choice in `docs/decisions.md`.
+  **Main idea: the server replays the game, and the browser never sends a score.** The engine is deterministic (same seed → same epidemic; mutations use their own RNG), so the browser sends only the setup and the list of moves. The server runs the same engine and calls `scoreGame` itself. Nobody can post a fake score from the browser console, and it is the same "server is the referee" idea that Phase 3 multiplayer needs anyway.
+  1. Engine, `packages/engine/src/game.ts`: add `replayGame(config: GameConfig, moves: { day: number; policyId: PolicyId }[]): GameState`. It calls `createGame`, then for each day applies that day's moves in order with `togglePolicy` and calls `stepGame`, until `status === 'over'`. If `togglePolicy` refuses a move (`locked`, `budget`, `over`), the game is invalid. Test: a game played step by step and its replay give the same `scoreGame` result.
+  2. Web, `features/command/game.service.ts`: record every successful toggle as `{ day: game.world.day, policyId }`, in order. On the end screen, if logged in, show "Submit to leaderboard", which sends `{ pathogenId, originCityId, difficulty, seed, moves }`.
+  3. Server: a `leaderboard` module with a store interface + Prisma and in-memory implementations, like `ScenarioStore`, with contract tests.
+     - `POST /api/leaderboard` (`JwtAuthGuard` + throttle): validate (known pathogen preset and city, difficulty, whole-number seed, at most ~200 moves, days 0–180), replay with the engine, save the server's score.
+     - `GET /api/leaderboard?difficulty=normal&limit=20` (public): each user's best game, sorted by score, then fewer deaths, then the earlier date.
+     - Storage: `game_sessions` (mode `solo`, status `finished`) + `game_players` (side `ministry`, `score`) + `game_events` (one row per move) already exist. They have no columns for difficulty, seed, origin city, grade or end reason, so add a migration (for example `config` and `result` JSONB columns on `game_sessions`) or a separate `leaderboard_entries` table.
+  4. Web UI: a lazy `/leaderboard` route (title = dictionary key, MK + EN) and/or a top-10 on the end screen. Tabs per difficulty (`.seg`), your own row highlighted, `httpResource`. Hidden when `apiUrl` is `''`, like the other server features.
+  5. Optional, **daily challenge:** everyone gets the same seed, disease and starting city each day (seed from the date). Scores from random games are less fair, because some outbreaks are easier than others.
+  6. Tests: engine replay; server validation and replay (a changed move list must not keep its score); API test for submit + list; a web component test. Add rows to the README's Angular concepts table for anything new.
 - **Command: real vaccine escape for the "escape" variant (FR-09 follow-up, Command owner = Konstantin).**
   Today the escape variant only halves the *speed* of vaccination (`computeModifiers` in `packages/engine/src/game.ts` multiplies `vaccinationRate` by `game.vaccineEfficacy`). People who were already vaccinated stay fully protected, which is not what vaccine escape means. In the engine, vaccination moves people straight from S to R, and `V` counts them (they are inside `R`). Fix:
   1. `packages/engine/src/world.ts`: add `vaccineEfficacy` to `StepModifiers` (default `1` in `NO_MODIFIERS`). In `stepWorld`, keep `vaccinated = binomial(S − newExposed, vaccinationRate)`, then `immune = binomial(vaccinated, vaccineEfficacy)`; only `immune` move from S to R and are added to `V` (don't name the variable `protected`, it's a reserved word in strict mode).
