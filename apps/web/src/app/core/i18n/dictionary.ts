@@ -119,7 +119,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     en: 'Before this wave {cases} cases were reported. If {share} of infections were reported, that is about {pct} of people. Vaccinated people are not counted, so the real share was higher.',
   },
   'data.deathsTitle': { mk: 'Починати: модел наспроти реалност', en: 'Deaths: model against reality' },
-  'data.deathsReal': { mk: 'Реално пријавени починати', en: 'Really reported deaths' },
+  'data.deathsReal': { mk: 'Реално пријавени починати', en: 'Reported deaths' },
   'data.deathsModel': { mk: 'Починати во моделот', en: 'Model deaths' },
   'data.ifr': { mk: 'IFR (дел од заразените што умираат)', en: 'IFR (share of infected who die)' },
   'data.ifrHint': {
@@ -135,7 +135,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     en: 'Deaths come 2–3 weeks after infections, in reality and in the model. The model counts every death, while some real deaths were never reported as COVID-19.',
   },
   'data.openLab': { mk: 'Отвори во Лабораторија', en: 'Open in the Lab' },
-  'data.reported': { mk: 'Реално пријавени', en: 'Really reported' },
+  'data.reported': { mk: 'Реално пријавени', en: 'Reported cases' },
   'data.model': { mk: 'Модел без мерки', en: 'Model, no measures' },
   'data.fitWindow': { mk: 'раст', en: 'growth' },
   'data.verdict': {
