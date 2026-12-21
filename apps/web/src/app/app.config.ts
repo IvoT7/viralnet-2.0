@@ -16,7 +16,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(
       routes,
-      withViewTransitions(),
+      // No transition on the first page load: nothing to animate from, and on phones the
+      // viewport can still change size then, which aborts the transition.
+      withViewTransitions({ skipInitialTransition: true }),
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),

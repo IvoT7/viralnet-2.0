@@ -21,6 +21,7 @@
     "start:server": "npm run db:deploy -w @viralnet/server && npm run start:prod -w @viralnet/server",
     "test": "npm run test -w @viralnet/engine && npm run build:engine && npm run test -w @viralnet/server && npm run test -w @viralnet/web",
     "test:engine": "npm run test -w @viralnet/engine",
+    "e2e": "npm run build:server && npm run e2e -w @viralnet/web",
     "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\"",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
