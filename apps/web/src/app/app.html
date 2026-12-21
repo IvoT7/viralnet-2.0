@@ -10,6 +10,7 @@
     <a class="nav-home" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
     <a routerLink="/lab" routerLinkActive="active">{{ 'nav.lab' | t }}</a>
     <a routerLink="/command" routerLinkActive="active">{{ 'nav.command' | t }}</a>
+    <a routerLink="/data" routerLinkActive="active">{{ 'nav.data' | t }}</a>
     <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
       {{ 'nav.multiplayer' | t }} <span class="badge badge-muted">{{ 'common.soon' | t }}</span>
     </span>
@@ -25,6 +26,22 @@
       } @else if (auth.ready()) {
         <a class="btn btn-sm login-link" routerLink="/login" routerLinkActive="btn-on">{{ 'nav.login' | t }}</a>
       }
+    }
+    @if (!fullscreen()) {
+      <button
+        type="button"
+        class="btn btn-sm theme-toggle"
+        [attr.aria-pressed]="scheme.scheme() === 'light'"
+        [attr.aria-label]="'nav.lightTheme' | t"
+        [attr.title]="(scheme.scheme() === 'light' ? 'nav.toDark' : 'nav.toLight') | t"
+        (click)="scheme.toggle()"
+      >
+        @if (scheme.scheme() === 'light') {
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+        }
+      </button>
     }
     <div class="seg seg-sm" role="group" [attr.aria-label]="'nav.language' | t">
       <button type="button" [class.on]="i18n.lang() === 'mk'" [attr.aria-pressed]="i18n.lang() === 'mk'" (click)="i18n.set('mk')">МК</button>

@@ -44,15 +44,15 @@ export class Landing {
     { key: 'command', icon: 'map', link: '/command', status: 'live' },
     { key: 'lab', icon: 'lab', link: '/lab', status: 'live' },
     { key: 'multi', icon: 'versus', status: 'phase3' },
-    { key: 'data', icon: 'data', status: 'phase4' },
+    { key: 'data', icon: 'data', link: '/data', status: 'live' },
   ];
 
   protected readonly phases: Phase[] = [
     { key: 'phase0', status: 'done' },
-    { key: 'phase1', status: 'now' },
+    { key: 'phase1', status: 'done' },
     { key: 'phase2', status: 'now' },
     { key: 'phase3', status: 'next' },
-    { key: 'phase4', status: 'next' },
+    { key: 'phase4', status: 'now' },
     { key: 'phase5', status: 'next' },
   ];
 

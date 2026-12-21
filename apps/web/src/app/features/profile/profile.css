@@ -76,7 +76,7 @@
 }
 .open:hover,
 .open:focus-visible {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--hover);
 }
 .name {
   font-weight: 600;
@@ -101,7 +101,7 @@
 .icon-btn:hover,
 .icon-btn:focus-visible {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--hover-strong);
 }
 .empty {
   padding: 8px 2px;

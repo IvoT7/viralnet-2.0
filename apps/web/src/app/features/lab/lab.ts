@@ -21,6 +21,7 @@ import {
 } from '@viralnet/engine';
 import { debounceTime, finalize, map, startWith } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
+import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { COMPARE_COLORS, INTERVENTION_COLORS, STATE_COLORS } from '../../core/theme';
@@ -31,8 +32,9 @@ import { ToastService } from '../../shared/toast';
 import { type LabView, mainChart, type PinnedScenario, rtChart } from './lab-charts';
 import { MyScenarios, type SavedRef } from './my-scenarios';
 import { downloadPdfReport } from './pdf-report';
-import { SavedScenarios } from './saved-scenarios';
-import { ScenarioApi } from './scenario-api';
+import { SavedScenarios, type ServerCheck } from './saved-scenarios';
+import { decodeShared, encodeShared, type SharedScenario } from './share-link';
+import { sameSummary, ScenarioApi } from './scenario-api';
 import { SimulationService } from './simulation.service';
 
 type InterventionForm = FormGroup<{
@@ -63,21 +65,6 @@ const POPULATION_PRESETS = [
   { key: 'lab.popBitola', value: 85_000 },
   { key: 'lab.popTown', value: 20_000 },
 ];
-
-/** Shareable state, kept short so it fits in a URL. */
-interface SharedScenario {
-  p: string;
-  r0: number;
-  inc: number;
-  inf: number;
-  ifr: number;
-  pop: number;
-  i0: number;
-  d: number;
-  n: number;
-  seed: number;
-  iv: [InterventionType, number, number][];
-}
 
 function endAfterStart(control: AbstractControl): ValidationErrors | null {
   const { startDay, endDay } = control.value as { startDay: number; endDay: number };
@@ -120,6 +107,7 @@ export class Lab implements OnInit {
   protected readonly api = inject(ScenarioApi);
   protected readonly myScenarios = inject(MyScenarios);
   protected readonly auth = inject(Auth);
+  private readonly scheme = inject(ColorScheme);
 
   private readonly mainChartRef = viewChild<Chart>('mainChart');
   private readonly rtChartRef = viewChild<Chart>('rtChart');
@@ -130,6 +118,8 @@ export class Lab implements OnInit {
   protected readonly scenarioName = signal<string | null>(null);
   /** Share code of the scenario loaded from or saved to the server. */
   private readonly shareCode = signal<string | null>(null);
+  /** The server's run of the last saved scenario compared with the browser's. */
+  protected readonly serverCheck = signal<ServerCheck | null>(null);
 
   protected readonly pathogens = PATHOGENS;
   protected readonly interventionTypes = INTERVENTION_TYPES;
@@ -206,11 +196,13 @@ export class Lab implements OnInit {
     return {
       t: (key: string, params?: Record<string, string | number>) => this.i18n.t(key, params),
       fmt: (v: number, style: Parameters<I18n['format']>[1] = 'int') => this.i18n.format(v, style),
+      colors: this.scheme.chartColors(), // and when the theme changes
     };
   });
 
   constructor() {
     this.form.valueChanges.pipe(startWith(null), debounceTime(120), takeUntilDestroyed()).subscribe(() => {
+      this.serverCheck.set(null); // the check was about the scenario as it was saved
       if (this.form.valid) this.sim.run(this.toConfig(), this.form.controls.runs.value);
     });
   }
@@ -320,7 +312,7 @@ export class Lab implements OnInit {
       seed: v.seed,
       iv: v.interventions.map((iv) => [iv.type, iv.startDay, iv.endDay]),
     };
-    const encoded = btoa(JSON.stringify(data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const encoded = encodeShared(data);
     const url = new URL(window.location.href);
     url.searchParams.set('s', encoded);
     history.replaceState(history.state, '', url);
@@ -345,6 +337,7 @@ export class Lab implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: async (saved) => {
+          this.checkOnServer(saved.id, v.runs);
           this.myScenarios.add({ id: saved.id, name: saved.name, shareCode: saved.shareCode, createdAt: saved.createdAt });
           this.scenarioName.set(saved.name);
           this.shareCode.set(saved.shareCode);
@@ -359,6 +352,20 @@ export class Lab implements OnInit {
         },
         error: () => this.toast.show(this.i18n.t('saved.offline'), 'danger', 4500),
       });
+  }
+
+  /**
+   * Asks the server to run the saved scenario with the same engine (the result is kept in
+   * simulation_runs) and checks that it got the same numbers as this browser. Same seed,
+   * same engine → same epidemic, which is what multiplayer will rely on.
+   */
+  private checkOnServer(id: string, runs: number): void {
+    const local = this.sim.running() ? null : this.result();
+    this.serverCheck.set('running');
+    this.api.run(id, runs).subscribe({
+      next: (run) => this.serverCheck.set(local ? (sameSummary(local.summary, run.summary) ? 'same' : 'different') : null),
+      error: () => this.serverCheck.set(null),
+    });
   }
 
   protected openSaved(ref: SavedRef): void {
@@ -405,8 +412,8 @@ export class Lab implements OnInit {
           interventions: v.interventions,
           summary: r.summary,
           herdImmunity: this.herdImmunity(),
-          mainChart: this.mainChartRef()?.toPng(),
-          rtChart: this.rtChartRef()?.toPng(),
+          mainChart: this.mainChartRef()?.toPng(this.scheme.chartColors().exportBg),
+          rtChart: this.rtChartRef()?.toPng(this.scheme.chartColors().exportBg),
           link: this.shareCode() ? this.serverLink(this.shareCode()!) : undefined,
           date: new Date(),
         },
@@ -490,8 +497,7 @@ export class Lab implements OnInit {
 
   private loadShared(encoded: string): void {
     try {
-      const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
-      const d = JSON.parse(json) as SharedScenario;
+      const d = decodeShared(encoded);
       this.applyScenario({
         pathogenId: d.p,
         r0: d.r0,

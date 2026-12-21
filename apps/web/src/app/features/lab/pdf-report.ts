@@ -150,7 +150,7 @@ export async function downloadPdfReport(r: ReportInput, t: Translate, fmt: Forma
   }
   y += 4;
 
-  // Charts (dark images, as on screen)
+  // Charts (images as on screen, in the dark or the light theme)
   // Keep each chart's own aspect ratio; shrink it if the page is running out.
   const chartW = W - 2 * M;
   const bottom = 297 - 18;

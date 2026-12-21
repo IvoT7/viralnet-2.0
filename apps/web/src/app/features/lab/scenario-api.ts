@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { ScenarioConfig } from '@viralnet/engine';
+import type { EnsembleResult, ScenarioConfig } from '@viralnet/engine';
 import type { Observable } from 'rxjs';
 import { API_URL } from '../../core/api/api-url';
 
@@ -12,6 +12,15 @@ export interface SavedScenario {
   pathogen: string | null;
   config: ScenarioConfig;
   createdAt: string;
+}
+
+/** A run of a saved scenario on the server, kept in table `simulation_runs`. */
+export interface ServerRun {
+  id: string;
+  scenarioId: string;
+  runs: number;
+  days: number;
+  summary: EnsembleResult['summary'];
 }
 
 /** HTTP calls for /api/scenarios. */
@@ -37,7 +46,21 @@ export class ScenarioApi {
     return this.http.get<SavedScenario>(`${this.baseUrl}/scenarios/${encodeURIComponent(idOrShareCode)}`);
   }
 
+  /** Runs a saved scenario on the server with the same engine and saves the result (simulation_runs). */
+  run(id: string, runs: number): Observable<ServerRun> {
+    return this.http.post<ServerRun>(`${this.baseUrl}/scenarios/${encodeURIComponent(id)}/run`, null, {
+      params: { runs },
+    });
+  }
+
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/scenarios/${encodeURIComponent(id)}`);
   }
+}
+
+/** True when two ensemble summaries agree (to rounding): the browser and the server ran the same epidemic. */
+export function sameSummary(a: EnsembleResult['summary'], b: EnsembleResult['summary']): boolean {
+  return (Object.keys(a) as (keyof EnsembleResult['summary'])[]).every((key) =>
+    (['low', 'median', 'high'] as const).every((q) => Math.abs(a[key][q] - b[key][q]) <= 1e-6 * Math.max(1, Math.abs(a[key][q]))),
+  );
 }

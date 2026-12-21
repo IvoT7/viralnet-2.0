@@ -40,13 +40,13 @@ model User {
 // ---------- M2 Simulation Lab (Ivo) ----------
 
 model Pathogen {
-  id             Int     @id @default(autoincrement())
+  id             Int    @id @default(autoincrement())
   /// Engine preset id, e.g. "covid19". Lets the API match rows to the shared engine presets.
-  slug           String  @unique
+  slug           String @unique
   name           String
   beta           Float
-  incubationDays Float   @map("incubation_days")
-  mortalityRate  Float   @map("mortality_rate")
+  incubationDays Float  @map("incubation_days")
+  mortalityRate  Float  @map("mortality_rate")
 
   scenarios    Scenario[]
   gameSessions GameSession[]
@@ -89,10 +89,12 @@ model SimulationRun {
 // ---------- M3 Command Center map (regions) ----------
 
 model Region {
-  id           Int    @id @default(autoincrement())
-  name         String @unique
+  id           Int     @id @default(autoincrement())
+  /// Engine city id, e.g. "skopje", for the rows filled from the engine. Empty for regions an admin adds.
+  slug         String? @unique
+  name         String  @unique
   population   Int
-  hospitalBeds Int    @map("hospital_beds")
+  hospitalBeds Int     @map("hospital_beds")
 
   linksFrom RegionLink[] @relation("link_from")
   linksTo   RegionLink[] @relation("link_to")
@@ -182,12 +184,13 @@ model UserAchievement {
 // ---------- M5 Real data (Ivo) — not linked to the other tables ----------
 
 model CovidDaily {
-  id          Int      @id @default(autoincrement())
-  country     String   @db.VarChar(3)
-  date        DateTime @db.Date
-  newCases    Int      @map("new_cases")
-  totalCases  Int      @map("total_cases")
-  deaths      Int
+  id         Int      @id @default(autoincrement())
+  country    String   @db.VarChar(3)
+  date       DateTime @db.Date
+  newCases   Int      @map("new_cases")
+  totalCases Int      @map("total_cases")
+  /// New deaths reported that day.
+  deaths     Int
 
   @@unique([country, date])
   @@map("covid_daily")

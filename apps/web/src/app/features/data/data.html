@@ -1,0 +1,152 @@
+<div class="data container">
+  <header class="head">
+    <p class="eyebrow">{{ 'data.eyebrow' | t }}</p>
+    <h1>{{ 'data.title' | t }}</h1>
+    <p class="muted lead">{{ 'data.lead' | t }}</p>
+  </header>
+
+  @if (!enabled) {
+    <section class="panel panel-pad notice">
+      <p>{{ 'data.noServer' | t }}</p>
+    </section>
+  } @else if (series.error()) {
+    <section class="panel panel-pad notice">
+      <p>{{ 'data.errOffline' | t }}</p>
+      <button type="button" class="btn btn-sm" (click)="series.reload()">{{ 'data.retry' | t }}</button>
+    </section>
+  } @else if (!series.hasValue()) {
+    <section class="panel panel-pad notice" aria-live="polite">
+      <p class="muted">{{ 'data.loading' | t }}</p>
+    </section>
+  } @else {
+    <!-- ===== The whole pandemic ===== -->
+    @if (totals(); as tot) {
+      <div class="kpis">
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="'var(--i)'"></span>{{ 'data.totalCases' | t }}</span>
+          <span class="kpi-value">{{ tot.cases | num }}</span>
+          <span class="kpi-sub">{{ 'data.range' | t: { from: date(series.value().from), to: date(series.value().to) } }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label"><span class="dot" [style.background]="'var(--d)'"></span>{{ 'data.totalDeaths' | t }}</span>
+          <span class="kpi-value">{{ tot.deaths | num }}</span>
+          <span class="kpi-sub">{{ 'data.cfr' | t: { pct: i18n.format(tot.cfr, 'pct') } }}</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">{{ 'data.peakWeek' | t }}</span>
+          <span class="kpi-value">{{ tot.peak.cases | num }}</span>
+          <span class="kpi-sub">{{ 'data.weekEnding' | t: { date: date(tot.peak.week) } }}</span>
+        </div>
+      </div>
+    }
+
+    <section class="panel panel-pad">
+      <h2 class="panel-title">{{ 'data.timelineTitle' | t }}</h2>
+      @if (timelineOptions(); as options) {
+        <vn-chart class="chart chart-timeline" [options]="options" [label]="'data.timelineTitle' | t" />
+      }
+      <p class="source faint">
+        {{ 'data.source' | t }}
+        <a [href]="series.value().source.url" target="_blank" rel="noopener">{{ series.value().source.name }}</a>,
+        {{ series.value().source.license }}. {{ 'data.weeklyNote' | t }}
+      </p>
+    </section>
+
+    <!-- ===== Pick a wave, estimate β ===== -->
+    <section class="panel panel-pad">
+      <h2 class="panel-title"><span class="step mono">1</span>{{ 'data.pickTitle' | t }}</h2>
+      <div class="waves" role="group" [attr.aria-label]="'data.pickTitle' | t">
+        @for (w of waves; track w.id) {
+          <button type="button" class="btn btn-sm" [class.btn-on]="wave() === w.id" [attr.aria-pressed]="wave() === w.id" (click)="pickWave(w.id)">
+            {{ w.name | loc }}
+          </button>
+        }
+      </div>
+      <div class="dates">
+        <label class="field">
+          <span class="field-row">{{ 'data.from' | t }}</span>
+          <input class="input mono" type="date" [value]="from()" [min]="series.value().from" [max]="series.value().to" (change)="setDate('from', $event)" />
+        </label>
+        <label class="field">
+          <span class="field-row">{{ 'data.to' | t }}</span>
+          <input class="input mono" type="date" [value]="to()" [min]="series.value().from" [max]="series.value().to" (change)="setDate('to', $event)" />
+        </label>
+      </div>
+      <p class="hint faint">{{ 'data.pickHint' | t }}</p>
+    </section>
+
+    <section class="panel panel-pad" aria-live="polite">
+      <h2 class="panel-title"><span class="step mono">2</span>{{ 'data.estimateTitle' | t }}</h2>
+      @if (estimateError(); as err) {
+        <p class="field-error">{{ err | t }}</p>
+      } @else if (estimate.hasValue()) {
+        @let e = estimate.value();
+        <div class="kpis kpis-4">
+          <div class="kpi">
+            <span class="kpi-label">{{ 'data.doubling' | t }}</span>
+            <span class="kpi-value">
+              @if (e.doublingDays !== null) {
+                {{ e.doublingDays | num: 'dec1' }} <small>{{ 'common.days' | t }}</small>
+              } @else {
+                –
+              }
+            </span>
+            <span class="kpi-sub">{{ 'data.growth' | t: { pct: i18n.format(e.growthPerDay, 'pct') } }}</span>
+          </div>
+          <div class="kpi kpi-hero">
+            <span class="kpi-label">R₀</span>
+            <span class="kpi-value">{{ e.r0 | num: 'dec2' }}</span>
+            <span class="kpi-sub">{{ 'data.r0Sub' | t }}</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">β</span>
+            <span class="kpi-value">{{ e.beta | num: 'dec2' }}</span>
+            <span class="kpi-sub">{{ 'data.betaSub' | t }}</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">R²</span>
+            <span class="kpi-value">{{ e.r2 | num: 'dec2' }}</span>
+            <span class="kpi-sub">{{ 'data.r2Sub' | t: { n: e.points } }}</span>
+          </div>
+        </div>
+        <details class="method">
+          <summary>{{ 'data.methodTitle' | t }}</summary>
+          <p>{{ 'data.method1' | t }}</p>
+          <p class="mono formula">ln(cases) = a + r·t &nbsp;→&nbsp; (λ − 1 + p<sub>E</sub>)(λ − 1 + p<sub>I</sub>) = β·p<sub>E</sub>, &nbsp;λ = e<sup>r</sup> &nbsp;→&nbsp; R₀ = β · {{ e.infectiousDays | num: 'dec1' }}</p>
+          <p>{{ 'data.method2' | t: { inc: e.incubationDays, inf: e.infectiousDays } }}</p>
+          <p>{{ 'data.method3' | t }}</p>
+        </details>
+      } @else {
+        <p class="muted">{{ 'data.estimating' | t }}</p>
+      }
+    </section>
+
+    <!-- ===== Simulation against reality ===== -->
+    <section class="panel panel-pad">
+      <h2 class="panel-title">
+        <span class="step mono">3</span>{{ 'data.compareTitle' | t }}
+        @if (sim.running()) {
+          <span class="badge badge-muted">{{ 'data.running' | t }}</span>
+        }
+      </h2>
+      <div class="compare">
+        <div class="controls">
+          <vn-slider [formControl]="r0Control" label="R₀" [min]="0.5" [max]="6" [step]="0.05" format="dec2" [hint]="'data.r0Hint' | t" />
+          <vn-slider [formControl]="shareControl" [label]="'data.share' | t" [min]="5" [max]="100" [step]="5" unit="%" [hint]="'data.shareHint' | t" />
+          @if (labLink(); as link) {
+            <a class="btn btn-sm btn-primary" routerLink="/lab" [queryParams]="{ s: link }">{{ 'data.openLab' | t }} →</a>
+          }
+        </div>
+        <div class="compare-main">
+          @if (compareOptions(); as options) {
+            <vn-chart class="chart chart-compare" [options]="options" [label]="'data.compareTitle' | t" />
+          }
+          @if (compareStats(); as st) {
+            <p class="verdict">{{ 'data.verdict' | t: { times: i18n.format(st.times, 'dec1'), pct: i18n.format(st.attackRate, 'pct'), date: date(st.lastWeek) } }}</p>
+          }
+          <p class="hint faint">{{ 'data.compareNote' | t: { weeks: weeksAfter } }}</p>
+        </div>
+      </div>
+    </section>
+  }
+</div>

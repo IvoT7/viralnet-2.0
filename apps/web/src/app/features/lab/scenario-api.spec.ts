@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { ScenarioConfig } from '@viralnet/engine';
+import { runEnsemble, type ScenarioConfig } from '@viralnet/engine';
 import { API_URL } from '../../core/api/api-url';
-import { ScenarioApi, type SavedScenario } from './scenario-api';
+import { sameSummary, ScenarioApi, type SavedScenario } from './scenario-api';
 
 const config: ScenarioConfig = {
   population: 100000,
@@ -47,5 +47,23 @@ describe('ScenarioApi', () => {
 
   it('is disabled when no API URL is configured (Netlify demo)', () => {
     expect(setup('').api.enabled).toBe(false);
+  });
+
+  it('runs a saved scenario on the server', () => {
+    const { api, http } = setup('http://api.test/api');
+    api.run('id-1', 40).subscribe();
+    const req = http.expectOne((r) => r.url === 'http://api.test/api/scenarios/id-1/run');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.params.get('runs')).toBe('40');
+    req.flush({});
+    http.verify();
+  });
+
+  it('knows when the browser and the server ran the same epidemic', () => {
+    const a = runEnsemble(config, { runs: 5 }).summary;
+    const b = runEnsemble(config, { runs: 5 }).summary;
+    const other = runEnsemble({ ...config, seed: 2 }, { runs: 5 }).summary;
+    expect(sameSummary(a, b)).toBe(true);
+    expect(sameSummary(a, other)).toBe(false);
   });
 });

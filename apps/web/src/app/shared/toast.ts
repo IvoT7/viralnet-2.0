@@ -40,9 +40,9 @@ export class ToastService {
       display: flex; flex-direction: column; gap: 8px; z-index: 100; align-items: center;
     }
     .toast {
-      background: #111824; border: 1px solid var(--border-strong); color: var(--text);
+      background: var(--panel-raised); border: 1px solid var(--border-strong); color: var(--text);
       padding: 10px 18px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); animation: toast-in 0.25s ease-out;
+      box-shadow: 0 10px 40px var(--shadow); animation: toast-in 0.25s ease-out;
     }
     .toast-success { border-color: rgba(47, 208, 127, 0.6); }
     .toast-danger { border-color: rgba(255, 61, 90, 0.6); }

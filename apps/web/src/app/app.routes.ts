@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/command/command').then((m) => m.Command),
   },
   {
+    path: 'data',
+    title: 'title.data',
+    loadComponent: () => import('./features/data/data').then((m) => m.RealData),
+  },
+  {
     path: 'login',
     title: 'title.login',
     canActivate: [guestGuard],
