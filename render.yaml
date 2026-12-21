@@ -42,6 +42,6 @@ services:
       - key: CORS_ORIGINS
         value: https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app
       # The login rate limit counts per visitor using Cloudflare's CF-Connecting-IP header, which visitors
-      # cannot fake. Not X-Forwarded-For: Render keeps whatever the visitor sends there (tested 2026-12-21).
+      # cannot fake. Not X-Forwarded-For: Render and Cloudflare keep whatever the visitor sends there.
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip
