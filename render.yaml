@@ -1,0 +1,47 @@
+# Render Blueprint: hosts the ViralNet API (apps/server) on Render's free plan.
+# The database is not on Render (free Render databases are deleted after 30 days):
+# it is a free Neon PostgreSQL project, and its connection string goes in DATABASE_URL.
+# Set up once in the Render dashboard: New → Blueprint → this repository (see README, "Hosting").
+# Spec: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: viralnet-api
+    runtime: node
+    plan: free
+    region: frankfurt # closest Render region to North Macedonia; Neon is also in Frankfurt
+    branch: master
+    # The whole monorepo is installed because the API uses the shared engine (packages/engine).
+    # --include=dev: the Nest CLI and Prisma CLI are dev dependencies and NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npm run build:server
+    # Applies new Prisma migrations to Neon, then starts the built API (node dist/main).
+    startCommand: npm run start:server
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    # Only redeploy when the API, the engine or the dependencies change (not for web-only changes).
+    buildFilter:
+      paths:
+        - apps/server/**
+        - packages/engine/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+        - .nvmrc
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Neon connection string (direct, "Connection pooling" off). Asked for when the Blueprint is created.
+      - key: DATABASE_URL
+        sync: false
+      # Random 256-bit secret made by Render; logins stay valid across deploys.
+      - key: JWT_SECRET
+        generateValue: true
+      # Comma-separated emails that become admins when they register. Asked for when the Blueprint is created.
+      - key: ADMIN_EMAILS
+        sync: false
+      # The live site and its Netlify deploy previews may call the API.
+      - key: CORS_ORIGINS
+        value: https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app
+      # Proxies in front of the app on Render (Cloudflare + Render's load balancers), so the login
+      # rate limit sees each visitor's own IP. Checked after the first deploy (docs/decisions.md).
+      - key: TRUST_PROXY
+        value: '3'
