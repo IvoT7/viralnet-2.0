@@ -57,7 +57,7 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, a11y (axe WCAG 2.2 AA + keyboard)
+│   │                               data, theme, phone (390 px), accounts, a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
@@ -76,7 +76,7 @@ viralnet/
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
 │           │   ├── theme.ts        state colours (S/E/I/R/D/V), intervention colours, CHART_COLORS per theme, helpers
 │           │   └── color-scheme.ts ColorScheme service: light/dark theme (signals, localStorage, <html data-theme>, forceDark)
-│           ├── shared/             vn-chart (ECharts), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
+│           ├── shared/             vn-chart (chart.ts; the ECharts library is in echarts.ts, loaded lazily), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
 │           └── features/
 │               ├── landing/        home page + hero-sim.ts (agent-based canvas animation)
 │               ├── lab/            lab.ts (Reactive Forms), lab-charts.ts, simulation.service.ts, simulation.worker.ts,
@@ -131,7 +131,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, browser (Playwright) 49. Never lower it; add tests with new logic.
+Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, browser (Playwright) 55. Never lower it; add tests with new logic.
 
 ---
 
@@ -176,6 +176,7 @@ Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, br
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
 - Component CSS budget: warning 12 kB, error 24 kB.
+- **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
 - **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login and register, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
@@ -298,13 +299,14 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 5 — finish**
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
-- Performance pass, final README/screenshots.
-- Presentation: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
+- ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` are from 14 Dec, retake them when the Command Center is final.
+- Suggested last step, when everything for version 1.0 is merged: change `footer.demo` in `dictionary.ts` from "Demo version 0.1" and create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
+- No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---
 
 ## 10. Known gaps and open questions
-- **Deadline and presentation date are not recorded yet** — ask Ivo and put them here.
+- **Dates (Ivo, 2026-12-22):** the course has given no deadline and there is no presentation. Ivo's own goal is to have the project finished by **Wednesday 2026-12-23, in the evening**. The approved specification (§10) still mentions a live demo and a presentation at the end.
 - City populations are rounded approximations (2021 census); disease parameters are illustrative.
 - The spec planned Angular Material + Tailwind, NgRx SignalStore and Transloco; the demo uses custom CSS, signal services and its own i18n. Adopt those only if they clearly help (see `docs/decisions.md`).
 

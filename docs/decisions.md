@@ -6,6 +6,9 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-22 — No official deadline and no presentation; our own goal is 23 December
+Ivo: the course has given no deadline and there is no presentation. He wants the project finished by **Wednesday 2026-12-23, in the evening**. The approved specification (§10) still mentions a live demo and a presentation at the end, so the plan for one stays in CLAUDE.md §9 in case the professor asks. *(Active)*
+
 ### 2026-12-21 — Browser tests with Playwright, run in CI (NFR: Playwright)
 - **Playwright** (Chromium) tests in `apps/web/e2e/`: home, Lab, real data, light/dark theme, phone width (390 px), accounts (register → save → profile → logout) and accessibility. `npm run e2e` builds the API and runs them; CI runs them in a separate job ("Browser tests") on every push and PR, and keeps a report with screenshots and a trace when one fails.
 - **Real API, no database:** Playwright starts the built API without `DATABASE_URL`, so it uses the in-memory stores (the same contract tests cover both). The browser tests check the pages and the browser ↔ API flow; the Prisma stores have their own database tests (`npm run test:db`). Why: no Docker or PostgreSQL needed on Windows or in CI for these tests.
