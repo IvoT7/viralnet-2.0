@@ -38,6 +38,7 @@ let nextId = 0;
   `,
   styles: `
     :host { display: block; }
+    .value { white-space: nowrap; }
     .hint { font-size: 12px; color: var(--text-3); margin-top: -2px; }
   `,
 })

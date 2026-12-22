@@ -15,7 +15,7 @@
       <button type="button" class="btn btn-sm" (click)="series.reload()">{{ 'data.retry' | t }}</button>
     </section>
   } @else if (!series.hasValue()) {
-    <section class="panel panel-pad notice" aria-live="polite">
+    <section class="panel panel-pad notice loading" aria-live="polite">
       <p class="muted">{{ 'data.loading' | t }}</p>
     </section>
   } @else {
