@@ -131,7 +131,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, browser (Playwright) 55. Never lower it; add tests with new logic.
+Current test count: engine 31, server 44 unit + 15 API + 16 database, web 41, browser (Playwright) 55. Never lower it; add tests with new logic.
 
 ---
 

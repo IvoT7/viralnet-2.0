@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { API_URL } from '../../core/api/api-url';
 import { I18n } from '../../core/i18n/i18n';
 import { Chart, type ChartOptions } from '../../shared/chart';
+import { SimulationService } from '../lab/simulation.service';
 import type { CovidEstimate, CovidSeries } from './covid-model';
 import { RealData } from './data';
 
@@ -110,6 +111,20 @@ describe('Real data page (/data)', () => {
     expect(el.textContent).toContain('2.08');
     expect(el.textContent).toContain('Rₜ 1.66 at the start, 20% already immune');
     expect(el.textContent).toContain('Before this wave 91,835 cases were reported');
+  });
+
+  it('simulates once, with the estimated R0, and never with the default one first', async () => {
+    const { fixture, http } = setup();
+    const run = vi.spyOn(fixture.debugElement.injector.get(SimulationService), 'run').mockImplementation(() => {});
+    await settle(fixture);
+    http.expectOne('http://api.test/api/covid/MKD').flush(series);
+    await settle(fixture);
+    http.expectOne((r) => r.url.endsWith('/estimate')).flush(estimate);
+    await settle(fixture);
+    await vi.waitFor(() => expect(run).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    // The page's own default (COVID-19, R0 2.8) must not be simulated: it showed wrong numbers for a moment.
+    expect(run.mock.calls.map(([config]) => config.disease.r0)).toEqual([1.66]);
   });
 
   it('asks again for another wave and explains a window that is too short', async () => {
