@@ -36,7 +36,18 @@ describe('ScenariosService', () => {
     await expect(
       service.create({ ...validBody, config: { ...validBody.config, interventions: [{ type: 'magic', startDay: 0, endDay: 1 }] } }),
     ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.create({ ...validBody, config: { ...validBody.config, initialImmune: 100_000 } }),
+    ).rejects.toThrow(/initialImmune/);
     expect(await service.list()).toHaveLength(0);
+  });
+
+  it('keeps people who are already immune and runs with them', async () => {
+    const created = await service.create({ ...validBody, config: { ...validBody.config, initialImmune: 60_000 } });
+    expect((await service.get(created.id)).config.initialImmune).toBe(60_000);
+    const fresh = await service.run((await service.create(validBody)).id, 10);
+    const later = await service.run(created.id, 10);
+    expect(later.summary.attackRate.median).toBeLessThan(fresh.summary.attackRate.median);
   });
 
   it('runs a scenario with the shared engine', async () => {

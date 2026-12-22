@@ -4,11 +4,14 @@ import type { DiseaseParams } from './types.js';
 /**
  * Fitting the engine to real data (module M5, FR-15).
  *
- * Idea: at the start of a wave almost everyone is still susceptible, so cases grow
- * exponentially: cases(t) ≈ C · e^(r·t). We fit the growth rate r with a straight line
- * through ln(cases), then turn r into the β (and R0) that makes the engine's own SEIR
- * model grow at exactly that rate. A Lab simulation with the estimated R0 therefore
- * reproduces the real growth, whatever share of infections was actually reported.
+ * Idea: at the start of a wave cases grow exponentially: cases(t) ≈ C · e^(r·t). We fit the
+ * growth rate r with a straight line through ln(cases), then turn r into the β (and R0) that
+ * makes the engine's own SEIR model grow at exactly that rate. A Lab simulation with the
+ * estimated R0 therefore reproduces the real growth, whatever share of infections was reported.
+ *
+ * Later waves start when part of the population is already immune (an earlier wave or
+ * vaccination). The growth then shows Rt = R0 × (share still susceptible), so with a share
+ * `immuneShare` already immune, R0 = Rt / (1 − immuneShare) (and β likewise).
  */
 
 export type DiseasePeriods = Pick<DiseaseParams, 'incubationDays' | 'infectiousDays'>;
@@ -29,6 +32,10 @@ export interface BetaEstimate extends GrowthFit {
   beta: number;
   /** R0 as the Lab uses it (β × infectious days), so it can be typed straight into the Lab. */
   r0: number;
+  /** R at the start of the wave, what the growth shows directly: R0 × (1 − immuneShare). */
+  rt: number;
+  /** Share of people assumed to be immune when the wave started (0 = nobody). */
+  immuneShare: number;
 }
 
 /**
@@ -88,16 +95,32 @@ export function betaFromGrowthRate(growthPerDay: number, disease: DiseasePeriods
   return ((lambda - 1 + pE) * (lambda - 1 + pI)) / pE;
 }
 
-/** Growth rate, β and R0 from counts taken every `stepDays` days during a growing wave. */
-export function estimateBeta(counts: readonly number[], disease: DiseasePeriods, stepDays = 7): BetaEstimate {
+/** The highest immune share the estimate accepts (above it R0 = Rt / (1 − share) explodes). */
+export const MAX_IMMUNE_SHARE = 0.95;
+
+/**
+ * Growth rate, β and R0 from counts taken every `stepDays` days during a growing wave,
+ * when a share `immuneShare` (0 to 0.95) of people was already immune at its start.
+ */
+export function estimateBeta(
+  counts: readonly number[],
+  disease: DiseasePeriods,
+  stepDays = 7,
+  immuneShare = 0,
+): BetaEstimate {
+  if (!(immuneShare >= 0 && immuneShare <= MAX_IMMUNE_SHARE)) {
+    throw new Error(`immuneShare must be between 0 and ${MAX_IMMUNE_SHARE}`);
+  }
   const fit = fitGrowthRate(counts, stepDays);
-  const beta = betaFromGrowthRate(fit.growthPerDay, disease);
-  return { ...fit, beta, r0: beta * disease.infectiousDays };
+  const effectiveBeta = betaFromGrowthRate(fit.growthPerDay, disease);
+  const beta = effectiveBeta / (1 - immuneShare);
+  return { ...fit, beta, r0: beta * disease.infectiousDays, rt: effectiveBeta * disease.infectiousDays, immuneShare };
 }
 
 /**
  * Expected new infections per day in the engine's model when it starts with one
- * infectious person and nobody is immune (the same linear model as above).
+ * infectious person and almost everyone is susceptible (the same linear model as above).
+ * With people already immune, pass the effective β (β × share still susceptible).
  * Used to pick how many infected people a simulation must start with to match real data.
  */
 export function newInfectionsFromOneCase(beta: number, disease: DiseasePeriods, days: number): number[] {

@@ -10,14 +10,16 @@
           }
         </h2>
         <div class="pathogens" role="radiogroup" [attr.aria-label]="'lab.disease' | t">
-          @for (p of pathogens; track p.id) {
+          @for (p of pathogens; track p.id; let i = $index) {
             <button
               type="button"
               class="pathogen"
               role="radio"
               [attr.aria-checked]="value().pathogenId === p.id"
+              [attr.tabindex]="value().pathogenId === p.id ? 0 : -1"
               [class.on]="value().pathogenId === p.id"
               (click)="choosePathogen(p.id)"
+              (keydown)="pathogenKey($event, i)"
             >
               <span class="pathogen-name">{{ p.name | loc }}</span>
               <span class="pathogen-r0 mono">R₀ {{ p.r0 | num: 'dec1' }}</span>
@@ -56,6 +58,7 @@
         @if (form.hasError('tooManyInfected')) {
           <p class="field-error">{{ 'lab.errInfected' | t }}</p>
         }
+        <vn-slider formControlName="immunePct" [label]="'lab.immune' | t" [min]="0" [max]="95" [step]="1" unit="%" [hint]="'lab.immuneHint' | t" />
         <vn-slider formControlName="days" [label]="'lab.days' | t" [min]="30" [max]="730" [step]="5" [unit]="'common.days' | t" />
       </section>
 
@@ -76,7 +79,14 @@
               <div class="measure-head">
                 <span class="dot" [style.background]="interventionColors[group.controls.type.value]"></span>
                 <span class="measure-name">{{ 'iv.' + group.controls.type.value | t }}</span>
-                <button type="button" class="icon-btn" (click)="removeIntervention(i)" [attr.aria-label]="'lab.remove' | t">✕</button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="removeIntervention(i)"
+                  [attr.aria-label]="('lab.remove' | t) + ': ' + ('iv.' + group.controls.type.value | t)"
+                >
+                  ✕
+                </button>
               </div>
               <div class="measure-track" aria-hidden="true">
                 <span [style.left]="spanStyle(group.getRawValue()).left" [style.width]="spanStyle(group.getRawValue()).width"></span>
@@ -84,11 +94,24 @@
               <div class="measure-days">
                 <label>
                   <span>{{ 'lab.from' | t }}</span>
-                  <input class="input input-sm mono" type="number" formControlName="startDay" min="0" />
+                  <input
+                    class="input input-sm mono"
+                    type="number"
+                    formControlName="startDay"
+                    min="0"
+                    [attr.aria-label]="('iv.' + group.controls.type.value | t) + ': ' + ('lab.from' | t)"
+                  />
                 </label>
                 <label>
                   <span>{{ 'lab.to' | t }}</span>
-                  <input class="input input-sm mono" type="number" formControlName="endDay" min="0" [class.invalid]="group.hasError('order')" />
+                  <input
+                    class="input input-sm mono"
+                    type="number"
+                    formControlName="endDay"
+                    min="0"
+                    [class.invalid]="group.hasError('order')"
+                    [attr.aria-label]="('iv.' + group.controls.type.value | t) + ': ' + ('lab.to' | t)"
+                  />
                 </label>
               </div>
               @if (group.hasError('order')) {

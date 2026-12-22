@@ -23,7 +23,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
 | **Multiplayer "Virus vs Ministry"** + **Audience mode** (whole classroom joins by QR) | — | ⏭ Phase 3 |
-| **Real data** — COVID-19 in North Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
+| **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
 - **Live demo:** https://viralnet-mk.netlify.app (Netlify project `viralnet-mk`, team "IvoT7's team")
@@ -40,12 +40,12 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Engine | `@viralnet/engine` — pure TypeScript: stochastic SEIR-D, ensemble runs, 20-city travel model, game rules |
 | Backend | **NestJS 12** (ESM, runs on Express), REST under `/api` |
 | Database | **PostgreSQL 17** (`docker-compose.yml`) + **Prisma 7** (`prisma-client` generator, `@prisma/adapter-pg`) |
-| Tests | Vitest everywhere (engine, server, web), Supertest for the API |
+| Tests | Vitest everywhere (engine, server, web), Supertest for the API, **Playwright** browser tests + **axe-core** accessibility checks (`apps/web/e2e/`) |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
 | Hosting | **Netlify** (frontend). API on **Render** (free web service, `render.yaml`) + database on **Neon** (free PostgreSQL), both in Frankfurt. |
 | Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
-| Planned | Socket.IO (Phase 3), Playwright e2e (Phase 5) |
+| Planned | Socket.IO (Phase 3) |
 
 Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 
@@ -56,9 +56,12 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 ```text
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
+│   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
+│   │                               data, theme, phone (390 px), accounts, a11y (axe WCAG 2.2 AA + keyboard)
+│   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
-│   │   ├── data/mk-region.geo.json North Macedonia + neighbours + lakes (Natural Earth, public domain)
+│   │   ├── data/mk-region.geo.json Macedonia + neighbours + lakes (Natural Earth, public domain)
 │   │   ├── fonts/                  Inter TTF (OFL) for the PDF report (Cyrillic)
 │   │   └── favicon.svg
 │   └── src/
@@ -95,7 +98,7 @@ viralnet/
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
-│   (data/covid/ next to src/: OWID snapshot for North Macedonia, CC BY 4.0, + README on how to refresh it)
+│   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, fit (β from real data), *.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
@@ -118,6 +121,8 @@ npm test               # engine + server + web tests (must pass before every PR)
 npm run build          # engine + web + server production builds
 npm run test:engine    # engine only (fast)
 npm run test:e2e -w @viralnet/server   # API tests
+npm run e2e            # browser tests (Playwright): builds the API, starts API + web, runs Chromium
+                       # once per computer first: cd apps/web; npx playwright install chromium
 npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
 npm run test:db        # Prisma store tests against the real database
@@ -126,7 +131,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Never lower it; add tests with new logic.
+Current test count: engine 31, server 44 unit + 15 API + 16 database, web 40, browser (Playwright) 49. Never lower it; add tests with new logic.
 
 ---
 
@@ -153,6 +158,7 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 - Relative imports end in **`.js`** (`import { x } from './seir.js'`) — required by the server's ESM build.
 - Web uses the engine **source** via tsconfig `paths`; the server uses the **built** `dist` → run `npm run build:engine` before server work.
 - Disease numbers are illustrative; label them as such in the UI.
+- `SimConfig.initialImmune` puts people in R at the start (earlier waves, vaccination); the series include daily `newDeaths`. `estimateBeta(counts, disease, stepDays, immuneShare)` in `fit.ts` turns the growth rate into Rₜ, then R₀ = Rₜ/(1 − immuneShare) (at most `MAX_IMMUNE_SHARE` = 0.95).
 
 ### Server (`apps/server`)
 - NestJS 12, ESM: relative imports end in `.js`. Global prefix `api`. Validate input in services and throw `BadRequestException` with a clear message.
@@ -171,6 +177,8 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
 - Component CSS budget: warning 12 kB, error 24 kB.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login and register, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero); the Command Center map is dark-only (`ColorScheme.forceDark`, set by the app shell on `/command`).
 
 ### Hosting / deploy
@@ -200,7 +208,7 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 | --- | --- | --- | --- |
 | FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
 | FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | 🟡 profile + saved scenarios done; run history in the API, not shown yet; achievements missing |
-| FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ |
+| FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
@@ -211,13 +219,13 @@ Current test count: engine 27, server 42 unit + 15 API + 16 database, web 33. Ne
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
 | FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
-| FR-14 | M5 Data | Import COVID-19 data for North Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
-| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality (Dec 2026) |
+| FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
+| FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ⏭ Phase 4 |
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (partly), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (Playwright ⏭), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register: axe + keyboard tests in CI, Dec 2026; Command Center start screen also passes axe, in-game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -269,7 +277,15 @@ Each person builds **both frontend and backend** of their modules, so each can b
   5. Tests in `engine.spec.ts`: an escape returns about half of `V` to S; S+E+I+R+D always equals the population; after an escape the same vaccination speed protects fewer people per day; the existing mutation tests and "acting saves lives" still pass. The do-nothing baseline has no vaccination, so "lives saved" stays fair.
   Then update the FR-09 entry in `docs/decisions.md`.
 - Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
-- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark (Konstantin can add a light look).
+- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark for now (plan below).
+- **Command: light theme (NFR-03 follow-up, Command owner = Konstantin).**
+  Every page switches between light and dark except `/command`, which looks odd next to the rest. Today the app shell keeps it dark on purpose: `app.ts` sets `ColorScheme.forceDark` on `/command`, `app.html` hides the sun/moon button there, and the early script in `apps/web/src/index.html` skips `/command`. Suggested steps (check them, and use a better way if you find one):
+  1. `features/command/command.css`: replace the ~30 hard-coded colours with the tokens from `styles.css` (`--bg`, `--panel`, `--border`, `--hover`, `--subtle`, `--track`, `--overlay`, `--shadow`, `--bad-text`…). Keep the state colours (S/E/I/R/D/V) and the accent. The page background (`#04060a` + grid lines in `rgba(255,255,255,0.018)`) becomes `var(--bg)` + grid lines in `var(--subtle)`. Panels `#1a2331`/`#141c28` → `var(--panel)`/`var(--subtle)`; white text `#fff` → `var(--text)`.
+  2. `map-view.ts` (deck.gl): its colours are RGB arrays, not CSS, so tokens don't reach them. Add a `MAP_COLORS = { dark, light }` table in `core/theme.ts` next to `CHART_COLORS` (land fill + edge, Macedonia fill + edge, lakes, travel arcs, idle dots, labels + label outline, tooltip background/border/text). Inject `ColorScheme` and read `MAP_COLORS[scheme.effective()]` where the layers are built, so the map redraws when the theme changes. Light idea: land `#e6ebf1`, Macedonia `#f7f9fb` with an accent edge, lakes `#bfe3f2`, labels dark with a white outline, columns keep the prevalence colours.
+  3. `command.ts`: the ECharts tooltip colours (`rgba(12,17,26,0.96)`, `#273345`) → `ColorScheme.chartColors()`, like `lab-charts.ts`; the grade colours can stay. `command.html`: the inline `color: #ff6b81` → a class with the I state colour.
+  4. Turn it on: remove the `forceDark` effect from `app.ts` (then `forceDark` itself, if nothing else uses it), show the button on `/command` in `app.html`, and drop the `/command` check from the script in `index.html`. Update the Design rule in §5.
+  5. Check both themes at 1280 px and 390 px (the map, the side panels, the end screen, the news ticker). Keep `command.css` under the 12 kB warning (it is 10 kB now).
+  6. Test: a unit test that `MAP_COLORS` has the same keys for both themes, and a `color-scheme.spec.ts` case if `forceDark` changes.
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
 - Socket.IO gateway in NestJS; server runs `stepGame` with the shared engine (no cheating).
@@ -277,12 +293,13 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
 
 **Phase 4 — real data + admin**
-- ✅ Import OWID COVID-19 data for North Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. Possible next steps: deaths vs the model's deaths, an "already immune" share for later waves, more countries.
+- ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. ✅ Also done (Dec 2026): deaths vs the model's deaths (IFR slider) and an "already immune" share for later waves (suggested from the cases reported before the wave). Possible next step: more countries.
 - Admin panel: pathogens, regions, users, activity (FR-16–18).
 
 **Phase 5 — finish**
-- Playwright e2e tests, accessibility pass, performance pass, final README/screenshots.
-- Presentation: start with the real COVID curve for North Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
+- ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
+- Performance pass, final README/screenshots.
+- Presentation: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---
 

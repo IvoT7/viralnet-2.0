@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   type AbstractControl,
   type FormControl,
@@ -19,7 +19,7 @@ import {
   type ScenarioConfig,
   seriesToCsv,
 } from '@viralnet/engine';
-import { debounceTime, finalize, map, startWith } from 'rxjs';
+import { debounceTime, filter, finalize, forkJoin, map, startWith, type Subscription, take } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
 import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
@@ -71,9 +71,18 @@ function endAfterStart(control: AbstractControl): ValidationErrors | null {
   return endDay < startDay ? { order: true } : null;
 }
 
+/** People already immune at the start (from the "Already immune" percentage). */
+export function immuneCount(population: number, immunePct: number): number {
+  return Math.round((population * immunePct) / 100);
+}
+
 function infectedWithinPopulation(control: AbstractControl): ValidationErrors | null {
-  const { population, initialInfected } = control.value as { population: number; initialInfected: number };
-  return initialInfected > population ? { tooManyInfected: true } : null;
+  const { population, initialInfected, immunePct } = control.value as {
+    population: number;
+    initialInfected: number;
+    immunePct: number;
+  };
+  return initialInfected + immuneCount(population, immunePct) > population ? { tooManyInfected: true } : null;
 }
 
 @Component({
@@ -120,6 +129,9 @@ export class Lab implements OnInit {
   private readonly shareCode = signal<string | null>(null);
   /** The server's run of the last saved scenario compared with the browser's. */
   protected readonly serverCheck = signal<ServerCheck | null>(null);
+  private checkSub: Subscription | null = null;
+  /** Emits when the Web Worker is not running a simulation. */
+  private readonly simIdle$ = toObservable(this.sim.running).pipe(filter((running) => !running));
 
   protected readonly pathogens = PATHOGENS;
   protected readonly interventionTypes = INTERVENTION_TYPES;
@@ -137,6 +149,8 @@ export class Lab implements OnInit {
       ifrPct: [0.6, [Validators.required, Validators.min(0), Validators.max(80)]],
       population: [1_840_000, [Validators.required, Validators.min(1000), Validators.max(10_000_000)]],
       initialInfected: [20, [Validators.required, Validators.min(1), Validators.max(100_000)]],
+      /** % of people already immune on day 0 (an earlier wave or vaccination). */
+      immunePct: [0, [Validators.required, Validators.min(0), Validators.max(95)]],
       days: [365, [Validators.required, Validators.min(30), Validators.max(730)]],
       runs: [50, [Validators.required, Validators.min(5), Validators.max(200)]],
       seed: [42, [Validators.required]],
@@ -202,7 +216,9 @@ export class Lab implements OnInit {
 
   constructor() {
     this.form.valueChanges.pipe(startWith(null), debounceTime(120), takeUntilDestroyed()).subscribe(() => {
-      this.serverCheck.set(null); // the check was about the scenario as it was saved
+      // The check was about the scenario as it was saved.
+      this.checkSub?.unsubscribe();
+      this.serverCheck.set(null);
       if (this.form.valid) this.sim.run(this.toConfig(), this.form.controls.runs.value);
     });
   }
@@ -216,6 +232,23 @@ export class Lab implements OnInit {
 
   protected get interventions() {
     return this.form.controls.interventions;
+  }
+
+  /** Arrow keys move through the diseases like a radio group (only the chosen one is in the Tab order). */
+  protected pathogenKey(event: KeyboardEvent, index: number): void {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const target = step
+      ? (index + step + PATHOGENS.length) % PATHOGENS.length
+      : event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? PATHOGENS.length - 1
+          : null;
+    if (target === null) return;
+    event.preventDefault();
+    this.choosePathogen(PATHOGENS[target].id);
+    const group = (event.currentTarget as HTMLElement).parentElement;
+    group?.querySelectorAll<HTMLElement>('[role="radio"]')[target]?.focus();
   }
 
   protected choosePathogen(id: string): void {
@@ -307,6 +340,7 @@ export class Lab implements OnInit {
       ifr: v.ifrPct,
       pop: v.population,
       i0: v.initialInfected,
+      ...(v.immunePct > 0 ? { im: v.immunePct } : {}),
       d: v.days,
       n: v.runs,
       seed: v.seed,
@@ -360,10 +394,16 @@ export class Lab implements OnInit {
    * same engine → same epidemic, which is what multiplayer will rely on.
    */
   private checkOnServer(id: string, runs: number): void {
-    const local = this.sim.running() ? null : this.result();
+    this.checkSub?.unsubscribe();
     this.serverCheck.set('running');
-    this.api.run(id, runs).subscribe({
-      next: (run) => this.serverCheck.set(local ? (sameSummary(local.summary, run.summary) ? 'same' : 'different') : null),
+    // If the browser is still running the simulation (saved right after a change), wait for it.
+    const local$ = this.simIdle$.pipe(
+      take(1),
+      map(() => this.result()),
+    );
+    this.checkSub = forkJoin({ server: this.api.run(id, runs), local: local$ }).subscribe({
+      next: ({ server, local }) =>
+        this.serverCheck.set(local ? (sameSummary(local.summary, server.summary) ? 'same' : 'different') : null),
       error: () => this.serverCheck.set(null),
     });
   }
@@ -406,6 +446,7 @@ export class Lab implements OnInit {
           ifrPct: v.ifrPct,
           population: v.population,
           initialInfected: v.initialInfected,
+          immunePct: v.immunePct,
           days: v.days,
           runs: r.runs,
           seed: v.seed,
@@ -441,6 +482,7 @@ export class Lab implements OnInit {
           ifrPct: Math.round(c.disease.ifr * 100 * 1000) / 1000,
           population: c.population,
           initialInfected: c.initialInfected,
+          immunePct: c.initialImmune ? Math.round((c.initialImmune / c.population) * 1000) / 10 : 0,
           days: c.days,
           seed: c.seed ?? 42,
           interventions: c.interventions.map((iv) => [iv.type, iv.startDay, iv.endDay]),
@@ -470,6 +512,7 @@ export class Lab implements OnInit {
     ifrPct: number;
     population: number;
     initialInfected: number;
+    immunePct?: number;
     days: number;
     seed: number;
     runs?: number;
@@ -489,6 +532,7 @@ export class Lab implements OnInit {
       ifrPct: Number(d.ifrPct),
       population: Number(d.population),
       initialInfected: Number(d.initialInfected),
+      immunePct: Number(d.immunePct ?? 0),
       days: Number(d.days),
       seed: Number(d.seed),
       ...(d.runs ? { runs: Number(d.runs) } : {}),
@@ -506,6 +550,7 @@ export class Lab implements OnInit {
         ifrPct: d.ifr,
         population: d.pop,
         initialInfected: d.i0,
+        immunePct: d.im ?? 0,
         days: d.d,
         runs: d.n,
         seed: d.seed,
@@ -534,6 +579,8 @@ export class Lab implements OnInit {
     return {
       population: v.population,
       initialInfected: v.initialInfected,
+      // Left out when 0, so older saved scenarios and links stay exactly the same.
+      ...(v.immunePct > 0 ? { initialImmune: immuneCount(v.population, v.immunePct) } : {}),
       days: v.days,
       seed: v.seed,
       disease: {

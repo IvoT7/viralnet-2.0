@@ -40,7 +40,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
 
   // ----- Real data (M5, FR-14/15) -----
   'data.eyebrow': { mk: 'Реални податоци · COVID-19', en: 'Real data · COVID-19' },
-  'data.title': { mk: 'COVID-19 во Северна Македонија', en: 'COVID-19 in North Macedonia' },
+  'data.title': { mk: 'COVID-19 во Македонија', en: 'COVID-19 in Macedonia' },
   'data.lead': {
     mk: 'Пријавените случаи и починати од 2020 до 2024. Избери бран, пресметај колку брзо растел и види што би направил нашиот модел со иста брзина.',
     en: 'Reported cases and deaths from 2020 to 2024. Pick a wave, measure how fast it grew and see what our model does at the same speed.',
@@ -67,7 +67,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'data.source': { mk: 'Извор:', en: 'Source:' },
   'data.weeklyNote': {
     mk: 'СЗО ги објавува бројките за Македонија еднаш неделно, па графиконите се по недела.',
-    en: 'WHO publishes the numbers for North Macedonia once a week, so the charts are weekly.',
+    en: 'WHO publishes the numbers for Macedonia once a week, so the charts are weekly.',
   },
   'data.pickTitle': { mk: 'Избери бран', en: 'Pick a wave' },
   'data.from': { mk: 'Од (недела до)', en: 'From (week to)' },
@@ -86,20 +86,24 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'data.doubling': { mk: 'Удвојување на случаите', en: 'Cases double every' },
   'data.growth': { mk: 'раст {pct} дневно', en: 'growth {pct} per day' },
   'data.r0Sub': { mk: 'колку луѓе заразува еден', en: 'people infected by one case' },
+  'data.r0SubImmune': {
+    mk: 'Rₜ на почетокот {rt}, веќе имуни {pct}',
+    en: 'Rₜ {rt} at the start, {pct} already immune',
+  },
   'data.betaSub': { mk: 'стапка на пренос дневно', en: 'transmission rate per day' },
   'data.r2Sub': { mk: 'квалитет на fit-от, {n} недели', en: 'fit quality, {n} weeks' },
   'data.methodTitle': { mk: 'Како се пресметува?', en: 'How is it calculated?' },
   'data.method1': {
-    mk: 'Додека бранот расте, речиси сите се уште можат да се заразат, па случаите растат експоненцијално. Низ логаритмот од неделните случаи повлекуваме права линија (метод на најмали квадрати). Нејзиниот наклон r е стапката на раст дневно.',
-    en: 'While a wave grows, almost everyone can still catch the virus, so cases grow exponentially. We fit a straight line through the logarithm of the weekly cases (least squares). Its slope r is the growth rate per day.',
+    mk: 'Додека бранот расте, случаите растат експоненцијално. Низ логаритмот од неделните случаи повлекуваме права линија (метод на најмали квадрати). Нејзиниот наклон r е стапката на раст дневно.',
+    en: 'While a wave grows, cases grow exponentially. We fit a straight line through the logarithm of the weekly cases (least squares). Its slope r is the growth rate per day.',
   },
   'data.method2': {
     mk: 'Потоа го бараме β со кој нашиот SEIR модел (инкубација {inc} дена, заразност {inf} дена) расте точно со таа брзина. Затоа симулацијата подолу ја следи реалната крива додека расте.',
     en: 'Then we find the β that makes our SEIR model (incubation {inc} days, infectious {inf} days) grow at exactly that speed. That is why the simulation below follows the real curve while it grows.',
   },
   'data.method3': {
-    mk: 'Во подоцнежните бранови дел од луѓето веќе биле имуни или вакцинирани, а важеле и мерки. Затоа ова е R во тој момент, а не R₀ на оригиналниот вирус.',
-    en: 'In later waves some people were already immune or vaccinated, and measures were in place. So this is the R of that moment, not the R₀ of the original virus.',
+    mk: 'Растот го покажува Rₜ, R на почетокот на бранот. Ако дел од луѓето веќе биле имуни (од претходен бран или вакцина), R₀ = Rₜ / (1 − тој дел): тоа го зема предвид „Веќе имуни на почетокот“ во чекор 3. Мерките што важеле тогаш исто така го намалуваат Rₜ.',
+    en: 'The growth shows Rₜ, R at the start of the wave. If some people were already immune (an earlier wave or a vaccine), R₀ = Rₜ / (1 − that share): "Already immune at the start" in step 3 takes care of that. Measures in place at the time also lower Rₜ.',
   },
   'data.compareTitle': { mk: 'Симулација наспроти реалност', en: 'Simulation against reality' },
   'data.running': { mk: 'Симулирам…', en: 'Simulating…' },
@@ -109,8 +113,29 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     mk: 'Не секоја инфекција е тестирана. Никој не го знае точниот удел, па пробај различни вредности.',
     en: 'Not every infection was tested. Nobody knows the exact share, so try different values.',
   },
+  'data.immune': { mk: 'Веќе имуни на почетокот', en: 'Already immune at the start' },
+  'data.immuneHint': {
+    mk: 'Пред овој бран се пријавени {cases} случаи. Ако се пријавени {share} од инфекциите, тоа се околу {pct} од луѓето. Вакцинираните не се вбројани, па вистинскиот дел бил поголем.',
+    en: 'Before this wave {cases} cases were reported. If {share} of infections were reported, that is about {pct} of people. Vaccinated people are not counted, so the real share was higher.',
+  },
+  'data.deathsTitle': { mk: 'Починати: модел наспроти реалност', en: 'Deaths: model against reality' },
+  'data.deathsReal': { mk: 'Реално пријавени починати', en: 'Reported deaths' },
+  'data.deathsModel': { mk: 'Починати во моделот', en: 'Model deaths' },
+  'data.ifr': { mk: 'IFR (дел од заразените што умираат)', en: 'IFR (share of infected who die)' },
+  'data.ifrHint': {
+    mk: 'Почнува од COVID-19 поставката ({pct}). Бил повисок кај постарите и пред вакцините.',
+    en: 'Starts at the COVID-19 preset ({pct}). It was higher for older people and before vaccines.',
+  },
+  'data.deathsVerdict': {
+    mk: 'Во овие {weeks} недели се пријавени {real} починати. Моделот без мерки дава {model} (меѓу {low} и {high}).',
+    en: 'In these {weeks} weeks {real} deaths were reported. The model, with no measures, gives {model} (between {low} and {high}).',
+  },
+  'data.deathsNote': {
+    mk: 'Смртните случаи доаѓаат 2–3 недели по инфекциите, во реалноста и во моделот. Моделот го брои секој смртен случај, а дел од реалните никогаш не биле пријавени како COVID-19.',
+    en: 'Deaths come 2–3 weeks after infections, in reality and in the model. The model counts every death, while some real deaths were never reported as COVID-19.',
+  },
   'data.openLab': { mk: 'Отвори во Лабораторија', en: 'Open in the Lab' },
-  'data.reported': { mk: 'Реално пријавени', en: 'Really reported' },
+  'data.reported': { mk: 'Реално пријавени', en: 'Reported cases' },
   'data.model': { mk: 'Модел без мерки', en: 'Model, no measures' },
   'data.fitWindow': { mk: 'раст', en: 'growth' },
   'data.verdict': {
@@ -136,7 +161,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'hero.title2': { mk: 'следната пандемија.', en: 'next pandemic.' },
   'hero.sub': {
     mk: 'ViralNet е веб-платформа за симулација на епидемии. Експериментирај со болести и мерки во Лабораторијата, или преземи го Министерството за здравство и води ја Македонија низ криза.',
-    en: 'ViralNet is a web platform for simulating epidemics. Experiment with diseases and measures in the Lab, or take over the Ministry of Health and steer North Macedonia through a crisis.',
+    en: 'ViralNet is a web platform for simulating epidemics. Experiment with diseases and measures in the Lab, or take over the Ministry of Health and steer Macedonia through a crisis.',
   },
   'hero.ctaCommand': { mk: 'Влези во Командната сала', en: 'Enter the Command Center' },
   'hero.ctaLab': { mk: 'Отвори ја Лабораторијата', en: 'Open the Lab' },
@@ -163,7 +188,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'mode.command.title': { mk: 'Командна сала', en: 'Command Center' },
   'mode.command.text': {
     mk: '3D мапа на Македонија, буџет, доверба на јавноста и 9 мерки. Колку животи можеш да спасиш за 180 дена?',
-    en: 'A 3D map of North Macedonia, a budget, public trust and 9 measures. How many lives can you save in 180 days?',
+    en: 'A 3D map of Macedonia, a budget, public trust and 9 measures. How many lives can you save in 180 days?',
   },
   'mode.lab.title': { mk: 'Лабораторија', en: 'Simulation Lab' },
   'mode.lab.text': {
@@ -178,7 +203,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'mode.data.title': { mk: 'Реални податоци', en: 'Real data' },
   'mode.data.text': {
     mk: 'COVID-19 во Македонија: нашата симулација наспроти она што навистина се случи.',
-    en: 'COVID-19 in North Macedonia: our simulation against what really happened.',
+    en: 'COVID-19 in Macedonia: our simulation against what really happened.',
   },
 
   'audience.badge': { mk: 'Фаза 3 · Режим за публика', en: 'Phase 3 · Audience mode' },
@@ -269,14 +294,22 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'lab.infectious': { mk: 'Период на заразност', en: 'Infectious period' },
   'lab.ifr': { mk: 'Смртност кај заразените (IFR)', en: 'Infection fatality rate (IFR)' },
   'lab.population': { mk: 'Популација', en: 'Population' },
-  'lab.popCountry': { mk: 'Македонија', en: 'North Macedonia' },
+  'lab.popCountry': { mk: 'Македонија', en: 'Macedonia' },
   'lab.popSkopje': { mk: 'Скопје', en: 'Skopje' },
   'lab.popBitola': { mk: 'Битола', en: 'Bitola' },
   'lab.popTown': { mk: 'Мал град', en: 'Small town' },
   'lab.populationExact': { mk: 'Број на жители', en: 'Residents' },
   'lab.initialInfected': { mk: 'Почетно заразени', en: 'Initially infected' },
   'lab.errPopulation': { mk: 'Популацијата мора да е меѓу 1.000 и 10 милиони.', en: 'Population must be between 1,000 and 10 million.' },
-  'lab.errInfected': { mk: 'Не може да има повеќе заразени од жители.', en: 'There cannot be more infected people than residents.' },
+  'lab.errInfected': {
+    mk: 'Заразените и веќе имуните заедно не може да се повеќе од жителите.',
+    en: 'Infected and already immune people together cannot be more than the residents.',
+  },
+  'lab.immune': { mk: 'Веќе имуни', en: 'Already immune' },
+  'lab.immuneHint': {
+    mk: 'Луѓе заштитени уште на почетокот: од претходен бран или вакцина. Ефективното R на почетокот е R₀ × (1 − овој дел).',
+    en: 'People protected from day 0: by an earlier wave or a vaccine. R at the start is R₀ × (1 − this share).',
+  },
   'lab.days': { mk: 'Траење на симулацијата', en: 'Simulation length' },
   'lab.measures': { mk: 'Мерки', en: 'Measures' },
   'lab.quick': { mk: 'Брзи сценарија', en: 'Quick scenarios' },
@@ -584,7 +617,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'end.text.contained': { mk: 'Нема повеќе активни случаи. Одлична работа.', en: 'No active cases left. Great work.' },
   'end.text.time': {
     mk: 'Кризата заврши. Еве како помина Македонија под ваше раководство.',
-    en: 'The crisis is over. Here is how North Macedonia did under your leadership.',
+    en: 'The crisis is over. Here is how Macedonia did under your leadership.',
   },
   'end.text.trust': {
     mk: 'Јавноста повеќе не ви верува. Премногу строги мерки, премалку резултати.',

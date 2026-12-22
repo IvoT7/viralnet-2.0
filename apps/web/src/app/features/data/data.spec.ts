@@ -18,7 +18,7 @@ class ChartStub {
 
 const series: CovidSeries = {
   country: 'MKD',
-  name: { mk: 'Северна Македонија', en: 'North Macedonia' },
+  name: { mk: 'Македонија', en: 'Macedonia' },
   population: 1_836_713,
   source: { name: 'Our World in Data (WHO)', url: 'https://example.org', license: 'CC BY 4.0' },
   from: '2020-09-27',
@@ -49,6 +49,8 @@ const estimate: CovidEstimate = {
   r2: 0.98,
   beta: 0.2375,
   r0: 1.6625,
+  rt: 1.6625,
+  immuneShare: 0,
 };
 
 function setup(apiUrl = 'http://api.test/api') {
@@ -88,7 +90,26 @@ describe('Real data page (/data)', () => {
     expect(el.textContent).toContain('1.66');
     expect(el.textContent).toContain('13.8');
     expect(el.querySelector('a.btn-primary')?.getAttribute('href')).toMatch(/^\/lab\?s=/);
+    expect(el.textContent).toContain('Deaths: model against reality');
     http.verify();
+  });
+
+  it('turns the growth into a higher R0 when people were already immune', async () => {
+    const { fixture, http, el } = setup();
+    await settle(fixture);
+    // An earlier wave of 91,835 reported cases: ÷ 25% reported ÷ 1,836,713 people ≈ 20% already immune.
+    http.expectOne('http://api.test/api/covid/MKD').flush({
+      ...series,
+      from: '2020-03-01',
+      weeks: [{ week: '2020-03-01', cases: 91_835, deaths: 900 }, ...series.weeks],
+    });
+    await settle(fixture);
+    http.expectOne((r) => r.url.endsWith('/estimate')).flush(estimate);
+    await settle(fixture);
+    // R0 = Rt / (1 − 20%) = 1.6625 / 0.8 ≈ 2.08
+    expect(el.textContent).toContain('2.08');
+    expect(el.textContent).toContain('Rₜ 1.66 at the start, 20% already immune');
+    expect(el.textContent).toContain('Before this wave 91,835 cases were reported');
   });
 
   it('asks again for another wave and explains a window that is too short', async () => {

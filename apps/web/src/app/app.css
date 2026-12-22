@@ -138,6 +138,10 @@
 main {
   flex: 1;
 }
+/* The skip link focuses <main> (tabindex -1) only so that the next Tab starts there; no ring around the whole page. */
+main:focus {
+  outline: none;
+}
 .main-full {
   flex: none;
   height: calc(100vh - var(--topbar-h));
@@ -173,8 +177,14 @@ main {
     gap: 12px;
     padding: 0 12px;
   }
+  /* Hidden on screen but still read out, so the logo link keeps its name "ViralNet 2.0". */
   .brand-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .nav-soon {
     display: none;

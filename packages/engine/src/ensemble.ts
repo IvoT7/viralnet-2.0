@@ -10,7 +10,7 @@ import type {
   SimulationSummary,
 } from './types.js';
 
-const SERIES_KEYS: SeriesKey[] = ['S', 'E', 'I', 'R', 'D', 'V', 'newInfections', 'rt'];
+const SERIES_KEYS: SeriesKey[] = ['S', 'E', 'I', 'R', 'D', 'V', 'newInfections', 'newDeaths', 'rt'];
 const SUMMARY_KEYS: (keyof SimulationSummary)[] = [
   'peakInfected',
   'peakDay',

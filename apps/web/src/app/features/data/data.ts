@@ -17,18 +17,23 @@ import {
   COVID,
   type CovidEstimate,
   type CovidSeries,
+  deathsPerWeek,
+  r0FromRt,
   reportedPerWeek,
+  suggestedImmuneShare,
   toShared,
   WEEKS_AFTER,
 } from './covid-model';
-import { compareChart, type DataChartText, timelineChart } from './data-charts';
+import { compareChart, type DataChartText, deathsChart, timelineChart } from './data-charts';
 import { addDays, DEFAULT_WAVE, WAVES } from './waves';
 
 const COUNTRY = 'MKD';
 const RUNS = 40;
+/** The R0 slider's top: Delta with many people immune reaches about 9. */
+export const MAX_R0 = 12;
 
 /**
- * /data — module M5 (FR-14, FR-15): COVID-19 in North Macedonia from Our World in Data,
+ * /data — module M5 (FR-14, FR-15): COVID-19 in Macedonia from Our World in Data,
  * a β estimate from a growing wave (done by the API with the shared engine), and the
  * engine's simulation of that wave next to what really happened.
  */
@@ -51,6 +56,7 @@ export class RealData {
   protected readonly waves = WAVES;
   protected readonly covid = COVID;
   protected readonly weeksAfter = WEEKS_AFTER;
+  protected readonly maxR0 = MAX_R0;
 
   /** The wave picked with the buttons, or 'custom' after the dates were changed by hand. */
   protected readonly wave = signal(DEFAULT_WAVE);
@@ -74,17 +80,46 @@ export class RealData {
   private readonly seriesData = computed(() => (this.series.hasValue() ? this.series.value() : undefined));
   private readonly estimateData = computed(() => (this.estimate.hasValue() ? this.estimate.value() : undefined));
 
-  /** "What if" controls for the comparison. R0 jumps to every new estimate; you can move it after. */
+  /**
+   * "What if" controls for the comparison. "Already immune" jumps to the suggestion for the wave,
+   * and R0 to every new estimate; you can move both after.
+   */
   protected readonly r0Control = new FormControl(COVID.r0, { nonNullable: true });
   protected readonly shareControl = new FormControl(25, { nonNullable: true });
+  protected readonly immuneControl = new FormControl(0, { nonNullable: true });
+  protected readonly ifrControl = new FormControl(Math.round(COVID.ifr * 1000) / 10, { nonNullable: true });
   private readonly r0 = toSignal(this.r0Control.valueChanges.pipe(debounceTime(150)), { initialValue: COVID.r0 });
   private readonly sharePct = toSignal(this.shareControl.valueChanges.pipe(debounceTime(150)), { initialValue: 25 });
+  /** Undebounced, so the estimate's R0 follows the slider at once. */
+  protected readonly immunePct = toSignal(this.immuneControl.valueChanges, { initialValue: 0 });
+  private readonly ifrPct = toSignal(this.ifrControl.valueChanges.pipe(debounceTime(150)), {
+    initialValue: this.ifrControl.value,
+  });
+  protected readonly covidIfrPct = Math.round(COVID.ifr * 1000) / 10;
 
   protected readonly totals = computed(() => {
     const s = this.seriesData();
     if (!s) return null;
     const peak = s.weeks.reduce((best, w) => (w.cases > best.cases ? w : best), s.weeks[0]);
     return { cases: s.totalCases, deaths: s.totalDeaths, cfr: s.totalDeaths / Math.max(1, s.totalCases), peak };
+  });
+
+  /** Cases reported before the wave, and the share of people that makes if only `share` were reported. */
+  protected readonly suggestion = computed(() => {
+    const s = this.seriesData();
+    if (!s || !this.validRange()) return null;
+    return suggestedImmuneShare(s.weeks, this.from(), this.sharePct() / 100, s.population);
+  });
+
+  /**
+   * The estimate with "already immune" taken into account: the growth shows Rt, and
+   * R0 = Rt / (1 − immune share). The API's own numbers assume nobody was immune.
+   */
+  protected readonly adjusted = computed(() => {
+    const e = this.estimateData();
+    if (!e) return null;
+    const immune = this.immunePct() / 100;
+    return { rt: e.r0, r0: r0FromRt(e.r0, immune), beta: e.beta / (1 - immune), immune };
   });
 
   /** The weeks shown in the comparison: the growing part plus WEEKS_AFTER weeks. */
@@ -100,12 +135,40 @@ export class RealData {
     const weeks = this.compareWeeks();
     // Wait for the estimate, so the first run already uses the estimated R0.
     if (!s || weeks.length < 2 || !this.estimateData()) return null;
-    return comparisonScenario(weeks[0].cases, this.r0(), this.sharePct() / 100, s.population, weeks.length);
+    return comparisonScenario({
+      firstWeekCases: weeks[0].cases,
+      r0: this.r0(),
+      reportedShare: this.sharePct() / 100,
+      immuneShare: this.immunePct() / 100,
+      ifr: this.ifrPct() / 100,
+      population: s.population,
+      weeks: weeks.length,
+    });
   });
 
   protected readonly model = computed(() => {
     const result = this.sim.result();
     return result ? reportedPerWeek(result, this.sharePct() / 100) : null;
+  });
+
+  protected readonly deathsModel = computed(() => {
+    const result = this.sim.result();
+    return result ? deathsPerWeek(result) : null;
+  });
+
+  /** Deaths in the shown weeks: reported, and the model's median with its 90% range. */
+  protected readonly deathStats = computed(() => {
+    const weeks = this.compareWeeks();
+    const model = this.deathsModel();
+    if (!model || weeks.length === 0) return null;
+    const total = (values: readonly number[]) => values.slice(0, weeks.length).reduce((a, b) => a + b, 0);
+    return {
+      weeks: weeks.length,
+      real: weeks.reduce((sum, w) => sum + w.deaths, 0),
+      model: total(model.median),
+      low: total(model.low),
+      high: total(model.high),
+    };
   });
 
   protected readonly compareStats = computed(() => {
@@ -135,11 +198,13 @@ export class RealData {
     const lang = this.i18n.lang(); // rebuild chart labels when the language changes
     const months = lang === 'mk' ? null : new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
     const days = lang === 'mk' ? null : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const short = lang === 'mk' ? null : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     return {
       t: (key, params) => this.i18n.t(key, params),
       fmt: (value, style) => this.i18n.format(value, style),
       date: (iso) => (days ? days.format(new Date(`${iso}T00:00:00Z`)) : iso.split('-').reverse().join('.')),
       month: (iso) => (months ? months.format(new Date(`${iso}T00:00:00Z`)) : `${iso.slice(5, 7)}.${iso.slice(0, 4)}`),
+      day: (iso) => (short ? short.format(new Date(`${iso}T00:00:00Z`)) : `${iso.slice(8, 10)}.${iso.slice(5, 7)}`),
       colors: this.scheme.chartColors(), // rebuild when the theme changes
     };
   });
@@ -157,13 +222,24 @@ export class RealData {
     return compareChart(weeks, this.model(), this.to(), this.chartText());
   });
 
+  protected readonly deathsOptions = computed(() => {
+    const weeks = this.compareWeeks();
+    if (weeks.length === 0) return null;
+    return deathsChart(weeks, this.deathsModel(), this.to(), this.chartText());
+  });
+
   protected readonly date = (iso: string) => this.chartText().date(iso);
 
   constructor() {
-    // A new estimate moves the R0 slider to it.
+    // A new wave (or reported share) moves "already immune" to its suggestion.
     effect(() => {
-      const estimate = this.estimateData();
-      if (estimate) this.r0Control.setValue(Math.round(Math.min(20, Math.max(0.5, estimate.r0)) * 100) / 100);
+      const suggestion = this.suggestion();
+      if (suggestion) this.immuneControl.setValue(Math.round(suggestion.share * 100));
+    });
+    // A new estimate, or a new immune share, moves the R0 slider to the matching R0.
+    effect(() => {
+      const adjusted = this.adjusted();
+      if (adjusted) this.r0Control.setValue(Math.round(Math.min(MAX_R0, Math.max(0.5, adjusted.r0)) * 100) / 100);
     });
     // Re-run the simulation (in the Web Worker) whenever the comparison changes.
     effect(() => {

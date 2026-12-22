@@ -14,6 +14,8 @@ export interface ReportInput {
   ifrPct: number;
   population: number;
   initialInfected: number;
+  /** % already immune on day 0. */
+  immunePct: number;
   days: number;
   runs: number;
   seed: number;
@@ -57,6 +59,7 @@ export function buildReportContent(r: ReportInput, t: Translate, fmt: Format): R
       ['IFR', `${fmt(r.ifrPct, 'dec1')}%`],
       [t('lab.population'), fmt(r.population)],
       [t('pdf.initialInfected'), fmt(r.initialInfected)],
+      ...(r.immunePct > 0 ? [[t('lab.immune'), `${fmt(r.immunePct, 'dec1')}%`] as [string, string]] : []),
       [t('lab.days'), `${fmt(r.days)} ${days}`],
       [t('lab.runs'), fmt(r.runs)],
       [t('lab.seed'), String(r.seed)],

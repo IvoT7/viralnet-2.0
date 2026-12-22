@@ -3,7 +3,7 @@ import { covidStoreProvider } from './covid-store.provider.js';
 import { CovidController } from './covid.controller.js';
 import { CovidService } from './covid.service.js';
 
-/** M5 real data (Ivo): COVID-19 numbers for North Macedonia, β estimate. */
+/** M5 real data (Ivo): COVID-19 numbers for Macedonia, β estimate. */
 @Module({
   controllers: [CovidController],
   providers: [CovidService, covidStoreProvider],

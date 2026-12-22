@@ -105,6 +105,7 @@ export function parseCreateBody(body: unknown): { name: string; pathogen: string
   const config: ScenarioConfig = {
     population: num(c['population'], 'config.population'),
     initialInfected: num(c['initialInfected'], 'config.initialInfected'),
+    ...(c['initialImmune'] === undefined ? {} : { initialImmune: num(c['initialImmune'], 'config.initialImmune') }),
     days: num(c['days'], 'config.days'),
     seed: c['seed'] === undefined ? 42 : num(c['seed'], 'config.seed'),
     disease: {

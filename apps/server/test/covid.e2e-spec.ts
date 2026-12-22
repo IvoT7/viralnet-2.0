@@ -24,7 +24,7 @@ describe('Real COVID-19 data (e2e)', () => {
   it('GET /api/covid/MKD returns weekly cases and deaths, cacheable', async () => {
     const res = await request(app.getHttpServer()).get('/api/covid/MKD').expect(200);
     expect(res.headers['cache-control']).toContain('max-age=3600');
-    expect(res.body.name.mk).toBe('Северна Македонија');
+    expect(res.body.name.mk).toBe('Македонија');
     expect(res.body.weeks.length).toBeGreaterThan(200);
     expect(res.body.weeks[0]).toEqual({ week: '2020-03-01', cases: 1, deaths: 0 });
     await request(app.getHttpServer()).get('/api/covid/XYZ').expect(404);
@@ -37,6 +37,12 @@ describe('Real COVID-19 data (e2e)', () => {
     expect(res.body.beta).toBeGreaterThan(0.2);
     expect(res.body.r0).toBeCloseTo(res.body.beta * 7, 9);
     await request(app.getHttpServer()).get('/api/covid/MKD/estimate?from=2020-09-27').expect(400);
+
+    const later = await request(app.getHttpServer())
+      .get('/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08&immune=0.2')
+      .expect(200);
+    expect(later.body.rt).toBeCloseTo(res.body.r0, 9);
+    expect(later.body.r0).toBeCloseTo(res.body.r0 / 0.8, 9);
   });
 
   it('POST /api/covid/MKD/import is for admins only', async () => {
