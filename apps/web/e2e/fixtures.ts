@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-export { expect };
+export { expect, type Page };
 
 interface Fixtures {
   /** Messages that may appear in the browser console without failing the test (default: none). */

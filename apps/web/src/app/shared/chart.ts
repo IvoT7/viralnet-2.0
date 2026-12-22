@@ -9,37 +9,15 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { BarChart, LineChart } from 'echarts/charts';
-import {
-  DataZoomComponent,
-  GridComponent,
-  LegendComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  TooltipComponent,
-} from 'echarts/components';
-import * as echarts from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import type { ECharts, EChartsCoreOption } from 'echarts/core';
 import { prefersReducedMotion } from '../core/theme';
 
-echarts.use([
-  LineChart,
-  BarChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  DataZoomComponent,
-  CanvasRenderer,
-]);
-
-export type ChartOptions = echarts.EChartsCoreOption;
+export type ChartOptions = EChartsCoreOption;
 
 /**
- * Thin Angular wrapper around Apache ECharts (only the parts we use, so the
- * bundle stays small). Pass new options and the chart animates to them
+ * Thin Angular wrapper around Apache ECharts. Pass new options and the chart animates to them
  * (no animation when the visitor asked the system for reduced motion).
+ * The library itself is loaded lazily (see echarts.ts), so the page's text and controls show first.
  */
 @Component({
   selector: 'vn-chart',
@@ -55,14 +33,16 @@ export class Chart {
   readonly label = input('');
 
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
-  private chart?: echarts.ECharts;
+  private chart?: ECharts;
   private readonly still = prefersReducedMotion();
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
+    afterNextRender(async () => {
       const el = this.host().nativeElement;
-      this.chart = echarts.init(el, undefined, { renderer: 'canvas' });
+      const { initChart } = await import('./echarts');
+      if (destroyRef.destroyed) return; // left the page while the library was loading
+      this.chart = initChart(el);
       this.chart.setOption(this.withMotion(this.options()), true);
       const observer = new ResizeObserver(() => this.chart?.resize());
       observer.observe(el);

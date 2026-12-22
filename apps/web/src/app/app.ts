@@ -36,11 +36,16 @@ export class App {
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),
     ),
-    { initialValue: this.router.url },
+    { initialValue: null },
   );
 
   /** The Command Center uses the whole screen, so it hides the footer. */
-  protected readonly fullscreen = computed(() => this.url().startsWith('/command'));
+  protected readonly fullscreen = computed(() => this.url()?.startsWith('/command') ?? false);
+  /**
+   * Pages load lazily, so at first there is only the top bar. The footer waits for the first page;
+   * otherwise it is drawn at the top and then jumps down when the page arrives (layout shift).
+   */
+  protected readonly showFooter = computed(() => this.url() !== null && !this.fullscreen());
   protected readonly year = new Date().getFullYear();
 
   constructor() {

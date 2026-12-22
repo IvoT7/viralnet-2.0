@@ -12,11 +12,15 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | --- | --- | --- |
 | ![Lab](docs/screenshots/lab.png) | ![Landing](docs/screenshots/landing.png) | ![End screen](docs/screenshots/end-screen.png) |
 
-> **Live demo: https://viralnet-mk.netlify.app** · Demo 0.1 (Phase 0)
+**Real data** (light theme): COVID-19 in Macedonia, 2020–2024
+
+![Real data](docs/screenshots/data.png)
+
+> **Live demo: https://viralnet-mk.netlify.app**
 
 ---
 
-## What works in this demo
+## What works
 
 **Command Center** (`/command`) — the game
 - 3D map of Macedonia (deck.gl / WebGL2) with 20 cities; column height = active infections, colour = % infected
@@ -163,7 +167,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | `InjectionToken` + environment files (`fileReplacements`) | `core/api/api-url.ts`, `src/environments/` (API URL per build) |
 | Component communication with `input()` / `output()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls) |
 | `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF; `app.ts` focuses `<main>` for "Skip to content" |
-| Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`) |
+| Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`); ECharts after the page's text is on screen (`shared/chart.ts` → `shared/echarts.ts`) |
 | RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves, `forkJoin` + `toObservable` (the Lab's server check waits for the server run **and** the Web Worker, `lab.ts`) |
 | Web Worker | `features/lab/simulation.worker.ts` |
 | Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components, `TestBed.overrideComponent` to swap the chart for a stub (`features/data/data.spec.ts`) |
@@ -209,12 +213,12 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| 0 | Setup, specification, this demo | ✅ Done |
+| 0 | Setup, specification, first demo | ✅ Done |
 | 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
 | 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo; light/dark theme ✅ |
 | 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
 | 4 | Real COVID-19 data for Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
-| 5 | End-to-end tests, polish, presentation | 🔄 Browser tests + accessibility checks in CI ✅; polish and presentation next |
+| 5 | End-to-end tests, polish | 🔄 Browser tests, accessibility checks and loading speed ✅ |
 
 Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
 

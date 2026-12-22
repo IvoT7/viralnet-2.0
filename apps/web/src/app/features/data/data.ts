@@ -1,9 +1,9 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { debounceTime } from 'rxjs';
+import { debounceTime, filter } from 'rxjs';
 import { API_URL } from '../../core/api/api-url';
 import { ColorScheme } from '../../core/color-scheme';
 import { I18n } from '../../core/i18n/i18n';
@@ -88,13 +88,11 @@ export class RealData {
   protected readonly shareControl = new FormControl(25, { nonNullable: true });
   protected readonly immuneControl = new FormControl(0, { nonNullable: true });
   protected readonly ifrControl = new FormControl(Math.round(COVID.ifr * 1000) / 10, { nonNullable: true });
-  private readonly r0 = toSignal(this.r0Control.valueChanges.pipe(debounceTime(150)), { initialValue: COVID.r0 });
-  private readonly sharePct = toSignal(this.shareControl.valueChanges.pipe(debounceTime(150)), { initialValue: 25 });
-  /** Undebounced, so the estimate's R0 follows the slider at once. */
-  protected readonly immunePct = toSignal(this.immuneControl.valueChanges, { initialValue: 0 });
-  private readonly ifrPct = toSignal(this.ifrControl.valueChanges.pipe(debounceTime(150)), {
-    initialValue: this.ifrControl.value,
-  });
+  // Not debounced one by one: they depend on each other, so they must change together. The run waits instead (constructor).
+  private readonly r0 = toSignal(this.r0Control.valueChanges, { initialValue: this.r0Control.value });
+  private readonly sharePct = toSignal(this.shareControl.valueChanges, { initialValue: this.shareControl.value });
+  protected readonly immunePct = toSignal(this.immuneControl.valueChanges, { initialValue: this.immuneControl.value });
+  private readonly ifrPct = toSignal(this.ifrControl.valueChanges, { initialValue: this.ifrControl.value });
   protected readonly covidIfrPct = Math.round(COVID.ifr * 1000) / 10;
 
   protected readonly totals = computed(() => {
@@ -133,7 +131,7 @@ export class RealData {
   protected readonly scenario = computed(() => {
     const s = this.seriesData();
     const weeks = this.compareWeeks();
-    // Wait for the estimate, so the first run already uses the estimated R0.
+    // Wait for the estimate: before it there is no R0 to simulate.
     if (!s || weeks.length < 2 || !this.estimateData()) return null;
     return comparisonScenario({
       firstWeekCases: weeks[0].cases,
@@ -241,11 +239,15 @@ export class RealData {
       const adjusted = this.adjusted();
       if (adjusted) this.r0Control.setValue(Math.round(Math.min(MAX_R0, Math.max(0.5, adjusted.r0)) * 100) / 100);
     });
-    // Re-run the simulation (in the Web Worker) whenever the comparison changes.
-    effect(() => {
-      const config = this.scenario();
-      if (config) this.sim.run(config, RUNS);
-    });
+    // Re-run the simulation (in the Web Worker) once the comparison stops changing. A new estimate moves
+    // "already immune" and then R0; without the wait the page would first show a run with the old R0.
+    toObservable(this.scenario)
+      .pipe(
+        debounceTime(150),
+        filter((config) => config !== null),
+        takeUntilDestroyed(),
+      )
+      .subscribe((config) => this.sim.run(config, RUNS));
   }
 
   protected pickWave(id: string): void {

@@ -18,6 +18,11 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+/* Keeps the room for the charts while the data loads, so the footer doesn't jump down afterwards. */
+.loading {
+  align-items: flex-start;
+  min-height: 100vh;
+}
 
 /* KPIs */
 .kpis {
