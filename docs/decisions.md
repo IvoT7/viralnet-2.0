@@ -6,6 +6,9 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-22 — Konstantin builds his own missing parts; what isn't ready stays out of version 1.0
+Still missing from the specification: leaderboard (FR-10), multiplayer (FR-11–13), the admin panel (FR-16–18), and run history + achievements on the profile (FR-02), all in Konstantin's modules. Ivo chose that **Konstantin builds them**, over splitting them or having Claude build them for him. Why: it keeps the 2026-12-21 deal, so the professor can see clearly who built what. Anything not ready by the goal date (2026-12-23, evening) stays out of version 1.0. A suggested order is at the top of CLAUDE.md §9. *(Active)*
+
 ### 2026-12-22 — No official deadline and no presentation; our own goal is 23 December
 Ivo: the course has given no deadline and there is no presentation. He wants the project finished by **Wednesday 2026-12-23, in the evening**. The approved specification (§10) still mentions a live demo and a presentation at the end, so the plan for one stays in CLAUDE.md §9 in case the professor asks. *(Active)*
 

@@ -246,6 +246,14 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 ## 9. Roadmap — what to build next
 
+**Now, for version 1.0 (goal: Wednesday 2026-12-23, in the evening).** Ivo's modules are finished. What is still missing is Konstantin's, and he builds it (decided 2026-12-22, see `docs/decisions.md`). What is not ready by then stays out of version 1.0. Suggested order, small and visible things first (Konstantin decides):
+1. Leaderboard (FR-10): full plan in Phase 2 below.
+2. Light Command Center (NFR-03): full plan in Phase 2 below.
+3. Profile (FR-02): show the run history (the API has it: `GET /api/scenarios/:id/runs`), then achievements.
+4. Admin (FR-16–18): change roles, edit pathogens and regions, activity overview.
+5. Real vaccine escape (FR-09 follow-up): full plan in Phase 2 below.
+6. Multiplayer (FR-11–13): the biggest part, only when the rest is done.
+
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
 
 **Phase 1 — core (next)**
