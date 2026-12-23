@@ -400,3 +400,37 @@ export function scoreGame(game: GameState): GameScore {
     days: game.world.day,
   };
 }
+
+/** One player action: a measure switched on or off before that day was simulated. */
+export interface GameMove {
+  day: number;
+  policyId: PolicyId;
+}
+
+export type ReplayResult =
+  | { ok: true; game: GameState }
+  | { ok: false; reason: 'order' | 'locked' | 'budget' | 'over' | 'unknown'; index: number };
+
+/**
+ * Plays a whole game again from its setup and the player's moves, the same
+ * way the live game does: on each day the moves for that day are applied in
+ * order, then the day is simulated. Same config and moves give the same
+ * game, so a server can score a game itself instead of trusting a client.
+ */
+export function replayGame(config: GameConfig, moves: readonly GameMove[]): ReplayResult {
+  const game = createGame(config);
+  let next = 0;
+  while (game.status === 'running') {
+    while (next < moves.length && moves[next].day === game.world.day) {
+      const move = moves[next];
+      if (!POLICIES.some((p) => p.id === move.policyId)) return { ok: false, reason: 'unknown', index: next };
+      const result = togglePolicy(game, move.policyId);
+      if (!result.ok) return { ok: false, reason: result.reason, index: next };
+      next++;
+    }
+    if (next < moves.length && moves[next].day < game.world.day) return { ok: false, reason: 'order', index: next };
+    stepGame(game);
+  }
+  if (next < moves.length) return { ok: false, reason: 'over', index: next };
+  return { ok: true, game };
+}
