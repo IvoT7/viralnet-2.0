@@ -183,6 +183,32 @@ describe('cities and travel', () => {
   });
 });
 
+describe('vaccine efficacy', () => {
+  /** Thirty days of vaccination with no virus around, so only the vaccine moves people. */
+  function vaccinate(efficacy: number) {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
+    const rng = createRng(21);
+    for (let d = 0; d < 30; d++) stepWorld(world, { ...NO_MODIFIERS, vaccinationRate: 0.01, vaccineEfficacy: efficacy }, rng);
+    return nationalTotals(world);
+  }
+
+  it('a weaker vaccine protects fewer people at the same speed', () => {
+    const full = vaccinate(1);
+    const half = vaccinate(0.5);
+    expect(full.V).toBeGreaterThan(100_000);
+    expect(half.V / full.V).toBeGreaterThan(0.45);
+    expect(half.V / full.V).toBeLessThan(0.6);
+  });
+
+  it('never creates or loses people', () => {
+    for (const efficacy of [1, 0.5, 0]) {
+      const t = vaccinate(efficacy);
+      expect(t.S + t.E + t.I + t.R + t.D).toBe(t.population);
+    }
+    expect(vaccinate(0).V).toBe(0);
+  });
+});
+
 describe('Command Center game', () => {
   const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 11 };
 

@@ -70,7 +70,10 @@ export interface StepModifiers {
   transmission: number;
   mobility: number;
   capacity: number;
+  /** Share of the susceptible people who get a vaccine each day. */
   vaccinationRate: number;
+  /** Share of vaccinated people the vaccine really protects (1 = all; an escape variant lowers it). */
+  vaccineEfficacy: number;
 }
 
 /** Hospital beds per 1,000 people that the model gives every city by default. */
@@ -78,7 +81,7 @@ export const DEFAULT_BEDS_PER_1000 = 1.2;
 /** Share of residents who travel to another city on a normal day, by default. */
 export const DEFAULT_MOBILITY = 0.02;
 
-export const NO_MODIFIERS: StepModifiers = { transmission: 1, mobility: 1, capacity: 1, vaccinationRate: 0 };
+export const NO_MODIFIERS: StepModifiers = { transmission: 1, mobility: 1, capacity: 1, vaccinationRate: 0, vaccineEfficacy: 1 };
 
 export type WorldEvent =
   | { type: 'first_case'; cityId: string }
@@ -191,13 +194,16 @@ export function stepWorld(world: WorldState, mods: StepModifiers, rng: Rng): Wor
     const leaving = binomial(rng, c.I, pLeave);
     const deaths = binomial(rng, leaving, deathProbability);
     const vaccinated = binomial(rng, c.S - newExposed, mods.vaccinationRate);
+    // Only the people the vaccine really protects become immune; the rest can still catch it.
+    // With full efficacy this draws no random number, so earlier epidemics stay exactly the same.
+    const immune = binomial(rng, vaccinated, mods.vaccineEfficacy);
 
-    c.S -= newExposed + vaccinated;
+    c.S -= newExposed + immune;
     c.E += newExposed - newInfectious;
     c.I += newInfectious - leaving;
-    c.R += leaving - deaths + vaccinated;
+    c.R += leaving - deaths + immune;
     c.D += deaths;
-    c.V += vaccinated;
+    c.V += immune;
 
     if (c.cumulativeInfected === 0 && newExposed > 0) {
       c.firstCaseDay = world.day;

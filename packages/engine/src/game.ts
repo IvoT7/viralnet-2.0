@@ -260,16 +260,13 @@ export function compliance(game: Pick<GameState, 'trust' | 'active'>): number {
 
 export function computeModifiers(game: Pick<GameState, 'trust' | 'active'> & { vaccineEfficacy?: number }): StepModifiers {
   const c = compliance(game);
-  const mods: StepModifiers = { ...NO_MODIFIERS };
+  const mods: StepModifiers = { ...NO_MODIFIERS, vaccineEfficacy: game.vaccineEfficacy ?? 1 };
   for (const p of POLICIES) {
     if (!game.active[p.id]) continue;
     if (p.transmission !== undefined) mods.transmission *= 1 - (1 - p.transmission) * c;
     if (p.mobility !== undefined) mods.mobility *= 1 - (1 - p.mobility) * c;
     if (p.capacity !== undefined) mods.capacity *= p.capacity;
-    if (p.vaccinationRate !== undefined) {
-      const rate = p.vaccinationRate * (game.vaccineEfficacy ?? 1);
-      mods.vaccinationRate = 1 - (1 - mods.vaccinationRate) * (1 - rate);
-    }
+    if (p.vaccinationRate !== undefined) mods.vaccinationRate = 1 - (1 - mods.vaccinationRate) * (1 - p.vaccinationRate);
   }
   return mods;
 }
