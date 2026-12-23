@@ -20,16 +20,12 @@ describe('ColorScheme (light/dark theme)', () => {
     expect(scheme.chartColors()).toBe(CHART_COLORS.light);
   });
 
-  it('keeps dark-only pages dark without forgetting the choice', () => {
+  it('starts light when light was chosen before', () => {
     localStorage.setItem('viralnet-theme', 'light');
     const scheme = TestBed.inject(ColorScheme);
-    scheme.forceDark.set(true);
     TestBed.tick();
-    expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(scheme.scheme()).toBe('light');
-
-    scheme.forceDark.set(false);
-    TestBed.tick();
     expect(document.documentElement.dataset['theme']).toBe('light');
+    expect(scheme.chartColors()).toBe(CHART_COLORS.light);
   });
 });

@@ -17,7 +17,8 @@ import {
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
-import { STATE_COLORS, UI_COLORS, withAlpha } from '../../core/theme';
+import { ColorScheme } from '../../core/color-scheme';
+import { STATE_COLORS, withAlpha } from '../../core/theme';
 import { Chart, type ChartOptions } from '../../shared/chart';
 import { CountUpDirective } from '../../shared/count-up.directive';
 import { ToastService } from '../../shared/toast';
@@ -54,6 +55,7 @@ const GOOD_NEWS = new Set(['vaccine_ready', 'peak_passed', 'hospitals_recovered'
 export class Command {
   protected readonly game = inject(GameService);
   protected readonly i18n = inject(I18n);
+  private readonly scheme = inject(ColorScheme);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(Auth);
   protected readonly leaderboard = inject(LeaderboardApi);
@@ -213,35 +215,38 @@ export class Command {
     return this.i18n.t(`policy.${p.id}.desc`);
   }
 
+  /** Theme tokens: the same colours as before in dark, darker ones with enough contrast in light. */
   protected gradeColor(grade: string): string {
-    return grade === 'S' || grade === 'A' ? '#2fd07f' : grade === 'B' ? '#38e1ff' : grade === 'C' ? '#ffb020' : '#ff3d5a';
+    return grade === 'S' || grade === 'A' ? 'var(--good)' : grade === 'B' ? 'var(--accent)' : grade === 'C' ? 'var(--warn)' : 'var(--bad)';
   }
 
   private smallChart(infected: readonly number[], deaths: readonly number[] | null, maxDays: number): ChartOptions {
     const fmt = (v: number) => this.i18n.format(v, 'compact');
+    // Read inside the computed charts, so they are rebuilt when the theme changes.
+    const c = this.scheme.chartColors();
     return {
       backgroundColor: 'transparent',
       animation: false,
       grid: { left: 4, right: 8, top: 10, bottom: 4, containLabel: true },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(12, 17, 26, 0.96)',
-        borderColor: '#273345',
-        textStyle: { color: UI_COLORS.text, fontSize: 12 },
+        backgroundColor: c.tooltipBg,
+        borderColor: c.tooltipBorder,
+        textStyle: { color: c.text, fontSize: 12 },
         valueFormatter: (v: unknown) => this.i18n.format(Number(v)),
       },
       xAxis: {
         type: 'value',
         min: 0,
         max: Math.max(maxDays, 10),
-        axisLabel: { color: UI_COLORS.text3, fontSize: 10 },
-        axisLine: { lineStyle: { color: UI_COLORS.grid } },
+        axisLabel: { color: c.text3, fontSize: 10 },
+        axisLine: { lineStyle: { color: c.grid } },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: UI_COLORS.grid } },
-        axisLabel: { color: UI_COLORS.text3, fontSize: 10, formatter: fmt },
+        splitLine: { lineStyle: { color: c.grid } },
+        axisLabel: { color: c.text3, fontSize: 10, formatter: fmt },
       },
       series: [
         {

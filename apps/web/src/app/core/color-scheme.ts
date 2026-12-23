@@ -17,26 +17,22 @@ function readStored(): Scheme {
 /**
  * Light/dark theme (NFR-03), as signals. Dark is the default look. The chosen theme is kept
  * in localStorage and written to <html data-theme="…">, where the CSS tokens in styles.css
- * switch. Pages that only have a dark look (the Command Center map) set `forceDark`.
+ * switch. Every page follows it; a part that must stay dark uses the `.theme-dark` class (landing hero).
  */
 @Injectable({ providedIn: 'root' })
 export class ColorScheme {
   private readonly document = inject(DOCUMENT);
 
-  /** What the user picked. */
+  /** What the user picked, and what every page shows. */
   readonly scheme = signal<Scheme>(readStored());
-  /** True while a dark-only page is open. */
-  readonly forceDark = signal(false);
-  /** What the page shows right now. */
-  readonly effective = computed<Scheme>(() => (this.forceDark() ? 'dark' : this.scheme()));
   /** Axis, grid and tooltip colours for the charts in the current theme. */
-  readonly chartColors = computed<ChartColors>(() => CHART_COLORS[this.effective()]);
+  readonly chartColors = computed<ChartColors>(() => CHART_COLORS[this.scheme()]);
 
   constructor() {
     effect(() => {
       const root = this.document.documentElement;
-      root.dataset['theme'] = this.effective();
-      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.effective() === 'light' ? '#f3f5f9' : '#05070b');
+      root.dataset['theme'] = this.scheme();
+      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.scheme() === 'light' ? '#f3f5f9' : '#05070b');
     });
     effect(() => {
       try {

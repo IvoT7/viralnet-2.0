@@ -15,8 +15,9 @@ import {
 import { Deck, MapView, type PickingInfo } from '@deck.gl/core';
 import { ColumnLayer, GeoJsonLayer, LineLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
 import { CITIES, type City, type CityState, topConnections } from '@viralnet/engine';
+import { ColorScheme } from '../../core/color-scheme';
 import { formatMk, type Lang } from '../../core/i18n/i18n';
-import { hexToRgb, prefersReducedMotion, STATE_COLORS } from '../../core/theme';
+import { hexToRgb, MAP_COLORS, prefersReducedMotion, STATE_COLORS } from '../../core/theme';
 
 type RGBA = [number, number, number, number];
 
@@ -87,6 +88,7 @@ export class MapView3d {
   protected readonly failed = signal(false);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   private readonly http = inject(HttpClient);
+  private readonly scheme = inject(ColorScheme);
   private deck?: Deck<MapView>;
   private region: { neighbours: unknown[]; country: unknown[]; lakes: unknown[] } | null = null;
   private frame = 0;
@@ -168,13 +170,14 @@ export class MapView3d {
       this.lang() === 'mk' ? formatMk(v) : new Intl.NumberFormat('en-US').format(Math.round(v));
     const infectedWord = this.lang() === 'mk' ? 'заразени' : 'infected';
     const deadWord = this.lang() === 'mk' ? 'починати' : 'deaths';
+    const c = MAP_COLORS[this.scheme.scheme()];
     return {
-      html: `<b>${name}</b><br/><span style="color:#ff6b81">${n(p.state.I)}</span> ${infectedWord} · ${n(p.state.D)} ${deadWord}`,
+      html: `<b>${name}</b><br/><span style="color:${c.tooltipInfected}">${n(p.state.I)}</span> ${infectedWord} · ${n(p.state.D)} ${deadWord}`,
       style: {
-        background: 'rgba(12,17,26,0.95)',
-        border: '1px solid #273345',
+        background: c.tooltipBg,
+        border: `1px solid ${c.tooltipBorder}`,
         borderRadius: '10px',
-        color: '#e8eef6',
+        color: c.tooltipText,
         fontFamily: 'Inter Variable, sans-serif',
         fontSize: '12px',
         padding: '8px 10px',
@@ -187,6 +190,9 @@ export class MapView3d {
     const selected = this.selectedId();
     const lang = this.lang();
     const points = this.points;
+    // Read on every frame, so the map follows a theme switch right away.
+    const theme = this.scheme.scheme();
+    const c = MAP_COLORS[theme];
     const layers: unknown[] = [];
 
     if (this.region) {
@@ -196,8 +202,8 @@ export class MapView3d {
           data: this.region.neighbours as never,
           filled: true,
           stroked: true,
-          getFillColor: [10, 14, 21, 255],
-          getLineColor: [38, 50, 68, 255],
+          getFillColor: c.land,
+          getLineColor: c.landEdge,
           lineWidthMinPixels: 1,
         }),
         new GeoJsonLayer({
@@ -207,17 +213,17 @@ export class MapView3d {
           stroked: true,
           extruded: true,
           getElevation: 900,
-          getFillColor: [17, 26, 40, 255],
-          getLineColor: [56, 225, 255, 200],
+          getFillColor: c.country,
+          getLineColor: c.countryEdge,
           lineWidthMinPixels: 2,
-          material: { ambient: 0.6, diffuse: 0.5, shininess: 8, specularColor: [40, 60, 80] },
+          material: { ambient: 0.6, diffuse: 0.5, shininess: 8, specularColor: c.countrySpecular },
         }),
         new GeoJsonLayer({
           id: 'lakes',
           data: this.region.lakes as never,
           filled: true,
           stroked: false,
-          getFillColor: [14, 44, 66, 255],
+          getFillColor: c.lakes,
         }),
       );
     }
@@ -228,7 +234,7 @@ export class MapView3d {
         data: LINKS,
         getSourcePosition: (l: (typeof LINKS)[number]) => [CITIES[l.from].lng, CITIES[l.from].lat, 1200],
         getTargetPosition: (l: (typeof LINKS)[number]) => [CITIES[l.to].lng, CITIES[l.to].lat, 1200],
-        getColor: [56, 225, 255, Math.round(50 * Math.max(0.25, this.travel()))],
+        getColor: [...c.routes, Math.round(c.routeAlpha * Math.max(0.25, this.travel()))],
         getWidth: 1.5,
         widthUnits: 'pixels',
       }),
@@ -238,7 +244,8 @@ export class MapView3d {
         getPosition: (t) => [t.position[0], t.position[1], 1400],
         getRadius: 2.6,
         radiusUnits: 'pixels',
-        getFillColor: (t) => (t.infected ? [255, 61, 90, 255] : [200, 240, 255, 200]),
+        getFillColor: (t) => (t.infected ? [255, 61, 90, 255] : c.traveller),
+        updateTriggers: { getFillColor: theme },
       }),
       new ScatterplotLayer<CityPoint>({
         id: 'footprints',
@@ -249,10 +256,10 @@ export class MapView3d {
         getPosition: (p) => [p.city.lng, p.city.lat, 1000],
         getRadius: (p) => Math.sqrt(p.city.population) * 11,
         getFillColor: (p) => prevalenceColor(p.prevalence, 40),
-        getLineColor: (p) => (p.city.id === selected ? [56, 225, 255, 255] : prevalenceColor(p.prevalence, 160)),
+        getLineColor: (p) => (p.city.id === selected ? c.selected : prevalenceColor(p.prevalence, 160)),
         getLineWidth: (p) => (p.city.id === selected ? 3 : 1.2),
         lineWidthUnits: 'pixels',
-        updateTriggers: { getFillColor: tick, getLineColor: [tick, selected], getLineWidth: selected },
+        updateTriggers: { getFillColor: tick, getLineColor: [tick, selected, theme], getLineWidth: selected },
       }),
       new ScatterplotLayer<CityPoint>({
         id: 'pulses',
@@ -287,15 +294,15 @@ export class MapView3d {
         fontWeight: 600,
         fontSettings: { sdf: true, fontSize: 64, buffer: 6 },
         outlineWidth: 3,
-        outlineColor: [5, 7, 11, 230],
+        outlineColor: c.labelOutline,
         getPosition: (p) => [p.city.lng, p.city.lat, 1000],
         getText: (p) => p.city.name[lang],
         getSize: (p) => (p.city.population > 80_000 ? 14 : 12),
-        getColor: (p) => (p.city.id === selected ? [56, 225, 255, 255] : [214, 224, 238, 235]),
+        getColor: (p) => (p.city.id === selected ? c.selected : c.label),
         getTextAnchor: (p) => LABEL_PLACEMENT[p.city.id]?.anchor ?? 'middle',
         getAlignmentBaseline: (p) => (LABEL_PLACEMENT[p.city.id] ? 'center' : 'top'),
         getPixelOffset: (p) => LABEL_PLACEMENT[p.city.id]?.offset ?? [0, 14],
-        updateTriggers: { getText: lang, getColor: selected },
+        updateTriggers: { getText: lang, getColor: [selected, theme] },
         parameters: { depthCompare: 'always', depthWriteEnabled: false },
       }),
     );

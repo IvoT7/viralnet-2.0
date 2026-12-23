@@ -74,8 +74,8 @@ viralnet/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
 │           │   ├── auth/           Auth service (signals, JWT in localStorage), authInterceptor, authGuard/adminGuard/guestGuard
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
-│           │   ├── theme.ts        state colours (S/E/I/R/D/V), intervention colours, CHART_COLORS per theme, helpers
-│           │   └── color-scheme.ts ColorScheme service: light/dark theme (signals, localStorage, <html data-theme>, forceDark)
+│           │   ├── theme.ts        state colours (S/E/I/R/D/V), intervention colours, CHART_COLORS and MAP_COLORS per theme, helpers
+│           │   └── color-scheme.ts ColorScheme service: light/dark theme (signals, localStorage, <html data-theme>)
 │           ├── shared/             vn-chart (chart.ts; the ECharts library is in echarts.ts, loaded lazily), vn-slider (ControlValueAccessor), vnCountUp, vnReveal, toasts, logo
 │           └── features/
 │               ├── landing/        home page + hero-sim.ts (agent-based canvas animation)
@@ -134,7 +134,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 34, server 58 unit + 18 API + 21 database, web 49, browser (Playwright) 59. Never lower it; add tests with new logic.
+Current test count: engine 34, server 58 unit + 18 API + 21 database, web 51, browser (Playwright) 63. Never lower it; add tests with new logic.
 
 ---
 
@@ -181,9 +181,9 @@ Current test count: engine 34, server 58 unit + 18 API + 21 database, web 49, br
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login and register, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard and the Command Center start screen, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
-- **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero); the Command Center map is dark-only (`ColorScheme.forceDark`, set by the app shell on `/command`).
+- **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
 ### Hosting / deploy
 - Netlify builds `npm run build -w @viralnet/web`, publishes `apps/web/dist/web/browser`, package directory `apps/web`.
@@ -229,7 +229,7 @@ Current test count: engine 34, server 58 unit + 18 API + 21 database, web 49, br
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard: axe + keyboard tests in CI, Dec 2026; Command Center start screen also passes axe, in-game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, Command Center start screen: axe + keyboard tests in CI, Dec 2026; Command Center in game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -251,7 +251,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Now, for version 1.0 (goal: Wednesday 2026-12-23, in the evening).** Ivo's modules are finished. What is still missing is Konstantin's, and he builds it (decided 2026-12-22, see `docs/decisions.md`). What is not ready by then stays out of version 1.0. Suggested order, small and visible things first (Konstantin decides):
 1. ✅ Leaderboard (FR-10), done 2026-12-23.
-2. Light Command Center (NFR-03): full plan in Phase 2 below.
+2. ✅ Light Command Center (NFR-03), done 2026-12-23.
 3. Profile (FR-02): show the run history (the API has it: `GET /api/scenarios/:id/runs`), then achievements.
 4. Admin (FR-16–18): change roles, edit pathogens and regions, activity overview.
 5. Real vaccine escape (FR-09 follow-up): full plan in Phase 2 below.
@@ -278,15 +278,8 @@ Each person builds **both frontend and backend** of their modules, so each can b
   5. Tests in `engine.spec.ts`: an escape returns about half of `V` to S; S+E+I+R+D always equals the population; after an escape the same vaccination speed protects fewer people per day; the existing mutation tests and "acting saves lives" still pass. The do-nothing baseline has no vaccination, so "lives saved" stays fair.
   Then update the FR-09 entry in `docs/decisions.md`.
 - Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
-- ✅ Light/dark theme toggle (NFR-03), Dec 2026. The Command Center stays dark for now (plan below).
-- **Command: light theme (NFR-03 follow-up, Command owner = Konstantin).**
-  Every page switches between light and dark except `/command`, which looks odd next to the rest. Today the app shell keeps it dark on purpose: `app.ts` sets `ColorScheme.forceDark` on `/command`, `app.html` hides the sun/moon button there, and the early script in `apps/web/src/index.html` skips `/command`. Suggested steps (check them, and use a better way if you find one):
-  1. `features/command/command.css`: replace the ~30 hard-coded colours with the tokens from `styles.css` (`--bg`, `--panel`, `--border`, `--hover`, `--subtle`, `--track`, `--overlay`, `--shadow`, `--bad-text`…). Keep the state colours (S/E/I/R/D/V) and the accent. The page background (`#04060a` + grid lines in `rgba(255,255,255,0.018)`) becomes `var(--bg)` + grid lines in `var(--subtle)`. Panels `#1a2331`/`#141c28` → `var(--panel)`/`var(--subtle)`; white text `#fff` → `var(--text)`.
-  2. `map-view.ts` (deck.gl): its colours are RGB arrays, not CSS, so tokens don't reach them. Add a `MAP_COLORS = { dark, light }` table in `core/theme.ts` next to `CHART_COLORS` (land fill + edge, Macedonia fill + edge, lakes, travel arcs, idle dots, labels + label outline, tooltip background/border/text). Inject `ColorScheme` and read `MAP_COLORS[scheme.effective()]` where the layers are built, so the map redraws when the theme changes. Light idea: land `#e6ebf1`, Macedonia `#f7f9fb` with an accent edge, lakes `#bfe3f2`, labels dark with a white outline, columns keep the prevalence colours.
-  3. `command.ts`: the ECharts tooltip colours (`rgba(12,17,26,0.96)`, `#273345`) → `ColorScheme.chartColors()`, like `lab-charts.ts`; the grade colours can stay. `command.html`: the inline `color: #ff6b81` → a class with the I state colour.
-  4. Turn it on: remove the `forceDark` effect from `app.ts` (then `forceDark` itself, if nothing else uses it), show the button on `/command` in `app.html`, and drop the `/command` check from the script in `index.html`. Update the Design rule in §5.
-  5. Check both themes at 1280 px and 390 px (the map, the side panels, the end screen, the news ticker). Keep `command.css` under the 12 kB warning (it is 10 kB now).
-  6. Test: a unit test that `MAP_COLORS` has the same keys for both themes, and a `color-scheme.spec.ts` case if `forceDark` changes.
+- ✅ Light/dark theme toggle (NFR-03), Dec 2026, on every page including the Command Center (2026-12-23).
+- ✅ **Command: light theme (NFR-03)**, built by Konstantin on 2026-12-23. `command.css` uses the theme tokens, the map takes its colours from `MAP_COLORS`, the charts and grade colours follow the theme, and `ColorScheme.forceDark` is gone (the sun/moon button shows on `/command` too). See `docs/decisions.md`, 2026-12-23.
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
 - Socket.IO gateway in NestJS; server runs `stepGame` with the shared engine (no cheating).

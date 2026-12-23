@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — The Command Center follows the light theme too (NFR-03)
+Built by Konstantin, following the plan from 2026-12-21.
+- `command.css` uses the shared tokens instead of about 30 dark-only colours. The red and green tints, the yellow budget bar and the red news label stay, because they work on both backgrounds.
+- The deck.gl map draws on a WebGL canvas, so it gets its colours from a `MAP_COLORS` table in `core/theme.ts` (one set per theme) and reads the theme on every frame. The dark set is exactly the old map. In the light set Macedonia is a light blue-grey, because the map's lighting makes the raised country brighter than its colour and a near-white one came out flat white. The city columns keep their blue → red colours in both themes.
+- The small charts and the big grade letter on the end screen take their colours from the theme as well (a cyan B or amber C on white was hard to read).
+- `ColorScheme.forceDark` and `effective` are removed, because nothing else used them. The landing hero still stays dark with `.theme-dark`.
+- The start screen is now part of the axe checks. In light, small `.faint` text in the Command Center gets `--text-2` instead of `--text-3` (4.5:1 contrast); the dark look is unchanged. The check is marked slow, because the 3D map keeps drawing behind the dialog and axe needs more time when many tests run at once. *(Active)*
+
 ### 2026-12-23 — Leaderboard: the server replays every game, scores go in their own table (FR-10)
 Built by Konstantin.
 - **The browser never sends a score.** It sends the setup (disease, starting city, difficulty), the seed and the moves (`{ day, policyId }`, each accepted toggle in order). The server replays the game with the engine's `replayGame` and saves the score it gets itself. A move the game would refuse makes the whole game invalid (400). Checked in the browser: the end screen showed 788 and the server saved 788.
@@ -41,7 +49,7 @@ Ivo: the course has given no deadline and there is no presentation. He wants the
 Ivo's choice: all user-visible text, the API's country names, code comments and docs say **"Македонија"** (MK) and **"Macedonia"** (EN), never "Северна Македонија" / "North Macedonia". Only data keys from outside sources keep their own spelling, because code matches them exactly: Our World in Data's CSV `location` ("North Macedonia") and the Natural Earth map file (its name is never shown). The approved `docs/specification.md` is left as it was approved. *(Active)*
 
 ### 2026-12-21 — The Command Center gets a light version too, built by Konstantin
-Every page switches between light and dark except `/command`, which looks out of place. Ivo decided that **Konstantin** builds the light version, because the Command Center is his module and the who-built-what split must stay clear for the professor. A step-by-step plan is in CLAUDE.md §9 ("Command: light theme"). If it is not done before the presentation, Ivo will raise it again. *(Planned)*
+Every page switches between light and dark except `/command`, which looks out of place. Ivo decided that **Konstantin** builds the light version, because the Command Center is his module and the who-built-what split must stay clear for the professor. A step-by-step plan is in CLAUDE.md §9 ("Command: light theme"). If it is not done before the presentation, Ivo will raise it again. *(Done 2026-12-23, see above)*
 
 ### 2026-12-21 — Real COVID-19 data (M5, FR-14/15): a bundled Our World in Data file, and β from the growth rate
 - **Source:** Our World in Data's cases/deaths file (WHO numbers), as the spec says. For Macedonia it is **weekly** (WHO reports on Sundays) and **final** (no updates since August 2024). The Macedonia rows are kept in the repo (`apps/server/data/covid/`, CC BY 4.0, credited on the page). Why a file in the repo and not a download on every start: the numbers no longer change, CI and tests work offline, and Render/Neon need no manual import step.
