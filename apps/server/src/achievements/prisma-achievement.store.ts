@@ -34,6 +34,10 @@ export class PrismaAchievementStore implements AchievementStore, OnModuleInit {
       skipDuplicates: true,
     });
   }
+
+  async countEarned(): Promise<number> {
+    return this.prisma.userAchievement.count();
+  }
 }
 
 export async function syncAchievements(prisma: PrismaClient): Promise<void> {

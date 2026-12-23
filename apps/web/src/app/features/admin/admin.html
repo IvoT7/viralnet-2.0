@@ -5,6 +5,32 @@
   </header>
 
   <section class="panel panel-pad">
+    <h2 class="panel-title">{{ 'admin.activity' | t }}</h2>
+    @if (activity.error()) {
+      <p class="muted">{{ 'saved.offline' | t }}</p>
+    } @else if (activity.value(); as a) {
+      <div class="kpi-grid">
+        @for (tile of tiles(a); track tile.key) {
+          <div class="kpi">
+            <span class="kpi-label">{{ tile.key | t }}</span>
+            <span class="kpi-value">{{ tile.total | num }}</span>
+            <span class="kpi-sub">
+              @if (tile.lastWeek !== null) {
+                {{ 'admin.lastWeek' | t: { count: tile.lastWeek } }}
+              }
+              @if (tile.key === 'admin.kpiUsers') {
+                · {{ 'admin.admins' | t: { count: a.users.admins } }}
+              }
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="muted kpi-placeholder">{{ 'profile.loading' | t }}</p>
+    }
+  </section>
+
+  <section class="panel panel-pad">
     <h2 class="panel-title">{{ 'admin.users' | t }} ({{ users.value().length }})</h2>
     @if (users.error()) {
       <p class="muted">{{ 'saved.offline' | t }}</p>

@@ -134,6 +134,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
 | GET | `/api/users` | All users, **admin only** |
 | PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
+| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, games and achievements, each with how many were added this week |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
 | GET | `/api/scenarios` | All scenarios, **admin only** |

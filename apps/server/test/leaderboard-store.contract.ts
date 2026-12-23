@@ -93,6 +93,9 @@ export function describeLeaderboardStore(
       expect(games.map((e) => e.id)).toEqual([second.id, first.id]);
       expect(games[0]).not.toHaveProperty('moves');
       expect(await store.listByUser('not-a-user')).toEqual([]);
+      const everyone = (await store.listAll()).filter((e) => [ana, boris].includes(e.userId));
+      expect(everyone).toHaveLength(3);
+      expect(everyone[0].id).toBe(second.id);
     });
 
     it('deletes a game', async () => {

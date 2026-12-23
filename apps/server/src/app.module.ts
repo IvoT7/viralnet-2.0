@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { achievementStoreProvider } from './achievements/achievement-store.provider.js';
 import { AchievementsController } from './achievements/achievements.controller.js';
 import { AchievementsService } from './achievements/achievements.service.js';
+import { ActivityService } from './admin/activity.service.js';
+import { AdminController } from './admin/admin.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CovidModule } from './covid/covid.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -19,8 +21,16 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
  */
 @Module({
   imports: [DatabaseModule, AuthModule, CovidModule, LeaderboardModule],
-  controllers: [HealthController, PathogensController, ScenariosController, AchievementsController],
-  // Achievements live here because they read the scenarios too (and the games, exported by LeaderboardModule).
-  providers: [ScenariosService, scenarioStoreProvider, RegionsSync, AchievementsService, achievementStoreProvider],
+  controllers: [HealthController, PathogensController, ScenariosController, AchievementsController, AdminController],
+  // Achievements and the admin overview live here because they read the scenarios too
+  // (and the games, exported by LeaderboardModule).
+  providers: [
+    ScenariosService,
+    scenarioStoreProvider,
+    RegionsSync,
+    AchievementsService,
+    achievementStoreProvider,
+    ActivityService,
+  ],
 })
 export class AppModule {}

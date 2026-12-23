@@ -4,14 +4,28 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { API_URL } from '../../core/api/api-url';
 import { Auth, type Role, type User } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
-import { TranslatePipe } from '../../core/i18n/pipes';
+import { NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
 
-/** /admin (adminGuard): M6 Administration. Accounts and roles (FR-17). */
+interface Count {
+  total: number;
+  lastWeek: number;
+}
+
+/** GET /api/admin/activity (see apps/server/src/admin/activity.service.ts). */
+export interface Activity {
+  users: Count & { admins: number };
+  scenarios: Count;
+  runs: Count;
+  games: Count;
+  achievements: { total: number };
+}
+
+/** /admin (adminGuard): M6 Administration. Activity (FR-18), accounts and roles (FR-17). */
 @Component({
   selector: 'vn-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DatePipe],
+  imports: [TranslatePipe, DatePipe, NumberPipe],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -23,6 +37,18 @@ export class Admin {
   protected readonly auth = inject(Auth);
 
   protected readonly users = httpResource<User[]>(() => `${this.apiUrl}/users`, { defaultValue: [] });
+  protected readonly activity = httpResource<Activity>(() => `${this.apiUrl}/admin/activity`);
+
+  /** The tiles, in order: dictionary key and the numbers. */
+  protected tiles(a: Activity): { key: string; total: number; lastWeek: number | null }[] {
+    return [
+      { key: 'admin.kpiUsers', ...a.users },
+      { key: 'admin.kpiScenarios', ...a.scenarios },
+      { key: 'admin.kpiRuns', ...a.runs },
+      { key: 'admin.kpiGames', ...a.games },
+      { key: 'admin.kpiAchievements', total: a.achievements.total, lastWeek: null },
+    ];
+  }
 
   protected isMe(u: User): boolean {
     return u.id === this.auth.user()?.id;
@@ -35,6 +61,7 @@ export class Admin {
       next: () => {
         this.toast.show(this.i18n.t('admin.roleChanged', { name: u.displayName }), 'success');
         this.users.reload();
+        this.activity.reload();
       },
       error: () => {
         this.toast.show(this.i18n.t('admin.failed'), 'danger');

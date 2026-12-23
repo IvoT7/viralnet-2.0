@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { API_URL } from '../../core/api/api-url';
 import { Auth, type User } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
-import { Admin } from './admin';
+import { Admin, type Activity } from './admin';
 
 const API = 'http://api.test/api';
 const user = (id: string, displayName: string, role: User['role']): User => ({
@@ -15,6 +15,14 @@ const user = (id: string, displayName: string, role: User['role']): User => ({
   role,
   createdAt: '2026-12-20T10:00:00.000Z',
 });
+
+const activity: Activity = {
+  users: { total: 12, lastWeek: 3, admins: 2 },
+  scenarios: { total: 40, lastWeek: 5 },
+  runs: { total: 1234, lastWeek: 50 },
+  games: { total: 9, lastWeek: 9 },
+  achievements: { total: 17 },
+};
 
 function setupAdmin() {
   TestBed.configureTestingModule({
@@ -43,6 +51,7 @@ describe('Admin page (/admin): users and roles', () => {
     const { fixture, http, el } = setupAdmin();
     await settle(fixture);
     http.expectOne(`${API}/users`).flush([user('me', 'Konstantin', 'admin'), user('u2', 'Ana', 'user')]);
+    http.expectOne(`${API}/admin/activity`).flush(activity);
     await settle(fixture);
 
     const selects = el.querySelectorAll<HTMLSelectElement>('select');
@@ -56,6 +65,23 @@ describe('Admin page (/admin): users and roles', () => {
     req.flush(user('u2', 'Ana', 'admin'));
     await settle(fixture);
     http.expectOne(`${API}/users`).flush([user('me', 'Konstantin', 'admin'), user('u2', 'Ana', 'admin')]);
+    http.expectOne(`${API}/admin/activity`).flush(activity);
+    http.verify();
+  });
+
+  it('shows the activity overview (FR-18)', async () => {
+    const { fixture, http, el } = setupAdmin();
+    await settle(fixture);
+    http.expectOne(`${API}/users`).flush([]);
+    http.expectOne(`${API}/admin/activity`).flush(activity);
+    await settle(fixture);
+    const tiles = el.querySelectorAll('.kpi');
+    expect(tiles).toHaveLength(5);
+    expect(tiles[0].textContent).toContain('12');
+    expect(tiles[0].textContent).toContain('+3 this week');
+    expect(tiles[0].textContent).toContain('2 admins');
+    expect(tiles[2].textContent).toContain('1,234');
+    expect(tiles[4].textContent).toContain('17');
     http.verify();
   });
 });

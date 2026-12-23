@@ -47,6 +47,15 @@ export class PrismaLeaderboardStore implements LeaderboardStore {
     return rows.map(toEntry);
   }
 
+  async listAll(): Promise<LeaderboardEntry[]> {
+    const rows = await this.prisma.leaderboardEntry.findMany({
+      orderBy: { createdAt: 'desc' },
+      omit: { moves: true },
+      include: WITH_NAME,
+    });
+    return rows.map(toEntry);
+  }
+
   async delete(id: string): Promise<void> {
     if (UUID.test(id)) await this.prisma.leaderboardEntry.deleteMany({ where: { id } });
   }

@@ -142,6 +142,25 @@ describe('Auth + ownership (e2e)', () => {
     await request(app.getHttpServer()).get('/api/users').set('Authorization', `Bearer ${user.token}`).expect(403);
   });
 
+  it('shows the activity overview to admins only (FR-18)', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'admin@viralnet.test', password: 'password123' })
+      .expect(200);
+    const user = (await register('activity@viralnet.test').expect(201)).body.token as string;
+    await request(app.getHttpServer()).get('/api/admin/activity').expect(401);
+    await request(app.getHttpServer()).get('/api/admin/activity').set('Authorization', `Bearer ${user}`).expect(403);
+    const res = await request(app.getHttpServer())
+      .get('/api/admin/activity')
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .expect(200);
+    expect(res.body.users.total).toBeGreaterThanOrEqual(2);
+    expect(res.body.users.admins).toBeGreaterThanOrEqual(1);
+    expect(typeof res.body.scenarios.total).toBe('number');
+    expect(res.body).toHaveProperty('games.lastWeek');
+    expect(res.body).toHaveProperty('achievements.total');
+  });
+
   it('rejects a duplicate email and a weak password', async () => {
     await register('dup@viralnet.test').expect(201);
     await register('dup@viralnet.test').expect(409);

@@ -41,3 +41,13 @@ td {
 .note {
   margin: 12px 0 0;
 }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+/* Same height as the tiles, so the page does not jump when they arrive. */
+.kpi-placeholder {
+  min-height: 96px;
+  margin: 0;
+}
