@@ -47,6 +47,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported, already immune) and a button to open it in the Lab
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
+**Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
+
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
 ## Tech stack

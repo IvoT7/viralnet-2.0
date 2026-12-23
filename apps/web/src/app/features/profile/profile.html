@@ -118,8 +118,36 @@
     </section>
 
     <section class="panel panel-pad">
-      <h2 class="panel-title">{{ 'profile.achievements' | t }}</h2>
-      <p class="muted">{{ 'profile.achievementsSoon' | t }}</p>
+      <div class="section-head">
+        <h2 class="panel-title">{{ 'profile.achievements' | t }}</h2>
+        @if (achievements.hasValue() && achievements.value().length) {
+          <span class="badge badge-muted mono">{{ earnedCount() }} / {{ achievements.value().length }}</span>
+        }
+      </div>
+      @if (achievements.error()) {
+        <p class="muted">{{ 'saved.offline' | t }}</p>
+      } @else if (achievements.isLoading() && !achievements.hasValue()) {
+        <p class="muted">{{ 'profile.loading' | t }}</p>
+      } @else {
+        <ul class="ach-grid">
+          @for (a of achievements.value(); track a.id) {
+            <li class="ach" [class.earned]="a.earned">
+              <span class="ach-icon" aria-hidden="true">{{ icons[a.id] }}</span>
+              <span class="ach-body">
+                <span class="ach-title">{{ 'ach.' + a.id + '.title' | t }}</span>
+                <span class="ach-desc">{{ 'ach.' + a.id + '.desc' | t }}</span>
+                <span class="ach-state mono">
+                  @if (a.earned) {
+                    {{ 'ach.earnedOn' | t }} {{ a.earnedAt | date: 'dd.MM.yyyy' }}
+                  } @else {
+                    {{ 'ach.locked' | t }}
+                  }
+                </span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
     </section>
   }
 </div>

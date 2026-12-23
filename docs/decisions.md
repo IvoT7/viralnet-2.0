@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — Profile history and achievements (FR-02)
+Built by Konstantin.
+- **History on the profile:** your Command Center games (new `GET /api/leaderboard/mine`, every game, not only the best) and, for each saved scenario, its server runs from `simulation_runs` (the existing `GET /api/scenarios/:id/runs`, loaded only when you open that scenario).
+- **8 achievements**, worked out from your submitted games and saved scenarios: first game, outbreak stopped, grade S, A or better on hard, 1,000 lives saved in one game, every disease played, first scenario, five scenarios. The rules are in `apps/server/src/achievements/achievements.ts`; the names are synced into `achievements` on start (like pathogens) and what you earned goes in `user_achievements` with the date. Both tables were already in the schema.
+- **Checked when asked, not on every event.** `GET /api/achievements/mine` looks at your games and scenarios, saves the new ones and marks them `isNew`. Why: the scenarios belong to Ivo's module, and this way neither the Lab nor the scenarios API had to change. The end screen asks right after a game is submitted and shows a toast for each new achievement. Trade-off: a scenario achievement gets its date when you next open the profile or finish a game, not the moment you saved the scenario.
+- Only games played through the leaderboard count, because those are the ones the server has replayed. *(Active)*
+
 ### 2026-12-23 — The Command Center follows the light theme too (NFR-03)
 Built by Konstantin, following the plan from 2026-12-21.
 - `command.css` uses the shared tokens instead of about 30 dark-only colours. The red and green tints, the yellow budget bar and the red news label stay, because they work on both backgrounds.

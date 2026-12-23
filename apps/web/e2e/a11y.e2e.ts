@@ -8,8 +8,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register, leaderboard, and the Command Center's start screen.
- * The Command Center during a game (deck.gl map) and the profile/admin pages are not in the list yet.
+ * Pages: home, Lab, real data, login, register, leaderboard, profile, and the Command Center's start
+ * screen. The Command Center during a game (deck.gl map) and the admin page are not in the list yet.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -100,6 +100,16 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), token);
       await page.goto('/leaderboard');
       await expect(page.getByRole('table').getByText('you')).toBeVisible();
+    },
+  },
+  {
+    name: 'profile with a game and an achievement',
+    open: async (page) => {
+      const token = await leaderboardPlayer(page);
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), token);
+      await page.goto('/profile');
+      await expect(page.locator('.ach.earned').first()).toBeVisible();
+      await expect(page.getByText('My games')).toBeVisible();
     },
   },
   {

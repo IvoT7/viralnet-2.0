@@ -73,6 +73,7 @@ describe('Profile page (/profile)', () => {
         createdAt: '2026-12-22T10:00:00.000Z',
       },
     ]);
+    http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain('My games');
     expect(el.textContent).toContain('Measles');
@@ -112,8 +113,29 @@ describe('Profile page (/profile)', () => {
     await settle(fixture);
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain("You haven't submitted a game yet");
+    http.verify();
+  });
+
+  it('shows every achievement, the earned ones with their date', async () => {
+    const { fixture, http, el } = setup();
+    await settle(fixture);
+    http.expectOne(`${API}/scenarios/mine`).flush([]);
+    http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/achievements/mine`).flush([
+      { id: 'first_game', earned: true, earnedAt: '2026-12-23T09:00:00.000Z', isNew: false },
+      { id: 'grade_s', earned: false, earnedAt: null, isNew: false },
+    ]);
+    await settle(fixture);
+    const cards = el.querySelectorAll('.ach');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].classList.contains('earned')).toBe(true);
+    expect(cards[0].textContent).toContain('First term');
+    expect(cards[0].textContent).toContain('23.12.2026');
+    expect(cards[1].textContent).toContain('locked');
+    expect(el.textContent).toContain('1 / 2');
     http.verify();
   });
 });

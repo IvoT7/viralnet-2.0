@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CITIES, type EnsembleResult, PATHOGENS } from '@viralnet/engine';
 import { API_URL } from '../../core/api/api-url';
@@ -9,6 +9,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
 import type { LeaderboardEntry } from '../command/leaderboard-api';
+import { ACHIEVEMENT_ICONS, AchievementsApi, type AchievementStatus } from './achievements-api';
 import type { SavedScenario } from '../lab/scenario-api';
 import { ScenarioApi } from '../lab/scenario-api';
 
@@ -41,6 +42,12 @@ export class Profile {
   protected readonly scenarios = httpResource<SavedScenario[]>(() => `${this.apiUrl}/scenarios/mine`, {
     defaultValue: [],
   });
+
+  /** All achievements, earned or not. Asking also saves any you have just earned. */
+  private readonly achievementsUrl = inject(AchievementsApi).url;
+  protected readonly achievements = httpResource<AchievementStatus[]>(() => this.achievementsUrl, { defaultValue: [] });
+  protected readonly earnedCount = computed(() => this.achievements.value().filter((a) => a.earned).length);
+  protected readonly icons = ACHIEVEMENT_ICONS;
 
   /** Your Command Center games, newest first. */
   protected readonly games = httpResource<LeaderboardEntry[]>(() => `${this.apiUrl}/leaderboard/mine`, { defaultValue: [] });
