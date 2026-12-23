@@ -81,6 +81,20 @@ describe('Leaderboard (e2e)', () => {
     expect(list.body[0]).not.toHaveProperty('moves');
   });
 
+  it('awards achievements from the games, and says which ones are new', async () => {
+    const dana = await register('dana@leaderboard.test', 'Дана');
+    const before = await request(app.getHttpServer()).get('/api/achievements/mine').set('Authorization', `Bearer ${dana}`).expect(200);
+    expect(before.body.every((a: { earned: boolean }) => !a.earned)).toBe(true);
+
+    await request(app.getHttpServer()).post('/api/leaderboard').set('Authorization', `Bearer ${dana}`).send(game).expect(201);
+    const after = await request(app.getHttpServer()).get('/api/achievements/mine').set('Authorization', `Bearer ${dana}`).expect(200);
+    expect(after.body.find((a: { id: string }) => a.id === 'first_game')).toMatchObject({ earned: true, isNew: true });
+
+    const again = await request(app.getHttpServer()).get('/api/achievements/mine').set('Authorization', `Bearer ${dana}`).expect(200);
+    expect(again.body.find((a: { id: string }) => a.id === 'first_game')).toMatchObject({ earned: true, isNew: false });
+    await request(app.getHttpServer()).get('/api/achievements/mine').expect(401);
+  });
+
   it('rejects games that could not have been played', async () => {
     const vesna = await register('vesna@leaderboard.test', 'Весна');
     const res = await request(app.getHttpServer())
