@@ -83,6 +83,18 @@ export function describeLeaderboardStore(
       expect(await store.top('hard', 1)).toHaveLength(1);
     });
 
+    it("lists all of one player's games, newest first", async () => {
+      const ana = await makeUser('Ana');
+      const boris = await makeUser('Boris');
+      const first = await add(game(ana, 300));
+      await add(game(boris, 900));
+      const second = await add(game(ana, 700, { difficulty: 'easy' }));
+      const games = await store.listByUser(ana);
+      expect(games.map((e) => e.id)).toEqual([second.id, first.id]);
+      expect(games[0]).not.toHaveProperty('moves');
+      expect(await store.listByUser('not-a-user')).toEqual([]);
+    });
+
     it('deletes a game', async () => {
       const ana = await makeUser('Ana');
       const entry = await add(game(ana, 500));

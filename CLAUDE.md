@@ -88,7 +88,8 @@ viralnet/
 │               │                   leaderboard-api.ts (submit a game, list URL)
 │               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
-│               ├── profile/        profile (user + saved scenarios via httpResource)
+│               ├── profile/        profile: saved scenarios + their server runs, your games, achievements (httpResource);
+│               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
 │               └── admin/          admin (users list, admins only)
 ├── apps/server/                    NestJS API (@viralnet/server)
 │   ├── prisma/schema.prisma         database model (12 tables from spec §7 + leaderboard_entries) + prisma/migrations/
@@ -99,6 +100,7 @@ viralnet/
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
 │             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
+│             achievements/ (FR-02: 8 rules from games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
 │   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
@@ -134,7 +136,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 34, server 58 unit + 18 API + 21 database, web 51, browser (Playwright) 63. Never lower it; add tests with new logic.
+Current test count: engine 34, server 68 unit + 19 API + 25 database, web 54, browser (Playwright) 67. Never lower it; add tests with new logic.
 
 ---
 
@@ -181,7 +183,7 @@ Current test count: engine 34, server 58 unit + 18 API + 21 database, web 51, br
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard and the Command Center start screen, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile and the Command Center start screen, in both themes, at 1280 and 390 px, plus keyboard tests. Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
@@ -211,7 +213,7 @@ Current test count: engine 34, server 58 unit + 18 API + 21 database, web 51, br
 | ID | Module | Requirement | Status |
 | --- | --- | --- | --- |
 | FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
-| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | 🟡 profile + saved scenarios done; run history in the API, not shown yet; achievements missing |
+| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 8 achievements (Konstantin, 2026-12-23) |
 | FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
@@ -229,7 +231,7 @@ Current test count: engine 34, server 58 unit + 18 API + 21 database, web 51, br
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, Command Center start screen: axe + keyboard tests in CI, Dec 2026; Command Center in game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, Command Center start screen: axe + keyboard tests in CI, Dec 2026; Command Center in game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -252,7 +254,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Now, for version 1.0 (goal: Wednesday 2026-12-23, in the evening).** Ivo's modules are finished. What is still missing is Konstantin's, and he builds it (decided 2026-12-22, see `docs/decisions.md`). What is not ready by then stays out of version 1.0. Suggested order, small and visible things first (Konstantin decides):
 1. ✅ Leaderboard (FR-10), done 2026-12-23.
 2. ✅ Light Command Center (NFR-03), done 2026-12-23.
-3. Profile (FR-02): show the run history (the API has it: `GET /api/scenarios/:id/runs`), then achievements.
+3. ✅ Profile (FR-02), done 2026-12-23: game history, server runs per scenario, achievements.
 4. Admin (FR-16–18): change roles, edit pathogens and regions, activity overview.
 5. Real vaccine escape (FR-09 follow-up): full plan in Phase 2 below.
 6. Multiplayer (FR-11–13): the biggest part, only when the rest is done.
@@ -262,7 +264,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Phase 1 — core (next)**
 1. ✅ `docker-compose.yml` with PostgreSQL; Prisma in `apps/server`; schema from `docs/specification.md` §7 (all 12 tables) — Dec 2026.
 2. ✅ `ScenariosService` on Prisma through `ScenarioStore` (same method contract, now async) — Dec 2026. `pathogens` and `regions` are filled from the engine on start; runs are saved to `simulation_runs` (the Lab runs every saved scenario on the server too and shows that the result is the same).
-3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin's next: achievements + run history on the profile, role changes in admin.
+3. ✅ Auth (Dec 2026, built by Claude at Ivo's request; Konstantin owns it and reviews it): register/login/logout, bcrypt, JWT, roles, rate limit; Angular: `/login`, `/register`, `authGuard`, `adminGuard`, `authInterceptor`, `/profile`, `/admin` (users list). Konstantin added run history, game history and achievements to the profile (2026-12-23); next: role changes in admin.
 4. ✅ Lab ↔ API (Dec 2026): "Save to server" with a short link `/lab?id=CODE`, "My scenarios" (from this browser, localStorage), PDF report. Shown only when `environment.apiUrl` is set (dev), hidden on Netlify until step 5. After auth: scenarios belong to the logged-in user.
 5. ✅ Host the API (Dec 2026, Ivo chose Render + Neon, both free): `render.yaml`, CORS/proxy settings, `start:server`. Live at https://viralnet-api.onrender.com/api (health: `/api/health`). `environment.ts` points the Netlify site at it, and `main.ts` pings `/health` on page load so the sleeping free instance starts waking early.
 

@@ -47,6 +47,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported, already immune) and a button to open it in the Lab
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
+**Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
+
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
 ## Tech stack
@@ -141,7 +143,9 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
 | DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
 | GET | `/api/leaderboard?difficulty=normal&limit=20` | Command Center leaderboard: each player's best game, best first |
+| GET | `/api/leaderboard/mine` | All of your own Command Center games, newest first (logged in) |
 | POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
+| GET | `/api/achievements/mine` | Your achievements (logged in): every one, whether you have it and since when, and which ones are new |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
 | GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |

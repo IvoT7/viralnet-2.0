@@ -35,6 +35,8 @@ export interface LeaderboardStore {
    * deaths, then the earlier game.
    */
   top(difficulty: Difficulty, limit: number): Promise<LeaderboardEntry[]>;
+  /** Every game of one player, newest first (profile history, achievements). */
+  listByUser(userId: string): Promise<LeaderboardEntry[]>;
   delete(id: string): Promise<void>;
 }
 
@@ -80,6 +82,10 @@ export class InMemoryLeaderboardStore implements LeaderboardStore {
   async top(difficulty: Difficulty, limit: number): Promise<LeaderboardEntry[]> {
     const sorted = this.entries.filter((e) => e.difficulty === difficulty).sort(compareEntries);
     return bestPerPlayer(sorted, limit);
+  }
+
+  async listByUser(userId: string): Promise<LeaderboardEntry[]> {
+    return this.entries.filter((e) => e.userId === userId).reverse();
   }
 
   async delete(id: string): Promise<void> {

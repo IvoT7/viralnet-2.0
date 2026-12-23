@@ -23,6 +23,7 @@ import { Chart, type ChartOptions } from '../../shared/chart';
 import { CountUpDirective } from '../../shared/count-up.directive';
 import { ToastService } from '../../shared/toast';
 import { GameService, type Speed } from './game.service';
+import { AchievementsApi } from '../profile/achievements-api';
 import { LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
 
@@ -59,6 +60,7 @@ export class Command {
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(Auth);
   protected readonly leaderboard = inject(LeaderboardApi);
+  private readonly achievements = inject(AchievementsApi);
 
   /** Leaderboard on the end screen: idle → sending → done, or error (can try again). */
   protected readonly submitState = signal<'idle' | 'sending' | 'done' | 'error'>('idle');
@@ -157,12 +159,26 @@ export class Command {
       next: (result) => {
         this.submitResult.set(result);
         this.submitState.set('done');
+        this.announceAchievements();
       },
       error: (err: unknown) => {
         const status = err instanceof HttpErrorResponse ? err.status : -1;
         this.submitError.set(status === 429 ? 'auth.errTooMany' : status === 0 ? 'auth.errServer' : 'lead.errFailed');
         this.submitState.set('error');
       },
+    });
+  }
+
+  /** Asking for the achievements also saves the new ones; each new one gets a toast. */
+  private announceAchievements(): void {
+    this.achievements.mine().subscribe({
+      next: (list) => {
+        for (const a of list.filter((x) => x.isNew)) {
+          this.toast.show(this.i18n.t('ach.new', { title: this.i18n.t(`ach.${a.id}.title`) }), 'success', 4500);
+        }
+      },
+      // The score is saved either way; the profile shows the achievements later.
+      error: () => undefined,
     });
   }
 
