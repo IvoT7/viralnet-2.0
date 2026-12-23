@@ -149,6 +149,9 @@
                   <b>{{ variantName(i + 1) }}</b>
                   <span class="faint small"> · {{ 'cmd.day' | t }} {{ v.day }}</span>
                   <span class="variant-desc">{{ 'variant.' + v.kind | t }}</span>
+                  @if (v.lostProtection > 0) {
+                    <span class="variant-desc">{{ 'variant.lostProtection' | t: { count: (v.lostProtection | num) } }}</span>
+                  }
                 </span>
               </li>
             }

@@ -1,4 +1,4 @@
-import { createRng, type Rng } from './rng.js';
+import { binomial, createRng, type Rng } from './rng.js';
 import type { DiseaseParams } from './types.js';
 import { createWorld, nationalTotals, stepWorld, NO_MODIFIERS, type StepModifiers, type WorldState } from './world.js';
 
@@ -58,12 +58,18 @@ export interface Variant {
   day: number;
   kind: MutationKind;
   cityId: string;
+  /** People who were protected by the vaccine and are not any more (escape variant). */
+  lostProtection: number;
 }
 
-export const MUTATIONS: Record<MutationKind, { r0?: number; ifr?: number; vaccineEfficacy?: number }> = {
+export const MUTATIONS: Record<
+  MutationKind,
+  { r0?: number; ifr?: number; vaccineEfficacy?: number; lostProtection?: number }
+> = {
   contagious: { r0: 1.3 },
   deadly: { ifr: 1.6 },
-  escape: { vaccineEfficacy: 0.5 },
+  /** New vaccinations protect half as well, and about half of the people already vaccinated lose their protection. */
+  escape: { vaccineEfficacy: 0.5, lostProtection: 0.5 },
 };
 
 export const MUTATION_RULES = {
@@ -108,7 +114,20 @@ export function maybeMutate(target: Mutable, rng: Rng, testing: boolean): Varian
     ifr: Math.min(1, world.disease.ifr * (effect.ifr ?? 1)),
   };
   target.vaccineEfficacy *= effect.vaccineEfficacy ?? 1;
-  const variant: Variant = { day: world.day, kind, cityId: city.id };
+
+  // Vaccinated people are counted in R (and in V). Those who lose their protection go back to S.
+  // People who recovered from the virus keep theirs.
+  let lostProtection = 0;
+  if (effect.lostProtection) {
+    for (const c of world.cities) {
+      const lost = binomial(rng, c.V, effect.lostProtection);
+      c.V -= lost;
+      c.R -= lost;
+      c.S += lost;
+      lostProtection += lost;
+    }
+  }
+  const variant: Variant = { day: world.day, kind, cityId: city.id, lostProtection };
   variants.push(variant);
   return variant;
 }
@@ -152,6 +171,8 @@ export interface GameEvent {
   policyId?: PolicyId;
   value?: number;
   variant?: MutationKind;
+  /** For an escape variant: how many people lost their vaccine protection. */
+  count?: number;
 }
 
 export type EndReason = 'time' | 'contained' | 'trust';
@@ -311,7 +332,14 @@ export function stepGame(game: GameState): GameEvent[] {
 
   const variant = maybeMutate(game, game.mutationRng, game.active.testing);
   if (variant) {
-    events.push({ day, type: 'mutation', cityId: variant.cityId, variant: variant.kind, value: game.variants.length });
+    events.push({
+      day,
+      type: 'mutation',
+      cityId: variant.cityId,
+      variant: variant.kind,
+      value: game.variants.length,
+      ...(variant.kind === 'escape' ? { count: variant.lostProtection } : {}),
+    });
   }
 
   // Public trust: measures move it, overloaded hospitals hurt it, it slowly drifts back toward 60.
