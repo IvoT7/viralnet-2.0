@@ -467,6 +467,12 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'admin.title': { mk: 'Администрација', en: 'Administration' },
   'admin.users': { mk: 'Корисници', en: 'Users' },
   'admin.role': { mk: 'Улога', en: 'Role' },
+  'admin.roleChanged': { mk: 'Улогата на {name} е променета', en: "{name}'s role was changed" },
+  'admin.roleHint': {
+    mk: 'Промената важи веднаш. Својата улога не можеш да ја смениш, за секогаш да остане барем еден администратор.',
+    en: 'A change counts at once. You cannot change your own role, so there is always at least one admin.',
+  },
+  'admin.failed': { mk: 'Не успеа. Обиди се повторно.', en: 'That did not work. Try again.' },
 
   // ----- Lab: PDF report -----
   'pdf.button': { mk: 'PDF', en: 'PDF' },

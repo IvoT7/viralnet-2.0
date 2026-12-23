@@ -35,6 +35,14 @@ export function describeUserStore(name: string, makeStore: () => UserStore, clea
       await expect(store.insert({ email: e, displayName: 'Two', passwordHash: 'h', role: 'admin' })).rejects.toThrow();
     });
 
+    it('changes the role', async () => {
+      const user = await store.insert({ email: email(), displayName: 'Vesna', passwordHash: 'h', role: 'user' });
+      expect((await store.setRole(user.id, 'admin'))?.role).toBe('admin');
+      expect((await store.findById(user.id))?.role).toBe('admin');
+      expect(await store.setRole('00000000-0000-0000-0000-000000000000', 'admin')).toBeNull();
+      expect(await store.setRole('not-an-id', 'admin')).toBeNull();
+    });
+
     it('keeps the role', async () => {
       const admin = await store.insert({ email: email(), displayName: 'Admin', passwordHash: 'h', role: 'admin' });
       expect((await store.findById(admin.id))?.role).toBe('admin');

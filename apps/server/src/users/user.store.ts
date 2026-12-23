@@ -30,6 +30,8 @@ export interface UserStore {
   insert(data: NewUser): Promise<StoredUser>;
   /** Newest first. */
   list(): Promise<StoredUser[]>;
+  /** Changes a user's role (FR-17); null when there is no such user. */
+  setRole(id: string, role: Role): Promise<StoredUser | null>;
 }
 
 export const USER_STORE = Symbol('USER_STORE');
@@ -59,5 +61,12 @@ export class InMemoryUserStore implements UserStore {
 
   async list(): Promise<StoredUser[]> {
     return [...this.users.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async setRole(id: string, role: Role): Promise<StoredUser | null> {
+    const user = this.users.get(id);
+    if (!user) return null;
+    user.role = role;
+    return user;
   }
 }

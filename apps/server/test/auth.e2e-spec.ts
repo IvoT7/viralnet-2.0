@@ -116,6 +116,32 @@ describe('Auth + ownership (e2e)', () => {
       .expect(200);
   });
 
+  it('lets an admin change roles, and a changed role counts at once (FR-17)', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'admin@viralnet.test', password: 'password123' })
+      .expect(200);
+    const admin = login.body as { token: string; user: { id: string } };
+    const reg = await register('roles@viralnet.test', 'Roles').expect(201);
+    const user = reg.body as { token: string; user: { id: string } };
+    const setRole = (token: string, id: string, role: unknown) =>
+      request(app.getHttpServer()).patch(`/api/users/${id}/role`).set('Authorization', `Bearer ${token}`).send({ role });
+
+    await setRole(user.token, user.user.id, 'admin').expect(403);
+    await setRole(admin.token, user.user.id, 'king').expect(400);
+    await setRole(admin.token, admin.user.id, 'user').expect(400);
+    await setRole(admin.token, '00000000-0000-0000-0000-000000000000', 'admin').expect(404);
+
+    const promoted = await setRole(admin.token, user.user.id, 'admin').expect(200);
+    expect(promoted.body.role).toBe('admin');
+    expect(JSON.stringify(promoted.body)).not.toContain('passwordHash');
+    // The token still says "user", but the server checks the current role.
+    await request(app.getHttpServer()).get('/api/users').set('Authorization', `Bearer ${user.token}`).expect(200);
+
+    await setRole(admin.token, user.user.id, 'user').expect(200);
+    await request(app.getHttpServer()).get('/api/users').set('Authorization', `Bearer ${user.token}`).expect(403);
+  });
+
   it('rejects a duplicate email and a weak password', async () => {
     await register('dup@viralnet.test').expect(201);
     await register('dup@viralnet.test').expect(409);
