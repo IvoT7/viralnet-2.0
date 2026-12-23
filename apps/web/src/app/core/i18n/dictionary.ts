@@ -17,6 +17,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'nav.toLight': { mk: 'Префрли на светла тема', en: 'Switch to the light theme' },
   'nav.toDark': { mk: 'Префрли на темна тема', en: 'Switch to the dark theme' },
   'nav.login': { mk: 'Најава', en: 'Log in' },
+  'nav.leaderboard': { mk: 'Ранг-листа', en: 'Leaderboard' },
   'nav.profile': { mk: 'Мој профил', en: 'My profile' },
   'common.soon': { mk: 'наскоро', en: 'soon' },
   'common.days': { mk: 'дена', en: 'days' },
@@ -36,6 +37,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'title.login': { mk: 'Најава', en: 'Log in' },
   'title.register': { mk: 'Регистрација', en: 'Create account' },
   'title.profile': { mk: 'Мој профил', en: 'My profile' },
+  'title.leaderboard': { mk: 'Ранг-листа', en: 'Leaderboard' },
   'title.admin': { mk: 'Администрација', en: 'Administration' },
 
   // ----- Real data (M5, FR-14/15) -----
@@ -633,6 +635,31 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'end.infected': { mk: 'Вкупно заразени', en: 'Ever infected' },
   'end.budgetLeft': { mk: 'Преостанат буџет', en: 'Budget left' },
   'end.trust': { mk: 'Доверба', en: 'Trust' },
+  'lead.eyebrow': { mk: 'Командна сала', en: 'Command Center' },
+  'lead.title': { mk: 'Ранг-листа', en: 'Leaderboard' },
+  'lead.sub': {
+    mk: 'Најдобрата игра на секој играч. Серверот ја игра секоја игра повторно и сам ги пресметува поените.',
+    en: "Each player's best game. The server replays every game and works out the score itself.",
+  },
+  'lead.play': { mk: 'Играј', en: 'Play' },
+  'lead.player': { mk: 'Играч', en: 'Player' },
+  'lead.game': { mk: 'Болест · почеток', en: 'Disease · start' },
+  'lead.date': { mk: 'Датум', en: 'Date' },
+  'lead.you': { mk: 'ти', en: 'you' },
+  'lead.loading': { mk: 'Се вчитува…', en: 'Loading…' },
+  'lead.empty': {
+    mk: 'Сè уште нема игри на оваа тежина. Биди прв!',
+    en: 'No games on this difficulty yet. Be the first!',
+  },
+  'lead.note': {
+    mk: 'Подредено по поени, потоа по помалку починати, потоа по тоа кој бил прв.',
+    en: 'Sorted by score, then fewer deaths, then whoever got there first.',
+  },
+  'lead.noServer': {
+    mk: 'Ранг-листата бара сервер, а оваа верзија нема.',
+    en: 'The leaderboard needs the server, and this version has none.',
+  },
+  'lead.open': { mk: 'Види ја ранг-листата', en: 'See the leaderboard' },
   'lead.submit': { mk: 'Објави на ранг-листата', en: 'Submit to leaderboard' },
   'lead.sending': { mk: 'Се испраќа…', en: 'Sending…' },
   'lead.wakeHint': {

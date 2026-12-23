@@ -292,6 +292,7 @@
               <p class="end-board-result">
                 🏆 <b>{{ rankText(r) }}</b>
                 <span class="muted">{{ (r.best ? 'lead.newBest' : 'lead.notBest') | t }}</span>
+                <a routerLink="/leaderboard">{{ 'lead.open' | t }}</a>
               </p>
             } @else {
               <button type="button" class="btn" [disabled]="submitState() === 'sending'" (click)="submitScore()">

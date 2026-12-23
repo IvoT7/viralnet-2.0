@@ -30,6 +30,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Virus mutations: the more people are infected, the likelier a new variant (faster, deadlier or vaccine-escaping); testing & tracing halves the chance
 - Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
 - End screen with grade S–F and **lives saved compared with doing nothing**
+- **Leaderboard** (`/leaderboard`): submit a finished game when logged in. The browser sends only the moves; the server replays the game with the same engine and saves its own score, so scores can't be faked
 
 **Simulation Lab** (`/lab`)
 - 6 diseases (COVID-19, flu, measles, SARS, Ebola, Alpha-X from our first-semester project) or custom R₀, incubation, infectious period, IFR
@@ -156,7 +157,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
-| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`; with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
+| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`, `features/leaderboard/leaderboard.ts` (the URL follows the difficulty tab, so the list reloads by itself); with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
 | `@let` template variables | `features/data/data.html` |
 | Theming with signals + CSS custom properties (`<html data-theme>`) | `core/color-scheme.ts` (light/dark, saved in localStorage), tokens in `styles.css` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |

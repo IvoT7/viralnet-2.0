@@ -1,0 +1,83 @@
+.board {
+  padding-top: 36px;
+  padding-bottom: 64px;
+  display: grid;
+  gap: 18px;
+  /* Keeps the room for the list while it loads, so the footer does not jump. */
+  min-height: calc(100vh - var(--topbar-h));
+  align-content: start;
+}
+.head h1 {
+  margin: 2px 0 6px;
+  font-size: 32px;
+}
+.head p {
+  margin: 0;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.state {
+  min-height: 120px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.table .num {
+  text-align: right;
+}
+.table tr.me td {
+  background: var(--subtle);
+}
+.table tr.me td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.player {
+  font-weight: 600;
+  margin-right: 6px;
+  overflow-wrap: anywhere;
+}
+.grade {
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.grade[data-grade='S'],
+.grade[data-grade='A'] {
+  color: var(--good);
+}
+.grade[data-grade='F'] {
+  color: var(--bad-text);
+}
+.note {
+  margin: 14px 0 0;
+}
+@media (max-width: 640px) {
+  .hide-sm {
+    display: none;
+  }
+}

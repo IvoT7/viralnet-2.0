@@ -8,8 +8,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register. The Command Center (deck.gl map, a game) and the
- * profile/admin pages are not in the list yet; their owner can add them to PAGES below.
+ * Pages: home, Lab, real data, login, register, leaderboard. The Command Center (deck.gl map, a game)
+ * and the profile/admin pages are not in the list yet; their owner can add them to PAGES below.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -21,6 +21,29 @@ async function expectNoAxeProblems(page: Page): Promise<void> {
       `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
   );
   expect(problems, 'accessibility problems found by axe').toEqual([]);
+}
+
+const API = 'http://localhost:3001/api';
+let leaderboardToken: Promise<string> | undefined;
+
+/**
+ * One account per test worker with one game on the leaderboard, so the page shows a table with
+ * your own row. Registering is rate limited (10 a minute), so the account is made only once.
+ */
+function leaderboardPlayer(page: Page): Promise<string> {
+  leaderboardToken ??= (async () => {
+    const email = `a11y-${Date.now()}-${Math.random().toString(16).slice(2, 8)}@viralnet.test`;
+    const reg = await page.request.post(`${API}/auth/register`, {
+      data: { email, password: 'password123', displayName: 'Axe' },
+    });
+    const { token } = (await reg.json()) as { token: string };
+    await page.request.post(`${API}/leaderboard`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { pathogenId: 'influenza', originCityId: 'skopje', difficulty: 'normal', seed: 7, moves: [{ day: 0, policyId: 'masks' }] },
+    });
+    return token;
+  })();
+  return leaderboardToken;
 }
 
 /** Each page in the state where it shows the most (results, open panels, error messages). */
@@ -59,6 +82,15 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto('/login');
       await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    },
+  },
+  {
+    name: 'leaderboard with your own game on it',
+    open: async (page) => {
+      const token = await leaderboardPlayer(page);
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), token);
+      await page.goto('/leaderboard');
+      await expect(page.getByRole('table').getByText('you')).toBeVisible();
     },
   },
   {

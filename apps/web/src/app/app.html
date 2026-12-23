@@ -11,6 +11,9 @@
     <a routerLink="/lab" routerLinkActive="active">{{ 'nav.lab' | t }}</a>
     <a routerLink="/command" routerLinkActive="active">{{ 'nav.command' | t }}</a>
     <a routerLink="/data" routerLinkActive="active">{{ 'nav.data' | t }}</a>
+    @if (auth.enabled) {
+      <a routerLink="/leaderboard" routerLinkActive="active">{{ 'nav.leaderboard' | t }}</a>
+    }
     <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
       {{ 'nav.multiplayer' | t }} <span class="badge badge-muted">{{ 'common.soon' | t }}</span>
     </span>
@@ -19,8 +22,9 @@
   <div class="topbar-right">
     @if (auth.enabled) {
       @if (auth.user(); as user) {
-        <a class="account" routerLink="/profile" routerLinkActive="active" [attr.aria-label]="'nav.profile' | t">
+        <a class="account" routerLink="/profile" routerLinkActive="active">
           <span class="account-avatar" aria-hidden="true">{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
+          <span class="sr-only">{{ 'nav.profile' | t }}: </span>
           <span class="account-name">{{ user.displayName }}</span>
         </a>
       } @else if (auth.ready()) {
