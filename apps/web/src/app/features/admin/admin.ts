@@ -7,6 +7,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
 import { AdminPathogens } from './admin-pathogens';
+import { AdminRegions } from './admin-regions';
 
 interface Count {
   total: number;
@@ -22,11 +23,11 @@ export interface Activity {
   achievements: { total: number };
 }
 
-/** /admin (adminGuard): M6 Administration. Activity (FR-18), accounts and roles (FR-17), diseases (FR-16). */
+/** /admin (adminGuard): M6 Administration. Activity (FR-18), accounts and roles (FR-17), diseases and regions (FR-16). */
 @Component({
   selector: 'vn-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DatePipe, NumberPipe, AdminPathogens],
+  imports: [TranslatePipe, DatePipe, NumberPipe, AdminPathogens, AdminRegions],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })

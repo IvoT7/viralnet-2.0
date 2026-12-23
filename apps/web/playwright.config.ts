@@ -16,6 +16,8 @@ const CI = !!process.env['CI'];
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
+  // Makes the test accounts once (see the file); runs after the servers below have started.
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: CI,
   retries: 0,
@@ -38,7 +40,8 @@ export default defineConfig({
       // Repo root: there is no .env there, so the API runs in memory and never touches a database.
       cwd: '../..',
       url: 'http://localhost:3001/api/health',
-      env: { PORT: '3001', DATABASE_URL: '', NODE_ENV: 'test' },
+      // ADMIN_EMAILS: the accessibility test registers this address to open /admin.
+      env: { PORT: '3001', DATABASE_URL: '', NODE_ENV: 'test', ADMIN_EMAILS: 'a11y-admin@viralnet.test' },
       reuseExistingServer: !CI,
       timeout: 60_000,
     },

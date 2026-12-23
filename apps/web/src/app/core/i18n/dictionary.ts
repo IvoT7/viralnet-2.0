@@ -495,6 +495,15 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'admin.deleted': { mk: 'Избришано: {name}', en: 'Deleted: {name}' },
   'admin.confirmDelete': { mk: 'Да се избрише „{name}“?', en: 'Delete "{name}"?' },
   'admin.nameTaken': { mk: 'Тоа име веќе постои.', en: 'That name already exists.' },
+  'admin.regions': { mk: 'Региони', en: 'Regions' },
+  'admin.regionHint': {
+    mk: '20-те градови од моделот се враќаат при секое стартување на серверот, па не може да се менуваат. Додај свој регион.',
+    en: 'The 20 cities from the model are written again every time the server starts, so they cannot be changed. Add your own region.',
+  },
+  'admin.fromModel': { mk: 'од моделот', en: 'from the model' },
+  'admin.hospitalBeds': { mk: 'Болнички кревети', en: 'Hospital beds' },
+  'admin.addRegion': { mk: 'Додај регион', en: 'Add a region' },
+  'admin.vWhole': { mk: 'Цел број од {min} до {max}', en: 'A whole number from {min} to {max}' },
   'admin.roleChanged': { mk: 'Улогата на {name} е променета', en: "{name}'s role was changed" },
   'admin.roleHint': {
     mk: 'Промената важи веднаш. Својата улога не можеш да ја смениш, за секогаш да остане барем еден администратор.',

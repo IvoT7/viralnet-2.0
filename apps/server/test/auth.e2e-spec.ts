@@ -199,6 +199,28 @@ describe('Auth + ownership (e2e)', () => {
     await api(admin).delete(added.body.id).expect(404);
   });
 
+  it('lets admins add, change and delete regions, but not the engine cities (FR-16)', async () => {
+    const admin = await adminToken();
+    const user = (await plainUser()).token;
+    const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, token: string) =>
+      request(app.getHttpServer())[method](`/api/admin/regions${path}`).set('Authorization', `Bearer ${token}`);
+
+    await call('get', '', user).expect(403);
+    const list = await call('get', '', admin).expect(200);
+    const skopje = list.body.find((r: { slug: string | null }) => r.slug === 'skopje');
+    expect(skopje.name).toBe('Skopje');
+
+    const town = { name: 'Krushevo', population: 5300, hospitalBeds: 6 };
+    const added = await call('post', '', admin).send(town).expect(201);
+    expect(added.body.slug).toBeNull();
+    await call('post', '', admin).send(town).expect(409);
+    await call('post', '', admin).send({ ...town, name: 'Tiny', population: 3 }).expect(400);
+    await call('patch', `/${added.body.id}`, admin).send({ ...town, hospitalBeds: 9 }).expect(200);
+    await call('patch', `/${skopje.id}`, admin).send(town).expect(400);
+    await call('delete', `/${skopje.id}`, admin).expect(400);
+    await call('delete', `/${added.body.id}`, admin).expect(204);
+  });
+
   it('rejects a duplicate email and a weak password', async () => {
     await register('dup@viralnet.test').expect(201);
     await register('dup@viralnet.test').expect(409);

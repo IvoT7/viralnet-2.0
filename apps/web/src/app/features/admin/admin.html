@@ -53,7 +53,7 @@
                 <td>
                   @if (isMe(u)) {
                     <span class="badge badge-good">{{ 'profile.admin' | t }}</span>
-                    <span class="faint small">({{ 'lead.you' | t }})</span>
+                    <span class="muted small">({{ 'lead.you' | t }})</span>
                   } @else {
                     <label class="sr-only" [for]="'role-' + u.id">{{ 'admin.role' | t }}: {{ u.displayName }}</label>
                     <select class="select select-sm" [id]="'role-' + u.id" [value]="u.role" (change)="setRole(u, $any($event.target).value)">
@@ -73,4 +73,5 @@
   </section>
 
   <vn-admin-pathogens />
+  <vn-admin-regions />
 </div>

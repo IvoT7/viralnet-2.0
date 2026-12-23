@@ -49,6 +49,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 
 **Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
+**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
+
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
 ## Tech stack

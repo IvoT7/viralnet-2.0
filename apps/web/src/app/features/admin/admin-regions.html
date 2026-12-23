@@ -1,0 +1,83 @@
+<section class="panel panel-pad">
+  <h2 class="panel-title">{{ 'admin.regions' | t }} ({{ rows.value().length }})</h2>
+  <p class="muted small">{{ 'admin.regionHint' | t }}</p>
+  @if (rows.error()) {
+    <p class="muted">{{ 'saved.offline' | t }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'admin.name' | t }}</th>
+            <th scope="col" class="num">{{ 'cmd.population' | t }}</th>
+            <th scope="col" class="num">{{ 'admin.hospitalBeds' | t }}</th>
+            <th scope="col"><span class="sr-only">{{ 'admin.actions' | t }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows.value(); track r.id) {
+            <tr [class.editing]="editing()?.id === r.id">
+              <td>
+                {{ r.name }}
+                @if (r.slug) {
+                  <span class="badge badge-muted">{{ 'admin.fromModel' | t }}</span>
+                }
+              </td>
+              <td class="num mono">{{ r.population | num }}</td>
+              <td class="num mono">{{ r.hospitalBeds | num }}</td>
+              <td class="actions">
+                @if (!r.slug) {
+                  <button type="button" class="btn btn-sm" (click)="edit(r)">
+                    {{ 'admin.edit' | t }}<span class="sr-only">: {{ r.name }}</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="remove(r)">
+                    {{ 'saved.delete' | t }}<span class="sr-only">: {{ r.name }}</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3 class="editor-title">
+      @if (editing(); as e) {
+        {{ 'admin.editing' | t: { name: e.name } }}
+      } @else {
+        {{ 'admin.addRegion' | t }}
+      }
+    </h3>
+    <div class="editor-grid">
+      <label class="field">
+        <span class="field-row">{{ 'admin.name' | t }}</span>
+        <input class="input" formControlName="name" [class.invalid]="invalid('name')" />
+        @if (invalid('name')) {
+          <span class="field-error">{{ 'auth.vName' | t }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-row">{{ 'cmd.population' | t }}</span>
+        <input class="input" type="number" step="1" formControlName="population" [class.invalid]="invalid('population')" />
+        @if (invalid('population')) {
+          <span class="field-error">{{ 'admin.vWhole' | t: { min: 100, max: (5000000 | num) } }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-row">{{ 'admin.hospitalBeds' | t }}</span>
+        <input class="input" type="number" step="1" formControlName="hospitalBeds" [class.invalid]="invalid('hospitalBeds')" />
+        @if (invalid('hospitalBeds')) {
+          <span class="field-error">{{ 'admin.vWhole' | t: { min: 0, max: (100000 | num) } }}</span>
+        }
+      </label>
+    </div>
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-sm btn-primary" [disabled]="saving()">{{ 'saved.save' | t }}</button>
+      @if (editing()) {
+        <button type="button" class="btn btn-sm" (click)="cancel()">{{ 'admin.cancel' | t }}</button>
+      }
+    </div>
+  </form>
+</section>

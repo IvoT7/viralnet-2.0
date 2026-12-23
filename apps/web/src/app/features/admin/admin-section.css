@@ -31,6 +31,10 @@ td {
 .num {
   text-align: right;
 }
+/* An uppercase β is a capital beta, which looks just like a B. */
+.keep-case {
+  text-transform: none;
+}
 .actions {
   text-align: right;
 }

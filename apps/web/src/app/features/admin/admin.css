@@ -51,3 +51,6 @@ td {
   min-height: 96px;
   margin: 0;
 }
+.kpi-grid .kpi-sub {
+  white-space: normal;
+}

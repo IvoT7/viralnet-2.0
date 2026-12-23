@@ -368,6 +368,10 @@ select {
   color: var(--good);
   background: rgba(47, 208, 127, 0.08);
 }
+/* On its own light green background, the light theme's --good is just under 4.5:1 for 11px text. */
+:root[data-theme='light'] .badge-good {
+  color: #0f6e3f;
+}
 .badge-muted {
   border-color: var(--border-strong);
   color: var(--text-2);

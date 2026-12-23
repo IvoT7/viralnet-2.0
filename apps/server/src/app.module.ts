@@ -6,6 +6,8 @@ import { ActivityService } from './admin/activity.service.js';
 import { AdminController } from './admin/admin.controller.js';
 import { pathogenStoreProvider } from './admin/pathogen-store.provider.js';
 import { PathogensAdminService } from './admin/pathogens-admin.service.js';
+import { regionStoreProvider } from './admin/region-store.provider.js';
+import { RegionsAdminService } from './admin/regions-admin.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CovidModule } from './covid/covid.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -35,6 +37,8 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
     ActivityService,
     PathogensAdminService,
     pathogenStoreProvider,
+    RegionsAdminService,
+    regionStoreProvider,
   ],
 })
 export class AppModule {}

@@ -8,8 +8,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register, leaderboard, profile, and the Command Center's start
- * screen. The Command Center during a game (deck.gl map) and the admin page are not in the list yet.
+ * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, and the Command Center's
+ * start screen. The Command Center during a game (deck.gl map) is not in the list yet.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -23,28 +23,9 @@ async function expectNoAxeProblems(page: Page): Promise<void> {
   expect(problems, 'accessibility problems found by axe').toEqual([]);
 }
 
-const API = 'http://localhost:3001/api';
-let leaderboardToken: Promise<string> | undefined;
-
-/**
- * One account per test worker with one game on the leaderboard, so the page shows a table with
- * your own row. Registering is rate limited (10 a minute), so the account is made only once.
- */
-function leaderboardPlayer(page: Page): Promise<string> {
-  leaderboardToken ??= (async () => {
-    const email = `a11y-${Date.now()}-${Math.random().toString(16).slice(2, 8)}@viralnet.test`;
-    const reg = await page.request.post(`${API}/auth/register`, {
-      data: { email, password: 'password123', displayName: 'Axe' },
-    });
-    const { token } = (await reg.json()) as { token: string };
-    await page.request.post(`${API}/leaderboard`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { pathogenId: 'influenza', originCityId: 'skopje', difficulty: 'normal', seed: 7, moves: [{ day: 0, policyId: 'masks' }] },
-    });
-    return token;
-  })();
-  return leaderboardToken;
-}
+/** Accounts made once by e2e/global-setup.ts: a player with one game, and an admin. */
+const playerToken = () => process.env['E2E_PLAYER_TOKEN']!;
+const adminToken = () => process.env['E2E_ADMIN_TOKEN']!;
 
 /** Each page in the state where it shows the most (results, open panels, error messages). */
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
@@ -96,8 +77,7 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   {
     name: 'leaderboard with your own game on it',
     open: async (page) => {
-      const token = await leaderboardPlayer(page);
-      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), token);
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
       await page.goto('/leaderboard');
       await expect(page.getByRole('table').getByText('you')).toBeVisible();
     },
@@ -105,11 +85,20 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   {
     name: 'profile with a game and an achievement',
     open: async (page) => {
-      const token = await leaderboardPlayer(page);
-      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), token);
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
       await page.goto('/profile');
       await expect(page.locator('.ach.earned').first()).toBeVisible();
       await expect(page.getByText('My games')).toBeVisible();
+    },
+  },
+  {
+    name: 'admin with activity, roles, diseases and regions',
+    open: async (page) => {
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), adminToken());
+      await page.goto('/admin');
+      await expect(page.locator('.kpi').first()).toBeVisible();
+      await expect(page.getByRole('combobox').first()).toBeVisible();
+      await expect(page.getByRole('cell', { name: /Skopje/ }).first()).toBeVisible();
     },
   },
   {
