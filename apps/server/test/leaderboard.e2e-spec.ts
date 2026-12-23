@@ -69,6 +69,11 @@ describe('Leaderboard (e2e)', () => {
       .send(game)
       .expect(201);
 
+    const mine = await request(app.getHttpServer()).get('/api/leaderboard/mine').set('Authorization', `Bearer ${ana}`).expect(200);
+    expect(mine.body).toHaveLength(2);
+    expect(mine.body.every((e: { displayName: string }) => e.displayName === 'Ана')).toBe(true);
+    await request(app.getHttpServer()).get('/api/leaderboard/mine').expect(401);
+
     const list = await request(app.getHttpServer()).get('/api/leaderboard?difficulty=easy').expect(200);
     expect(list.body).toHaveLength(2);
     expect(list.body.map((e: { displayName: string }) => e.displayName).sort()).toEqual(['Ана', 'Борис']);

@@ -86,6 +86,11 @@ export class LeaderboardService {
     return { entry, rank: index + 1, best: board[index]?.id === entry.id };
   }
 
+  /** All games of one player, newest first: the history on the profile. */
+  mine(userId: string): Promise<LeaderboardEntry[]> {
+    return this.store.listByUser(userId);
+  }
+
   async top(difficulty: unknown, limit: unknown): Promise<LeaderboardEntry[]> {
     const d = difficulty ?? 'normal';
     if (!isDifficulty(d)) throw new BadRequestException('difficulty must be easy, normal or hard');
