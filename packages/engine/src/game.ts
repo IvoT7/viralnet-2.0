@@ -84,7 +84,7 @@ export const MUTATION_RULES = {
 const MUTATION_KINDS = Object.keys(MUTATIONS) as MutationKind[];
 
 /** Where mutation state lives: in a game, and in the do-nothing baseline runs. */
-interface Mutable {
+export interface Mutable {
   world: WorldState;
   variants: Variant[];
   vaccineEfficacy: number;
@@ -105,6 +105,15 @@ export function maybeMutate(target: Mutable, rng: Rng, testing: boolean): Varian
   // Each kind appears at most once.
   const pool = MUTATION_KINDS.filter((k) => !variants.some((v) => v.kind === k));
   const kind = pool[Math.floor(rng() * pool.length)];
+  return applyMutation(target, kind, rng);
+}
+
+/**
+ * Makes the disease change into a new variant of this kind, in the city with the most cases.
+ * Used by the random roll above and by the Virus player in a versus game.
+ */
+export function applyMutation(target: Mutable, kind: MutationKind, rng: Rng): Variant {
+  const { world, variants } = target;
   const city = world.cities.reduce((a, b) => (b.I > a.I ? b : a));
   const effect = MUTATIONS[kind];
 
@@ -146,6 +155,8 @@ export interface GameConfig {
   difficulty: Difficulty;
   seed: number;
   maxDays?: number;
+  /** False in a versus game, where the Virus player chooses the mutations. Default true. */
+  randomMutations?: boolean;
 }
 
 export type GameEventType =
@@ -162,6 +173,7 @@ export type GameEventType =
   | 'bankrupt'
   | 'peak_passed'
   | 'mutation'
+  | 'virus_outbreak'
   | 'game_over';
 
 export interface GameEvent {
@@ -217,7 +229,7 @@ export function getPolicy(id: PolicyId): PolicyDef {
 }
 
 export function createGame(config: GameConfig): GameState {
-  const full: Required<GameConfig> = { maxDays: 180, ...config };
+  const full: Required<GameConfig> = { maxDays: 180, randomMutations: true, ...config };
   const settings = DIFFICULTIES[full.difficulty];
   const world = createWorld({
     disease: full.disease,
@@ -330,7 +342,7 @@ export function stepGame(game: GameState): GameEvent[] {
   const worldEvents = stepWorld(game.world, computeModifiers(game), game.rng);
   for (const e of worldEvents) events.push({ day, type: e.type, cityId: e.cityId });
 
-  const variant = maybeMutate(game, game.mutationRng, game.active.testing);
+  const variant = game.config.randomMutations ? maybeMutate(game, game.mutationRng, game.active.testing) : null;
   if (variant) {
     events.push({
       day,
