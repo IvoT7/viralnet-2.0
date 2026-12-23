@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/data/data').then((m) => m.RealData),
   },
   {
+    path: 'multiplayer',
+    title: 'title.multiplayer',
+    loadComponent: () => import('./features/multiplayer/multiplayer').then((m) => m.Multiplayer),
+  },
+  {
     path: 'leaderboard',
     title: 'title.leaderboard',
     loadComponent: () => import('./features/leaderboard/leaderboard').then((m) => m.Leaderboard),

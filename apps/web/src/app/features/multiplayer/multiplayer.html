@@ -1,0 +1,245 @@
+<div class="mp container">
+  <header class="head">
+    <p class="eyebrow">{{ 'mp.eyebrow' | t }}</p>
+    <h1>{{ 'mode.multi.title' | t }}</h1>
+    <p class="muted">{{ 'mp.sub' | t }}</p>
+  </header>
+
+  @if (!versus.enabled) {
+    <p class="panel panel-pad muted">{{ 'mp.noServer' | t }}</p>
+  } @else if (!state()) {
+    <!-- ===== Lobby ===== -->
+    <div class="lobby">
+      <section class="panel panel-pad" aria-labelledby="mp-new">
+        <h2 id="mp-new" class="panel-title">{{ 'mp.newGame' | t }}</h2>
+        @if (!auth.isLoggedIn()) {
+          <p class="muted">
+            {{ 'mp.loginToPlay' | t }}
+            <a routerLink="/login" [queryParams]="{ returnUrl: '/multiplayer' }">{{ 'nav.login' | t }}</a>
+          </p>
+        } @else {
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-row">{{ 'cmd.chooseDisease' | t }}</span>
+              <select class="select" [value]="pathogenId()" (change)="pathogenId.set($any($event.target).value)">
+                @for (p of pathogens; track p.id) {
+                  <option [value]="p.id">{{ p.name | loc }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-row">{{ 'cmd.chooseOrigin' | t }}</span>
+              <select class="select" [value]="originId()" (change)="originId.set($any($event.target).value)">
+                @for (c of cities; track c.id) {
+                  <option [value]="c.id">{{ c.name | loc }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <div class="field">
+            <span class="field-row" id="mp-diff">{{ 'cmd.difficulty' | t }}</span>
+            <div class="seg" role="group" aria-labelledby="mp-diff">
+              @for (d of difficulties; track d) {
+                <button type="button" [class.on]="difficulty() === d" [attr.aria-pressed]="difficulty() === d" (click)="difficulty.set(d)">
+                  {{ 'diff.' + d | t }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-row" id="mp-side">{{ 'mp.yourSide' | t }}</span>
+            <div class="seg" role="group" aria-labelledby="mp-side">
+              @for (s of sides; track s) {
+                <button type="button" [class.on]="side() === s" [attr.aria-pressed]="side() === s" (click)="side.set(s)">
+                  {{ 'mp.side.' + s | t }}
+                </button>
+              }
+            </div>
+            <span class="faint-ok small">{{ 'mp.sideHint.' + side() | t }}</span>
+          </div>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="create()">{{ 'mp.create' | t }}</button>
+        }
+      </section>
+
+      <section class="panel panel-pad" aria-labelledby="mp-join">
+        <h2 id="mp-join" class="panel-title">{{ 'mp.joinGame' | t }}</h2>
+        <label class="field">
+          <span class="field-row">{{ 'mp.code' | t }}</span>
+          <input
+            class="input code-input mono"
+            maxlength="5"
+            autocomplete="off"
+            [value]="joinCode()"
+            (input)="joinCode.set($any($event.target).value.toUpperCase())"
+          />
+        </label>
+        <div class="actions">
+          @if (auth.isLoggedIn()) {
+            <button type="button" class="btn btn-primary" [disabled]="busy() || joinCode().length !== 5" (click)="join()">
+              {{ 'mp.join' | t }}
+            </button>
+          }
+          <button type="button" class="btn" [disabled]="busy() || joinCode().length !== 5" (click)="watch()">{{ 'mp.watch' | t }}</button>
+        </div>
+        <p class="muted small">{{ 'mp.watchHint' | t }}</p>
+      </section>
+    </div>
+  } @else if (state(); as s) {
+    @if (s.status === 'lobby') {
+      <!-- ===== Waiting room ===== -->
+      <section class="panel panel-pad room">
+        <p class="panel-title">{{ 'mp.inviteCode' | t }}</p>
+        <p class="room-code mono">{{ s.code }}</p>
+        <button type="button" class="btn btn-sm" (click)="copyLink(s.code)">{{ 'mp.copyLink' | t }}</button>
+        <ul class="seats">
+          @for (side of sides; track side) {
+            <li class="seat" [attr.data-side]="side">
+              <span class="seat-side">{{ 'mp.side.' + side | t }}</span>
+              @if (s.seats[side]; as seat) {
+                <b>{{ seat.name }}</b>
+              } @else {
+                <span class="muted">{{ 'mp.waiting' | t }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <p class="muted small">{{ 'mp.spectators' | t: { count: s.spectators } }}</p>
+        <div class="actions">
+          @if (versus.isHost()) {
+            <button type="button" class="btn btn-primary" [disabled]="busy() || !s.seats.ministry || !s.seats.virus" (click)="start()">
+              ▶ {{ 'cmd.start' | t }}
+            </button>
+          } @else {
+            <span class="muted">{{ 'mp.hostStarts' | t }}</span>
+          }
+          <button type="button" class="btn" (click)="leave()">{{ 'mp.leave' | t }}</button>
+        </div>
+      </section>
+    } @else if (game(); as g) {
+      <!-- ===== Live game ===== -->
+      <section class="panel hud" [attr.aria-label]="'mp.status' | t">
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.day' | t }}</span>
+          <b class="mono">{{ g.day }} <span class="faint-ok">/ {{ g.maxDays }}</span></b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">{{ 'mp.you' | t }}</span>
+          <b>{{ 'mp.role.' + myRole() | t }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.infected' | t }}</span>
+          <b class="mono bad">{{ g.totals.I | num }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.deaths' | t }}</span>
+          <b class="mono">{{ g.totals.D | num }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">💰 {{ 'cmd.budget' | t }}</span>
+          <b class="mono">{{ g.budget | num }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">🤝 {{ 'cmd.trust' | t }}</span>
+          <b class="mono">{{ g.trust | num }}%</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">🦠 {{ 'mp.points' | t }}</span>
+          <b class="mono">{{ g.virusPoints | num }}</b>
+        </div>
+        <div class="hud-item code-small">
+          <span class="hud-label">{{ 'mp.code' | t }}</span>
+          <b class="mono">{{ s.code }}</b>
+        </div>
+      </section>
+
+      <div class="arena">
+        <div class="map-box">
+          <vn-map-view
+            [cities]="mapCities()"
+            [tick]="g.day"
+            [selectedId]="target()"
+            [lang]="i18n.lang()"
+            [travel]="travelFactor()"
+            (citySelect)="selectCity($event)"
+          />
+        </div>
+
+        <div class="side-panels">
+          <section class="panel panel-pad" [class.mine]="myRole() === 'ministry'">
+            <h2 class="panel-title">{{ 'mp.side.ministry' | t }} · {{ s.seats.ministry?.name }}</h2>
+            <div class="policy-grid">
+              @for (p of policies; track p.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.on]="g.active[p.id]"
+                  [attr.aria-pressed]="g.active[p.id]"
+                  [disabled]="myRole() !== 'ministry' || s.status !== 'running'"
+                  (click)="togglePolicy(p)"
+                >
+                  <span aria-hidden="true">{{ icons[p.id] }}</span> {{ 'policy.' + p.id | t }}
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="panel panel-pad" [class.mine]="myRole() === 'virus'">
+            <h2 class="panel-title">{{ 'mp.side.virus' | t }} · {{ s.seats.virus?.name }}</h2>
+            @if (myRole() === 'virus') {
+              <p class="small">
+                @if (targetCity(); as c) {
+                  {{ 'mp.target' | t: { city: (c.name | loc) } }}
+                } @else {
+                  {{ 'mp.pickCity' | t }}
+                }
+              </p>
+            }
+            <button
+              type="button"
+              class="btn btn-sm"
+              [disabled]="myRole() !== 'virus' || !target() || g.virusPoints < rules.outbreakCost || s.status !== 'running'"
+              (click)="move({ type: 'outbreak', cityId: target()! })"
+            >
+              🦠 {{ 'mp.outbreak' | t: { cases: rules.outbreakSize, cost: rules.outbreakCost } }}
+            </button>
+            <p class="panel-title sub-title">{{ 'mp.mutations' | t: { cost: rules.mutationCost } }}</p>
+            <div class="policy-grid">
+              @for (k of mutationKinds; track k) {
+                <button type="button" class="chip" [disabled]="!canMutate(k) || s.status !== 'running'" (click)="move({ type: 'mutate', kind: k })">
+                  <span aria-hidden="true">{{ variantIcons[k] }}</span> {{ 'variant.' + k | t }}
+                </button>
+              }
+            </div>
+            @if (g.variants.length) {
+              <p class="small muted">
+                {{ 'cmd.variants' | t }}:
+                @for (v of g.variants; track v.day; let last = $last) {
+                  {{ variantIcons[v.kind] }} {{ 'variant.name.' + ($index + 1) | t }}{{ last ? '' : ',' }}
+                }
+              </p>
+            }
+          </section>
+        </div>
+      </div>
+
+      <section class="panel panel-pad news" aria-live="polite">
+        <h2 class="panel-title">{{ 'cmd.news' | t }}</h2>
+        <ul class="news-list">
+          @for (n of versus.news().slice(0, 6); track n.id) {
+            <li><span class="mono faint-ok">{{ 'cmd.day' | t }} {{ n.day }}</span> {{ newsText(n) }}</li>
+          }
+        </ul>
+      </section>
+
+      @if (s.status === 'finished' && s.result; as r) {
+        <section class="panel panel-pad result" role="status">
+          <h2>{{ 'mp.winner.' + r.winner | t }}</h2>
+          <p class="mono">
+            {{ 'mp.side.ministry' | t }} {{ r.ministry }} · {{ 'mp.side.virus' | t }} {{ r.virus }}
+          </p>
+          <button type="button" class="btn btn-primary" (click)="leave()">{{ 'mp.again' | t }}</button>
+        </section>
+      }
+    }
+  }
+</div>
