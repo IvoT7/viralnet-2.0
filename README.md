@@ -157,6 +157,19 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |
 | POST | `/api/covid/MKD/import` | Import the bundled data file again, **admin only** |
 
+### Multiplayer (Socket.IO, namespace `/versus`)
+
+Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/versus` with its JWT in the handshake (`auth: { token }`); playing needs a login, watching does not. Every message gets an answer `{ ok: true, … }` or `{ ok: false, error }`, and everyone in a room gets the new `state` after every day and every move.
+
+| Message | Body | What it does |
+| --- | --- | --- |
+| `create` | `{ setup: { pathogenId, originCityId, difficulty }, side }` | New room with a 5-letter code; you take `ministry` or `virus` |
+| `join` | `{ code, side? }` | Take the free seat (joining again after a disconnect gives you your seat back) |
+| `watch` | `{ code }` | Watch as a spectator |
+| `start` | – | The host starts the game once both seats are taken |
+| `act` | `{ type: 'policy', policyId }` / `{ type: 'outbreak', cityId }` / `{ type: 'mutate', kind }` | A move; the server checks it with the engine |
+| `leave` | – | Leave the room |
+
 ## Angular concepts → where we used them
 
 | Concept | Where |
