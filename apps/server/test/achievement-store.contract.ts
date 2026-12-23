@@ -22,11 +22,14 @@ export function describeAchievementStore(name: string, makeStore: () => Achievem
       expect(all.find((e) => e.id === 'first_game')?.earnedAt).toBe(first.earnedAt);
     });
 
-    it('keeps players apart', async () => {
+    it('keeps players apart, and counts what everyone earned', async () => {
       const ana = await makeUser();
       const boris = await makeUser();
+      const before = await store.countEarned();
       await store.award(ana, ['grade_s']);
       expect(await store.earned(boris)).toEqual([]);
+      await store.award(boris, ['grade_s', 'contained']);
+      expect(await store.countEarned()).toBe(before + 3);
     });
   });
 }

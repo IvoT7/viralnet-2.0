@@ -1,0 +1,77 @@
+<div class="admin container">
+  <header>
+    <p class="eyebrow">{{ 'admin.eyebrow' | t }}</p>
+    <h1>{{ 'admin.title' | t }}</h1>
+  </header>
+
+  <section class="panel panel-pad">
+    <h2 class="panel-title">{{ 'admin.activity' | t }}</h2>
+    @if (activity.error()) {
+      <p class="muted">{{ 'saved.offline' | t }}</p>
+    } @else if (activity.value(); as a) {
+      <div class="kpi-grid">
+        @for (tile of tiles(a); track tile.key) {
+          <div class="kpi">
+            <span class="kpi-label">{{ tile.key | t }}</span>
+            <span class="kpi-value">{{ tile.total | num }}</span>
+            <span class="kpi-sub">
+              @if (tile.lastWeek !== null) {
+                {{ 'admin.lastWeek' | t: { count: tile.lastWeek } }}
+              }
+              @if (tile.key === 'admin.kpiUsers') {
+                · {{ 'admin.admins' | t: { count: a.users.admins } }}
+              }
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="muted kpi-placeholder">{{ 'profile.loading' | t }}</p>
+    }
+  </section>
+
+  <section class="panel panel-pad">
+    <h2 class="panel-title">{{ 'admin.users' | t }} ({{ users.value().length }})</h2>
+    @if (users.error()) {
+      <p class="muted">{{ 'saved.offline' | t }}</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'auth.displayName' | t }}</th>
+              <th scope="col">{{ 'auth.email' | t }}</th>
+              <th scope="col">{{ 'admin.role' | t }}</th>
+              <th scope="col">{{ 'profile.since' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of users.value(); track u.id) {
+              <tr>
+                <td>{{ u.displayName }}</td>
+                <td class="mono">{{ u.email }}</td>
+                <td>
+                  @if (isMe(u)) {
+                    <span class="badge badge-good">{{ 'profile.admin' | t }}</span>
+                    <span class="muted small">({{ 'lead.you' | t }})</span>
+                  } @else {
+                    <label class="sr-only" [for]="'role-' + u.id">{{ 'admin.role' | t }}: {{ u.displayName }}</label>
+                    <select class="select select-sm" [id]="'role-' + u.id" [value]="u.role" (change)="setRole(u, $any($event.target).value)">
+                      <option value="user">{{ 'profile.user' | t }}</option>
+                      <option value="admin">{{ 'profile.admin' | t }}</option>
+                    </select>
+                  }
+                </td>
+                <td class="mono">{{ u.createdAt | date: 'dd.MM.yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="faint small note">{{ 'admin.roleHint' | t }}</p>
+    }
+  </section>
+
+  <vn-admin-pathogens />
+  <vn-admin-regions />
+</div>

@@ -1,0 +1,92 @@
+<section class="panel panel-pad">
+  <h2 class="panel-title">{{ 'admin.pathogens' | t }} ({{ rows.value().length }})</h2>
+  <p class="muted small">{{ 'admin.presetHint' | t }}</p>
+  @if (rows.error()) {
+    <p class="muted">{{ 'saved.offline' | t }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'admin.name' | t }}</th>
+            <th scope="col" class="num keep-case">β</th>
+            <th scope="col" class="num">{{ 'lab.incubation' | t }}</th>
+            <th scope="col" class="num">IFR</th>
+            <th scope="col"><span class="sr-only">{{ 'admin.actions' | t }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of rows.value(); track p.id) {
+            <tr [class.editing]="editing()?.id === p.id">
+              <td>
+                {{ p.name }}
+                @if (p.preset) {
+                  <span class="badge badge-muted">{{ 'admin.preset' | t }}</span>
+                }
+              </td>
+              <td class="num mono">{{ p.beta | num: 'dec2' }}</td>
+              <td class="num mono">{{ p.incubationDays | num: 'dec1' }} {{ 'common.days' | t }}</td>
+              <td class="num mono">{{ p.mortalityRate | num: 'pct' }}</td>
+              <td class="actions">
+                @if (!p.preset) {
+                  <button type="button" class="btn btn-sm" (click)="edit(p)">
+                    {{ 'admin.edit' | t }}<span class="sr-only">: {{ p.name }}</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="remove(p)">
+                    {{ 'saved.delete' | t }}<span class="sr-only">: {{ p.name }}</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3 class="editor-title">
+      @if (editing(); as e) {
+        {{ 'admin.editing' | t: { name: e.name } }}
+      } @else {
+        {{ 'admin.addPathogen' | t }}
+      }
+    </h3>
+    <div class="editor-grid">
+      <label class="field">
+        <span class="field-row">{{ 'admin.name' | t }}</span>
+        <input class="input" formControlName="name" [class.invalid]="invalid('name')" />
+        @if (invalid('name')) {
+          <span class="field-error">{{ 'auth.vName' | t }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-row">{{ 'admin.beta' | t }}</span>
+        <input class="input" type="number" step="0.01" formControlName="beta" [class.invalid]="invalid('beta')" />
+        @if (invalid('beta')) {
+          <span class="field-error">{{ 'admin.vRange' | t: { min: 0.01, max: 10 } }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-row">{{ 'admin.incubationDays' | t }}</span>
+        <input class="input" type="number" step="0.5" formControlName="incubationDays" [class.invalid]="invalid('incubationDays')" />
+        @if (invalid('incubationDays')) {
+          <span class="field-error">{{ 'admin.vRange' | t: { min: 0.5, max: 60 } }}</span>
+        }
+      </label>
+      <label class="field">
+        <span class="field-row">{{ 'admin.ifrPercent' | t }}</span>
+        <input class="input" type="number" step="0.1" formControlName="mortalityPercent" [class.invalid]="invalid('mortalityPercent')" />
+        @if (invalid('mortalityPercent')) {
+          <span class="field-error">{{ 'admin.vRange' | t: { min: 0, max: 100 } }}</span>
+        }
+      </label>
+    </div>
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-sm btn-primary" [disabled]="saving()">{{ 'saved.save' | t }}</button>
+      @if (editing()) {
+        <button type="button" class="btn btn-sm" (click)="cancel()">{{ 'admin.cancel' | t }}</button>
+      }
+    </div>
+  </form>
+</section>

@@ -12,6 +12,8 @@ export interface AchievementStore {
   earned(userId: string): Promise<EarnedAchievement[]>;
   /** Saves new achievements with the current date; ones the player already has are left alone. */
   award(userId: string, ids: readonly AchievementId[]): Promise<void>;
+  /** How many achievements all players have earned together (admin activity overview). */
+  countEarned(): Promise<number>;
 }
 
 export const ACHIEVEMENT_STORE = Symbol('ACHIEVEMENT_STORE');
@@ -29,5 +31,11 @@ export class InMemoryAchievementStore implements AchievementStore {
     const now = new Date().toISOString();
     for (const id of ids) if (!list.some((e) => e.id === id)) list.push({ id, earnedAt: now });
     this.byUser.set(userId, list);
+  }
+
+  async countEarned(): Promise<number> {
+    let count = 0;
+    for (const list of this.byUser.values()) count += list.length;
+    return count;
   }
 }

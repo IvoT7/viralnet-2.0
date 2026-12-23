@@ -1,0 +1,56 @@
+.admin {
+  padding-top: 36px;
+  padding-bottom: 64px;
+  display: grid;
+  gap: 14px;
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-2);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+th,
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.select-sm {
+  padding: 4px 8px;
+  font-size: 13px;
+  width: auto;
+}
+.small {
+  font-size: 12px;
+}
+.note {
+  margin: 12px 0 0;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+/* Same height as the tiles, so the page does not jump when they arrive. */
+.kpi-placeholder {
+  min-height: 96px;
+  margin: 0;
+}
+.kpi-grid .kpi-sub {
+  white-space: normal;
+}

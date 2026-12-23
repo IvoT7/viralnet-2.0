@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../database/prisma.js';
 import type { User } from '../generated/prisma/client.js';
-import type { NewUser, StoredUser, UserStore } from './user.store.js';
+import type { NewUser, Role, StoredUser, UserStore } from './user.store.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,6 +28,12 @@ export class PrismaUserStore implements UserStore {
   async list(): Promise<StoredUser[]> {
     const rows = await this.prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
     return rows.map(toStored);
+  }
+
+  async setRole(id: string, role: Role): Promise<StoredUser | null> {
+    if (!UUID.test(id)) return null;
+    const { count } = await this.prisma.user.updateMany({ where: { id }, data: { role } });
+    return count ? this.findById(id) : null;
   }
 }
 

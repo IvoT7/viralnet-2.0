@@ -32,6 +32,20 @@ describe('Auth + ownership (e2e)', () => {
     await app.close();
   });
 
+  // Login and register are rate limited (10 a minute), so the admin tests share these two accounts.
+  let adminCache: Promise<string> | undefined;
+  let plainCache: Promise<{ token: string; id: string }> | undefined;
+  const adminToken = () =>
+    (adminCache ??= request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'admin@viralnet.test', password: 'password123' })
+      .expect(200)
+      .then((res) => res.body.token as string));
+  const plainUser = () =>
+    (plainCache ??= register('plain@viralnet.test', 'Plain')
+      .expect(201)
+      .then((res) => ({ token: res.body.token as string, id: res.body.user.id as string })));
+
   const register = (email: string, displayName = 'Tester') =>
     request(app.getHttpServer()).post('/api/auth/register').send({ email, password: 'password123', displayName });
 
@@ -114,6 +128,97 @@ describe('Auth + ownership (e2e)', () => {
       .get('/api/scenarios')
       .set('Authorization', `Bearer ${admin.body.token}`)
       .expect(200);
+  });
+
+  it('lets an admin change roles, and a changed role counts at once (FR-17)', async () => {
+    const adminTokenValue = await adminToken();
+    const me = await request(app.getHttpServer()).get('/api/auth/me').set('Authorization', `Bearer ${adminTokenValue}`).expect(200);
+    const admin = { token: adminTokenValue, user: { id: me.body.id as string } };
+    const plain = await plainUser();
+    const user = { token: plain.token, user: { id: plain.id } };
+    const setRole = (token: string, id: string, role: unknown) =>
+      request(app.getHttpServer()).patch(`/api/users/${id}/role`).set('Authorization', `Bearer ${token}`).send({ role });
+
+    await setRole(user.token, user.user.id, 'admin').expect(403);
+    await setRole(admin.token, user.user.id, 'king').expect(400);
+    await setRole(admin.token, admin.user.id, 'user').expect(400);
+    await setRole(admin.token, '00000000-0000-0000-0000-000000000000', 'admin').expect(404);
+
+    const promoted = await setRole(admin.token, user.user.id, 'admin').expect(200);
+    expect(promoted.body.role).toBe('admin');
+    expect(JSON.stringify(promoted.body)).not.toContain('passwordHash');
+    // The token still says "user", but the server checks the current role.
+    await request(app.getHttpServer()).get('/api/users').set('Authorization', `Bearer ${user.token}`).expect(200);
+
+    await setRole(admin.token, user.user.id, 'user').expect(200);
+    await request(app.getHttpServer()).get('/api/users').set('Authorization', `Bearer ${user.token}`).expect(403);
+  });
+
+  it('shows the activity overview to admins only (FR-18)', async () => {
+    const admin = await adminToken();
+    const user = (await plainUser()).token;
+    await request(app.getHttpServer()).get('/api/admin/activity').expect(401);
+    await request(app.getHttpServer()).get('/api/admin/activity').set('Authorization', `Bearer ${user}`).expect(403);
+    const res = await request(app.getHttpServer())
+      .get('/api/admin/activity')
+      .set('Authorization', `Bearer ${admin}`)
+      .expect(200);
+    expect(res.body.users.total).toBeGreaterThanOrEqual(2);
+    expect(res.body.users.admins).toBeGreaterThanOrEqual(1);
+    expect(typeof res.body.scenarios.total).toBe('number');
+    expect(res.body).toHaveProperty('games.lastWeek');
+    expect(res.body).toHaveProperty('achievements.total');
+  });
+
+  it('lets admins add, change and delete diseases, but not the presets (FR-16)', async () => {
+    const admin = await adminToken();
+    const user = (await plainUser()).token;
+    const api = (token: string) => ({
+      get: () => request(app.getHttpServer()).get('/api/admin/pathogens').set('Authorization', `Bearer ${token}`),
+      post: (body: object) => request(app.getHttpServer()).post('/api/admin/pathogens').set('Authorization', `Bearer ${token}`).send(body),
+      patch: (id: number, body: object) =>
+        request(app.getHttpServer()).patch(`/api/admin/pathogens/${id}`).set('Authorization', `Bearer ${token}`).send(body),
+      delete: (id: number | string) => request(app.getHttpServer()).delete(`/api/admin/pathogens/${id}`).set('Authorization', `Bearer ${token}`),
+    });
+
+    await api(user).get().expect(403);
+    const list = await api(admin).get().expect(200);
+    const covid = list.body.find((p: { slug: string }) => p.slug === 'covid19');
+    expect(covid.preset).toBe(true);
+
+    const disease = { name: 'Test plague', beta: 0.4, incubationDays: 5, mortalityRate: 0.03 };
+    await api(user).post(disease).expect(403);
+    const added = await api(admin).post(disease).expect(201);
+    await api(admin).post(disease).expect(409);
+    await api(admin).post({ ...disease, name: 'Bad', beta: -1 }).expect(400);
+    await api(admin).patch(added.body.id, { ...disease, mortalityRate: 0.2 }).expect(200);
+    await api(admin).patch(covid.id, disease).expect(400);
+    await api(admin).delete(covid.id).expect(400);
+    await api(admin).delete('abc').expect(400);
+    await api(admin).delete(added.body.id).expect(204);
+    await api(admin).delete(added.body.id).expect(404);
+  });
+
+  it('lets admins add, change and delete regions, but not the engine cities (FR-16)', async () => {
+    const admin = await adminToken();
+    const user = (await plainUser()).token;
+    const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, token: string) =>
+      request(app.getHttpServer())[method](`/api/admin/regions${path}`).set('Authorization', `Bearer ${token}`);
+
+    await call('get', '', user).expect(403);
+    const list = await call('get', '', admin).expect(200);
+    const skopje = list.body.find((r: { slug: string | null }) => r.slug === 'skopje');
+    expect(skopje.name).toBe('Skopje');
+
+    const town = { name: 'Krushevo', population: 5300, hospitalBeds: 6 };
+    const added = await call('post', '', admin).send(town).expect(201);
+    expect(added.body.slug).toBeNull();
+    await call('post', '', admin).send(town).expect(409);
+    await call('post', '', admin).send({ ...town, name: 'Tiny', population: 3 }).expect(400);
+    await call('patch', `/${added.body.id}`, admin).send({ ...town, hospitalBeds: 9 }).expect(200);
+    await call('patch', `/${skopje.id}`, admin).send(town).expect(400);
+    await call('delete', `/${skopje.id}`, admin).expect(400);
+    await call('delete', `/${added.body.id}`, admin).expect(204);
   });
 
   it('rejects a duplicate email and a weak password', async () => {

@@ -49,6 +49,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 
 **Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
+**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
+
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
 ## Tech stack
@@ -133,6 +135,10 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` (rate limited) |
 | GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
 | GET | `/api/users` | All users, **admin only** |
+| PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
+| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, games and achievements, each with how many were added this week |
+| GET / POST | `/api/admin/pathogens` | Diseases in the database, **admin only**; add one with `{ name, beta, incubationDays, mortalityRate }` |
+| PATCH / DELETE | `/api/admin/pathogens/:id` | Change or delete a disease an admin added, **admin only** (the engine presets can't be changed) |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
 | GET | `/api/pathogens/:id` | One disease |
 | GET | `/api/scenarios` | All scenarios, **admin only** |

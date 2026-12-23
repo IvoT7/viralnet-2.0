@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — Admin panel: roles, diseases, regions and activity (FR-16, FR-17, FR-18)
+Built by Konstantin.
+- **Roles (FR-17):** `PATCH /api/users/:id/role`. Admins can't change their own role, so there is always one admin. **`RolesGuard` now reads the current role from the users table** instead of trusting the role in the JWT: tokens last 7 days, and an admin whose role was taken away would otherwise keep it that long. One extra lookup, only on admin routes.
+- **Diseases and regions (FR-16):** `/api/admin/pathogens` and `/api/admin/regions`, each with a store (PostgreSQL or memory) and contract tests. The engine's presets and the 20 cities are listed but **read-only**: the API writes them again on every start, and the game and the Lab rely on them. Rows an admin adds (pathogen slug `custom-…`, region without slug) can be edited and deleted, and the start-up sync never touches them. The public `GET /api/pathogens` is unchanged, so the Lab and the game still use only the presets; offering admin diseases in the Lab would be a change in Ivo's module.
+- **Activity (FR-18):** `GET /api/admin/activity` counts users (and admins), saved scenarios, server runs, games and achievements, and how many of each were added in the last 7 days. It is built from the stores, so it works with PostgreSQL and in memory alike.
+- On the page, diseases and regions are two small components with typed reactive forms; the admin page only puts them together.
+- **Browser tests:** the logged-in accessibility checks now get their accounts from `e2e/global-setup.ts`, made once before the tests. Each worker making its own went over the register rate limit on computers with many cores. The check also found that `.badge-good` was just under 4.5:1 in the light theme; it is a little darker there now (`styles.css`). *(Active)*
+
 ### 2026-12-23 — Profile history and achievements (FR-02)
 Built by Konstantin.
 - **History on the profile:** your Command Center games (new `GET /api/leaderboard/mine`, every game, not only the best) and, for each saved scenario, its server runs from `simulation_runs` (the existing `GET /api/scenarios/:id/runs`, loaded only when you open that scenario).
