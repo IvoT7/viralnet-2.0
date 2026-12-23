@@ -33,6 +33,7 @@ model User {
   scenarios    Scenario[]
   gamePlayers  GamePlayer[]
   achievements UserAchievement[]
+  leaderboard  LeaderboardEntry[]
 
   @@map("users")
 }
@@ -157,6 +158,34 @@ model GameEvent {
 
   @@index([sessionId, day])
   @@map("game_events")
+}
+
+/// One finished Command Center game on the leaderboard (FR-10). The server replays the moves
+/// with the engine and stores its own score, so a score never comes from the browser.
+model LeaderboardEntry {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  /// "easy", "normal" or "hard".
+  difficulty   String
+  /// Engine preset id, e.g. "covid19".
+  pathogen     String
+  originCityId String   @map("origin_city_id")
+  seed         Int
+  /// The player's moves ({ day, policyId }[]), so the game can be replayed again.
+  moves        Json     @db.JsonB
+  score        Int
+  grade        String   @db.VarChar(1)
+  deaths       Int
+  livesSaved   Int      @map("lives_saved")
+  days         Int
+  /// "time", "contained" or "trust".
+  endReason    String   @map("end_reason")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([difficulty, score(sort: Desc)])
+  @@map("leaderboard_entries")
 }
 
 // ---------- Achievements (profile, FR-02) ----------

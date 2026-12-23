@@ -139,6 +139,8 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
 | DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
+| GET | `/api/leaderboard?difficulty=normal&limit=20` | Command Center leaderboard: each player's best game, best first |
+| POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
 | GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |

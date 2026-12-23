@@ -1,0 +1,89 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from './../src/app.module.js';
+
+const game = {
+  pathogenId: 'influenza',
+  originCityId: 'skopje',
+  difficulty: 'easy',
+  seed: 99,
+  moves: [
+    { day: 0, policyId: 'masks' },
+    { day: 10, policyId: 'testing' },
+  ],
+};
+
+describe('Leaderboard (e2e)', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const register = async (email: string, displayName: string) =>
+    (
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({ email, password: 'password123', displayName })
+        .expect(201)
+    ).body.token as string;
+
+  it('needs a login to submit, but anyone can read the list', async () => {
+    await request(app.getHttpServer()).post('/api/leaderboard').send(game).expect(401);
+    await request(app.getHttpServer())
+      .get('/api/leaderboard?difficulty=easy')
+      .expect(200)
+      .expect((res) => expect(res.body).toEqual([]));
+  });
+
+  it('scores a submitted game on the server and lists the best game per player', async () => {
+    const ana = await register('ana@leaderboard.test', 'Ана');
+    const boris = await register('boris@leaderboard.test', 'Борис');
+
+    const submitted = await request(app.getHttpServer())
+      .post('/api/leaderboard')
+      .set('Authorization', `Bearer ${ana}`)
+      .send({ ...game, score: 1000 })
+      .expect(201);
+    expect(submitted.body).toMatchObject({ rank: 1, best: true });
+    expect(submitted.body.entry.displayName).toBe('Ана');
+    expect(submitted.body.entry.score).toBeLessThan(1000);
+
+    await request(app.getHttpServer())
+      .post('/api/leaderboard')
+      .set('Authorization', `Bearer ${boris}`)
+      .send({ ...game, moves: [] })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/api/leaderboard')
+      .set('Authorization', `Bearer ${ana}`)
+      .send(game)
+      .expect(201);
+
+    const list = await request(app.getHttpServer()).get('/api/leaderboard?difficulty=easy').expect(200);
+    expect(list.body).toHaveLength(2);
+    expect(list.body.map((e: { displayName: string }) => e.displayName).sort()).toEqual(['Ана', 'Борис']);
+    expect(list.body[0].score).toBeGreaterThanOrEqual(list.body[1].score);
+    expect(list.body[0]).not.toHaveProperty('moves');
+  });
+
+  it('rejects games that could not have been played', async () => {
+    const vesna = await register('vesna@leaderboard.test', 'Весна');
+    const res = await request(app.getHttpServer())
+      .post('/api/leaderboard')
+      .set('Authorization', `Bearer ${vesna}`)
+      .send({ ...game, moves: [{ day: 2, policyId: 'vaccination' }] })
+      .expect(400);
+    expect(res.body.message).toContain('not available yet');
+    await request(app.getHttpServer()).get('/api/leaderboard?difficulty=extreme').expect(400);
+  });
+});

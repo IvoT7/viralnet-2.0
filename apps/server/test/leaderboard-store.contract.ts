@@ -1,0 +1,93 @@
+import type { LeaderboardStore, NewLeaderboardEntry } from '../src/leaderboard/leaderboard.store.js';
+
+/**
+ * Same tests for the PostgreSQL and the in-memory leaderboard store. A real database
+ * can hold other games too, so the checks only look at the players made here.
+ */
+export function describeLeaderboardStore(
+  name: string,
+  makeStore: () => LeaderboardStore,
+  /** Creates a user with this display name and returns the id. */
+  makeUser: (displayName: string) => Promise<string>,
+) {
+  describe(`${name} leaderboard store`, () => {
+    let store: LeaderboardStore;
+    let created: string[] = [];
+
+    const game = (userId: string, score: number, extra: Partial<NewLeaderboardEntry> = {}): NewLeaderboardEntry => ({
+      userId,
+      difficulty: 'hard',
+      pathogen: 'covid19',
+      originCityId: 'skopje',
+      seed: 7,
+      moves: [{ day: 0, policyId: 'masks' }],
+      score,
+      grade: 'B',
+      deaths: 100,
+      livesSaved: 50,
+      days: 180,
+      endReason: 'time',
+      ...extra,
+    });
+    const add = async (entry: NewLeaderboardEntry) => {
+      const stored = await store.insert(entry);
+      created.push(stored.id);
+      return stored;
+    };
+    const mine = async (users: string[]) => (await store.top('hard', 1000)).filter((e) => users.includes(e.userId));
+
+    beforeEach(() => {
+      store = makeStore();
+    });
+
+    afterEach(async () => {
+      for (const id of created) await store.delete(id);
+      created = [];
+    });
+
+    it('saves a game with the player name and without the moves', async () => {
+      const ana = await makeUser('Ана');
+      const entry = await add(game(ana, 640));
+      expect(entry.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(entry.displayName).toBe('Ана');
+      expect(entry.score).toBe(640);
+      expect(Number.isNaN(Date.parse(entry.createdAt))).toBe(false);
+      expect(entry).not.toHaveProperty('moves');
+    });
+
+    it("lists each player's best game, best first", async () => {
+      const ana = await makeUser('Ana');
+      const boris = await makeUser('Boris');
+      await add(game(ana, 500));
+      const anaBest = await add(game(ana, 700));
+      const borisBest = await add(game(boris, 600));
+      await add(game(boris, 300));
+      expect((await mine([ana, boris])).map((e) => e.id)).toEqual([anaBest.id, borisBest.id]);
+    });
+
+    it('breaks a tie with fewer deaths, then the earlier game', async () => {
+      const ana = await makeUser('Ana');
+      const boris = await makeUser('Boris');
+      const vesna = await makeUser('Vesna');
+      const early = await add(game(ana, 650, { deaths: 80 }));
+      const late = await add(game(boris, 650, { deaths: 80 }));
+      const fewer = await add(game(vesna, 650, { deaths: 20 }));
+      expect((await mine([ana, boris, vesna])).map((e) => e.id)).toEqual([fewer.id, early.id, late.id]);
+    });
+
+    it('keeps the difficulties apart and respects the limit', async () => {
+      const ana = await makeUser('Ana');
+      await add(game(ana, 900, { difficulty: 'easy' }));
+      expect(await mine([ana])).toEqual([]);
+      await add(game(ana, 400));
+      expect(await store.top('hard', 1)).toHaveLength(1);
+    });
+
+    it('deletes a game', async () => {
+      const ana = await makeUser('Ana');
+      const entry = await add(game(ana, 500));
+      await store.delete(entry.id);
+      expect(await mine([ana])).toEqual([]);
+    });
+  });
+}
