@@ -106,3 +106,67 @@
 .empty {
   padding: 8px 2px;
 }
+.entry {
+  display: grid;
+  gap: 6px;
+}
+.runs {
+  margin-left: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+.run-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.small {
+  font-size: 12px;
+  margin: 0;
+}
+.game {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.game-grade {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-weight: 800;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+}
+.game-grade[data-grade='S'],
+.game-grade[data-grade='A'] {
+  color: var(--good);
+}
+.game-grade[data-grade='F'] {
+  color: var(--bad-text);
+}
+.game-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.game-saved {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}

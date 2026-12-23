@@ -34,17 +34,84 @@
       } @else {
         <ul class="list">
           @for (s of scenarios.value(); track s.id) {
-            <li class="item">
-              <a class="open" routerLink="/lab" [queryParams]="{ id: s.shareCode }">
-                <span class="name">{{ s.name }}</span>
-                <span class="meta mono">
-                  {{ s.createdAt | date: 'dd.MM.yyyy HH:mm' }} · R₀ {{ s.config.disease.r0 }} · {{ s.config.days }} {{ 'common.days' | t }}
-                </span>
-              </a>
-              <button type="button" class="icon-btn" (click)="remove(s)" [attr.aria-label]="('saved.delete' | t) + ': ' + s.name">✕</button>
+            <li class="entry">
+              <div class="item">
+                <a class="open" routerLink="/lab" [queryParams]="{ id: s.shareCode }">
+                  <span class="name">{{ s.name }}</span>
+                  <span class="meta mono">
+                    {{ s.createdAt | date: 'dd.MM.yyyy HH:mm' }} · R₀ {{ s.config.disease.r0 }} · {{ s.config.days }} {{ 'common.days' | t }}
+                  </span>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [attr.aria-expanded]="openRuns() === s.id"
+                  [attr.aria-controls]="'runs-' + s.id"
+                  (click)="toggleRuns(s)"
+                >
+                  {{ 'profile.runs' | t }}<span class="sr-only">: {{ s.name }}</span>
+                </button>
+                <button type="button" class="icon-btn" (click)="remove(s)" [attr.aria-label]="('saved.delete' | t) + ': ' + s.name">✕</button>
+              </div>
+              @if (openRuns() === s.id) {
+                <div class="runs" [id]="'runs-' + s.id">
+                  @if (runs.error()) {
+                    <p class="muted small">{{ 'saved.offline' | t }}</p>
+                  } @else if (runs.isLoading()) {
+                    <p class="muted small">{{ 'profile.loading' | t }}</p>
+                  } @else {
+                    <ul class="run-list">
+                      @for (r of runs.value(); track r.id) {
+                        <li class="run mono">
+                          <span>{{ r.createdAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+                          <span>{{ 'profile.runCount' | t: { runs: r.runs } }}</span>
+                          <span>{{ 'kpi.peak' | t }}: {{ r.results.peakInfected.median | num }}</span>
+                          <span>{{ 'kpi.deaths' | t }}: {{ r.results.deaths.median | num }}</span>
+                        </li>
+                      } @empty {
+                        <li class="muted small">{{ 'profile.noRuns' | t }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
             </li>
           } @empty {
             <li class="empty muted">{{ 'profile.empty' | t }}</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel panel-pad">
+      <div class="section-head">
+        <h2 class="panel-title">{{ 'profile.games' | t }}</h2>
+        <a class="btn btn-sm" routerLink="/leaderboard">{{ 'nav.leaderboard' | t }}</a>
+      </div>
+      @if (games.error()) {
+        <p class="muted">{{ 'saved.offline' | t }}</p>
+      } @else if (games.isLoading() && !games.hasValue()) {
+        <p class="muted">{{ 'profile.loading' | t }}</p>
+      } @else {
+        <ul class="list">
+          @for (g of games.value(); track g.id) {
+            <li class="game">
+              <span class="game-grade" [attr.data-grade]="g.grade">{{ g.grade }}</span>
+              <span class="game-body">
+                <span class="name">{{ g.score | num }} {{ 'end.score' | t }} · {{ 'diff.' + g.difficulty | t }}</span>
+                <span class="meta mono">
+                  {{ g.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ pathogenName(g.pathogen) | loc }} · {{ cityName(g.originCityId) | loc }}
+                </span>
+              </span>
+              <span class="game-saved mono">
+                <b>{{ g.livesSaved | num }}</b>
+                <span class="meta">{{ 'end.livesSaved' | t }}</span>
+              </span>
+            </li>
+          } @empty {
+            <li class="empty muted">
+              {{ 'profile.noGames' | t }} <a routerLink="/command">{{ 'nav.command' | t }}</a>
+            </li>
           }
         </ul>
       }

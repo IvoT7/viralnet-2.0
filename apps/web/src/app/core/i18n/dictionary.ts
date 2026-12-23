@@ -432,6 +432,17 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     mk: 'Сè уште немаш зачувано сценарија. Направи едно во Лабораторијата.',
     en: 'No saved scenarios yet. Make one in the Lab.',
   },
+  'profile.games': { mk: 'Мои игри', en: 'My games' },
+  'profile.noGames': {
+    mk: 'Сè уште немаш објавено игра. Одиграј една во',
+    en: "You haven't submitted a game yet. Play one in the",
+  },
+  'profile.runs': { mk: 'Извршувања на серверот', en: 'Server runs' },
+  'profile.runCount': { mk: '{runs} симулации', en: '{runs} runs' },
+  'profile.noRuns': {
+    mk: 'Серверот уште не го извршил. Во Лабораторијата, зачувувањето го извршува еднаш.',
+    en: 'The server has not run it yet. Saving it in the Lab runs it once.',
+  },
   'profile.achievements': { mk: 'Достигнувања', en: 'Achievements' },
   'profile.achievementsSoon': {
     mk: 'Наскоро: достигнувања од Командната сала и историја на симулации.',
