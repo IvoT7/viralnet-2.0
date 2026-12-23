@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — Leaderboard: the server replays every game, scores go in their own table (FR-10)
+Built by Konstantin.
+- **The browser never sends a score.** It sends the setup (disease, starting city, difficulty), the seed and the moves (`{ day, policyId }`, each accepted toggle in order). The server replays the game with the engine's `replayGame` and saves the score it gets itself. A move the game would refuse makes the whole game invalid (400). Checked in the browser: the end screen showed 788 and the server saved 788.
+- **A separate `leaderboard_entries` table**, not the `game_sessions` + `game_players` + `game_events` tables. Why: one row per game (with the moves as JSONB, so it can be replayed again) keeps the list query to one table and one sort. The game tables stay for multiplayer (Phase 3), where sessions, sides and live moves fit them.
+- **Each player's best game per difficulty**, sorted by score, then fewer deaths, then the earlier game. Submitting needs a login and is rate limited (20 a minute).
+- **Not done: a daily challenge.** The browser still picks the seed, so a player could try many seeds offline and submit only an easy outbreak. A daily challenge (same seed, disease and city for everyone, seed from the date) would close that and make scores fairer. Left out of version 1.0.
+- While testing the page logged in, axe found that the account link in the top bar said "My profile" while it showed the user's name. It now shows the name and adds "My profile" for screen readers (`.sr-only`). *(Active)*
+
 ### 2026-12-22 — Konstantin builds his own missing parts; what isn't ready stays out of version 1.0
 Still missing from the specification: leaderboard (FR-10), multiplayer (FR-11–13), the admin panel (FR-16–18), and run history + achievements on the profile (FR-02), all in Konstantin's modules. Ivo chose that **Konstantin builds them**, over splitting them or having Claude build them for him. Why: it keeps the 2026-12-21 deal, so the professor can see clearly who built what. Anything not ready by the goal date (2026-12-23, evening) stays out of version 1.0. A suggested order is at the top of CLAUDE.md §9. *(Active)*
 

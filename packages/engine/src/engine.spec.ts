@@ -11,6 +11,7 @@ import {
   MUTATION_RULES,
   nationalTotals,
   NO_MODIFIERS,
+  replayGame,
   runEnsemble,
   scoreGame,
   seriesToCsv,
@@ -20,6 +21,7 @@ import {
   togglePolicy,
   transmissionMultiplier,
   VACCINE_DAY,
+  type GameMove,
   type ScenarioConfig,
   type Variant,
 } from './index.js';
@@ -259,5 +261,63 @@ describe('Command Center game', () => {
     togglePolicy(game, 'campaign');
     while (game.status === 'running') stepGame(game);
     expect(scoreGame(game).livesSaved).toBeGreaterThan(0);
+  });
+});
+
+describe('game replay', () => {
+  const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 42 };
+  const plan: GameMove[] = [
+    { day: 0, policyId: 'masks' },
+    { day: 0, policyId: 'testing' },
+    { day: 12, policyId: 'distancing' },
+    { day: 30, policyId: 'campaign' },
+    { day: 45, policyId: 'distancing' },
+    { day: 60, policyId: 'vaccination' },
+    { day: 90, policyId: 'masks' },
+  ];
+
+  /** Plays like the browser does: toggles between days, recording each one. */
+  function playLive(moves: GameMove[]) {
+    const game = createGame(config);
+    const recorded: GameMove[] = [];
+    let next = 0;
+    while (game.status === 'running') {
+      while (next < moves.length && moves[next].day === game.world.day) {
+        const move = moves[next++];
+        if (togglePolicy(game, move.policyId).ok) recorded.push({ day: game.world.day, policyId: move.policyId });
+      }
+      stepGame(game);
+    }
+    return { game, recorded };
+  }
+
+  it('gives the same score as the game played live', () => {
+    const live = playLive(plan);
+    const replay = replayGame(config, live.recorded);
+    expect(replay.ok).toBe(true);
+    if (replay.ok) expect(scoreGame(replay.game)).toEqual(scoreGame(live.game));
+  });
+
+  it('a changed move list gives a different game', () => {
+    const live = playLive(plan);
+    const changed = live.recorded.filter((m) => m.policyId !== 'testing');
+    const replay = replayGame(config, changed);
+    expect(replay.ok).toBe(true);
+    if (replay.ok) expect(scoreGame(replay.game)).not.toEqual(scoreGame(live.game));
+  });
+
+  it('rejects moves the game would refuse', () => {
+    expect(replayGame(config, [{ day: 3, policyId: 'vaccination' }])).toEqual({ ok: false, reason: 'locked', index: 0 });
+    expect(replayGame(config, [{ day: 5, policyId: 'masks' }, { day: 2, policyId: 'schools' }])).toEqual({
+      ok: false,
+      reason: 'order',
+      index: 1,
+    });
+    expect(replayGame(config, [{ day: 400, policyId: 'masks' }])).toEqual({ ok: false, reason: 'over', index: 0 });
+    expect(replayGame(config, [{ day: 0, policyId: 'teleport' as never }])).toEqual({
+      ok: false,
+      reason: 'unknown',
+      index: 0,
+    });
   });
 });

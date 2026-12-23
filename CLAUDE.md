@@ -68,7 +68,7 @@ viralnet/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
@@ -84,18 +84,21 @@ viralnet/
 │               │                   pdf-report.ts (jsPDF), share-link.ts (?s= encode/decode)
 │               ├── data/           /data real COVID-19 data: data.ts/html/css, covid-model.ts (API types, comparison scenario),
 │               │                   data-charts.ts (ECharts options), waves.ts (preset waves)
-│               ├── command/        command.ts/html/css, game.service.ts (game clock + news), map-view.ts (deck.gl)
+│               ├── command/        command.ts/html/css, game.service.ts (game clock + news + recorded moves), map-view.ts (deck.gl),
+│               │                   leaderboard-api.ts (submit a game, list URL)
+│               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
 │               ├── profile/        profile (user + saved scenarios via httpResource)
 │               └── admin/          admin (users list, admins only)
 ├── apps/server/                    NestJS API (@viralnet/server)
-│   ├── prisma/schema.prisma         database model (12 tables, spec §7) + prisma/migrations/
+│   ├── prisma/schema.prisma         database model (12 tables from spec §7 + leaderboard_entries) + prisma/migrations/
 │   ├── prisma.config.ts             Prisma CLI config (reads apps/server/.env)
 │   ├── .env.example                 copy to .env: DATABASE_URL, PORT
 │   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), client-ip.ts (CLIENT_IP_HEADER), app.module.ts, health/, pathogens/,
 │             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
+│             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
 │   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
@@ -131,7 +134,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 31, server 44 unit + 15 API + 16 database, web 41, browser (Playwright) 55. Never lower it; add tests with new logic.
+Current test count: engine 34, server 58 unit + 18 API + 21 database, web 49, browser (Playwright) 59. Never lower it; add tests with new logic.
 
 ---
 
@@ -216,7 +219,7 @@ Current test count: engine 31, server 44 unit + 15 API + 16 database, web 41, br
 | FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
 | FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14) |
-| FR-10 | M3 Command | End of game with result and leaderboard | 🟡 result done, leaderboard missing |
+| FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
 | FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
@@ -226,7 +229,7 @@ Current test count: engine 31, server 44 unit + 15 API + 16 database, web 41, br
 | FR-17 | M6 Admin | Manage users and roles | 🟡 admin can list users (`/admin`); changing roles missing |
 | FR-18 | M6 Admin | Activity overview | ⏭ Phase 4 |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register: axe + keyboard tests in CI, Dec 2026; Command Center start screen also passes axe, in-game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard: axe + keyboard tests in CI, Dec 2026; Command Center start screen also passes axe, in-game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -247,7 +250,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 ## 9. Roadmap — what to build next
 
 **Now, for version 1.0 (goal: Wednesday 2026-12-23, in the evening).** Ivo's modules are finished. What is still missing is Konstantin's, and he builds it (decided 2026-12-22, see `docs/decisions.md`). What is not ready by then stays out of version 1.0. Suggested order, small and visible things first (Konstantin decides):
-1. Leaderboard (FR-10): full plan in Phase 2 below.
+1. ✅ Leaderboard (FR-10), done 2026-12-23.
 2. Light Command Center (NFR-03): full plan in Phase 2 below.
 3. Profile (FR-02): show the run history (the API has it: `GET /api/scenarios/:id/runs`), then achievements.
 4. Admin (FR-16–18): change roles, edit pathogens and regions, activity overview.
@@ -265,18 +268,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 2 — MVP complete**
 - ✅ Lab: PDF export (FR-07), done Dec 2026.
-- **Command: leaderboard saved on the server (FR-10, Command owner = Konstantin).**
-  This is a suggested design. Konstantin (and his Claude): check it, and if there is a better option, use that instead. Write the choice in `docs/decisions.md`.
-  **Main idea: the server replays the game, and the browser never sends a score.** The engine is deterministic (same seed → same epidemic; mutations use their own RNG), so the browser sends only the setup and the list of moves. The server runs the same engine and calls `scoreGame` itself. Nobody can post a fake score from the browser console, and it is the same "server is the referee" idea that Phase 3 multiplayer needs anyway.
-  1. Engine, `packages/engine/src/game.ts`: add `replayGame(config: GameConfig, moves: { day: number; policyId: PolicyId }[]): GameState`. It calls `createGame`, then for each day applies that day's moves in order with `togglePolicy` and calls `stepGame`, until `status === 'over'`. If `togglePolicy` refuses a move (`locked`, `budget`, `over`), the game is invalid. Test: a game played step by step and its replay give the same `scoreGame` result.
-  2. Web, `features/command/game.service.ts`: record every successful toggle as `{ day: game.world.day, policyId }`, in order. On the end screen, if logged in, show "Submit to leaderboard", which sends `{ pathogenId, originCityId, difficulty, seed, moves }`.
-  3. Server: a `leaderboard` module with a store interface + Prisma and in-memory implementations, like `ScenarioStore`, with contract tests.
-     - `POST /api/leaderboard` (`JwtAuthGuard` + throttle): validate (known pathogen preset and city, difficulty, whole-number seed, at most ~200 moves, days 0–180), replay with the engine, save the server's score.
-     - `GET /api/leaderboard?difficulty=normal&limit=20` (public): each user's best game, sorted by score, then fewer deaths, then the earlier date.
-     - Storage: `game_sessions` (mode `solo`, status `finished`) + `game_players` (side `ministry`, `score`) + `game_events` (one row per move) already exist. They have no columns for difficulty, seed, origin city, grade or end reason, so add a migration (for example `config` and `result` JSONB columns on `game_sessions`) or a separate `leaderboard_entries` table.
-  4. Web UI: a lazy `/leaderboard` route (title = dictionary key, MK + EN) and/or a top-10 on the end screen. Tabs per difficulty (`.seg`), your own row highlighted, `httpResource`. Hidden when `apiUrl` is `''`, like the other server features.
-  5. Optional, **daily challenge:** everyone gets the same seed, disease and starting city each day (seed from the date). Scores from random games are less fair, because some outbreaks are easier than others.
-  6. Tests: engine replay; server validation and replay (a changed move list must not keep its score); API test for submit + list; a web component test. Add rows to the README's Angular concepts table for anything new.
+- ✅ **Command: leaderboard saved on the server (FR-10)**, built by Konstantin on 2026-12-23. The browser sends only the setup, the seed and the moves; the server replays the game with `replayGame` (engine) and saves its own score in `leaderboard_entries`. `POST /api/leaderboard` (logged in, rate limited), `GET /api/leaderboard?difficulty=&limit=` (each player's best game). End screen: "Submit to leaderboard" with your rank; page `/leaderboard` with tabs per difficulty and your own row highlighted. Why a separate table and what is left (daily challenge): `docs/decisions.md`, 2026-12-23.
 - **Command: real vaccine escape for the "escape" variant (FR-09 follow-up, Command owner = Konstantin).**
   Today the escape variant only halves the *speed* of vaccination (`computeModifiers` in `packages/engine/src/game.ts` multiplies `vaccinationRate` by `game.vaccineEfficacy`). People who were already vaccinated stay fully protected, which is not what vaccine escape means. In the engine, vaccination moves people straight from S to R, and `V` counts them (they are inside `R`). Fix:
   1. `packages/engine/src/world.ts`: add `vaccineEfficacy` to `StepModifiers` (default `1` in `NO_MODIFIERS`). In `stepWorld`, keep `vaccinated = binomial(S − newExposed, vaccinationRate)`, then `immune = binomial(vaccinated, vaccineEfficacy)`; only `immune` move from S to R and are added to `V` (don't name the variable `protected`, it's a reserved word in strict mode).

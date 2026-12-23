@@ -5,6 +5,7 @@ import {
   dailyCost,
   type Difficulty,
   type GameEvent,
+  type GameMove,
   type GameScore,
   type GameState,
   getPathogen,
@@ -17,6 +18,7 @@ import {
   togglePolicy,
   type ToggleResult,
 } from '@viralnet/engine';
+import type { GameSubmission } from './leaderboard-api';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -41,6 +43,8 @@ export class GameService {
   private game: GameState | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private newsId = 0;
+  /** Every accepted toggle, in order: with the setup and seed, enough to replay the game. */
+  private moves: GameMove[] = [];
 
   readonly phase = signal<'setup' | 'playing' | 'over'>('setup');
   readonly speed = signal<Speed>(1);
@@ -96,6 +100,7 @@ export class GameService {
       seed: Math.floor(Math.random() * 1_000_000),
     });
     this.newsId = 0;
+    this.moves = [];
     this.news.set(this.game.log.map((e) => ({ ...e, id: this.newsId++ })));
     this.score.set(null);
     this.selectedCityId.set(null);
@@ -122,9 +127,20 @@ export class GameService {
   toggle(id: PolicyId): ToggleResult | null {
     if (!this.game) return null;
     const result = togglePolicy(this.game, id);
-    if (result.ok) this.pushNews([result.event]);
+    if (result.ok) {
+      this.moves.push({ day: this.game.world.day, policyId: id });
+      this.pushNews([result.event]);
+    }
     this.bump();
     return result;
+  }
+
+  /** What the leaderboard needs from a finished game; null while it is still running. */
+  submission(): GameSubmission | null {
+    const g = this.game;
+    const setup = this.setup();
+    if (!g || !setup || g.status !== 'over') return null;
+    return { ...setup, seed: g.config.seed, moves: [...this.moves] };
   }
 
   select(id: string | null): void {

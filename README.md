@@ -30,6 +30,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Virus mutations: the more people are infected, the likelier a new variant (faster, deadlier or vaccine-escaping); testing & tracing halves the chance
 - Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
 - End screen with grade S–F and **lives saved compared with doing nothing**
+- **Leaderboard** (`/leaderboard`): submit a finished game when logged in. The browser sends only the moves; the server replays the game with the same engine and saves its own score, so scores can't be faked
 
 **Simulation Lab** (`/lab`)
 - 6 diseases (COVID-19, flu, measles, SARS, Ebola, Alpha-X from our first-semester project) or custom R₀, incubation, infectious period, IFR
@@ -139,6 +140,8 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/scenarios/:id/runs` | Earlier server runs of the scenario (`simulation_runs`) |
 | POST | `/api/scenarios/:id/run?runs=50` | Run it on the server, saves and returns the summary |
 | DELETE | `/api/scenarios/:id` | Delete (owned scenarios: only the owner or an admin) |
+| GET | `/api/leaderboard?difficulty=normal&limit=20` | Command Center leaderboard: each player's best game, best first |
+| POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
 | GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |
@@ -154,7 +157,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
-| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`; with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
+| `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`, `features/leaderboard/leaderboard.ts` (the URL follows the difficulty tab, so the list reloads by itself); with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
 | `@let` template variables | `features/data/data.html` |
 | Theming with signals + CSS custom properties (`<html data-theme>`) | `core/color-scheme.ts` (light/dark, saved in localStorage), tokens in `styles.css` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |

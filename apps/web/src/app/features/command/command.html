@@ -281,6 +281,32 @@
           <vn-chart class="end-chart" [options]="opts" [label]="'cmd.trendTitle' | t" />
         }
 
+        @if (leaderboard.enabled) {
+          <div class="end-board" aria-live="polite">
+            @if (!auth.isLoggedIn()) {
+              <p class="muted small">
+                {{ 'lead.loginHint' | t }}
+                <a routerLink="/login" [queryParams]="{ returnUrl: '/command' }">{{ 'nav.login' | t }}</a>
+              </p>
+            } @else if (submitState() === 'done' && submitResult(); as r) {
+              <p class="end-board-result">
+                🏆 <b>{{ rankText(r) }}</b>
+                <span class="muted">{{ (r.best ? 'lead.newBest' : 'lead.notBest') | t }}</span>
+                <a routerLink="/leaderboard">{{ 'lead.open' | t }}</a>
+              </p>
+            } @else {
+              <button type="button" class="btn" [disabled]="submitState() === 'sending'" (click)="submitScore()">
+                🏆 {{ (submitState() === 'sending' ? 'lead.sending' : 'lead.submit') | t }}
+              </button>
+              @if (submitState() === 'sending') {
+                <span class="faint small">{{ 'lead.wakeHint' | t }}</span>
+              } @else if (submitState() === 'error') {
+                <span class="end-board-error small">{{ submitError() | t }}</span>
+              }
+            }
+          </div>
+        }
+
         <div class="modal-actions">
           <button type="button" class="btn btn-primary btn-lg" (click)="game.backToSetup()">↻ {{ 'end.playAgain' | t }}</button>
           <a class="btn btn-lg" routerLink="/lab">{{ 'end.openLab' | t }}</a>

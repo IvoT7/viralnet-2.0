@@ -1,0 +1,68 @@
+<div class="board container">
+  <header class="head">
+    <p class="eyebrow">{{ 'lead.eyebrow' | t }}</p>
+    <h1>{{ 'lead.title' | t }}</h1>
+    <p class="muted">{{ 'lead.sub' | t }}</p>
+  </header>
+
+  @if (!api.enabled) {
+    <p class="panel panel-pad muted">{{ 'lead.noServer' | t }}</p>
+  } @else {
+    <section class="panel panel-pad">
+      <div class="section-head">
+        <div class="seg" role="group" [attr.aria-label]="'cmd.difficulty' | t">
+          @for (d of difficulties; track d) {
+            <button type="button" [class.on]="difficulty() === d" [attr.aria-pressed]="difficulty() === d" (click)="difficulty.set(d)">
+              {{ 'diff.' + d | t }}
+            </button>
+          }
+        </div>
+        <a class="btn btn-sm btn-primary" routerLink="/command">▶ {{ 'lead.play' | t }}</a>
+      </div>
+
+      @if (entries.error()) {
+        <p class="state muted">{{ 'auth.errServer' | t }}</p>
+      } @else if (entries.isLoading() && entries.value().length === 0) {
+        <p class="state muted" role="status">{{ 'lead.loading' | t }}</p>
+      } @else if (entries.value().length === 0) {
+        <p class="state muted">{{ 'lead.empty' | t }}</p>
+      } @else {
+        <table class="table">
+          <caption class="sr-only">{{ 'lead.title' | t }}: {{ 'diff.' + difficulty() | t }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num">#</th>
+              <th scope="col">{{ 'lead.player' | t }}</th>
+              <th scope="col" class="num">{{ 'end.score' | t }}</th>
+              <th scope="col" class="num hide-sm">{{ 'end.livesSaved' | t }}</th>
+              <th scope="col" class="num hide-sm">{{ 'end.deaths' | t }}</th>
+              <th scope="col" class="hide-sm">{{ 'lead.game' | t }}</th>
+              <th scope="col" class="hide-sm">{{ 'lead.date' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of entries.value(); track e.id; let i = $index) {
+              <tr [class.me]="isMe(e)">
+                <td class="num mono">{{ i + 1 }}</td>
+                <td>
+                  <span class="player">{{ e.displayName }}</span>
+                  @if (isMe(e)) {
+                    <span class="badge badge-good">{{ 'lead.you' | t }}</span>
+                  }
+                </td>
+                <td class="num mono">
+                  <b>{{ e.score | num }}</b> <span class="grade" [attr.data-grade]="e.grade">{{ e.grade }}</span>
+                </td>
+                <td class="num mono hide-sm">{{ e.livesSaved | num }}</td>
+                <td class="num mono hide-sm">{{ e.deaths | num }}</td>
+                <td class="hide-sm">{{ pathogenName(e.pathogen) | loc }} · {{ cityName(e.originCityId) | loc }}</td>
+                <td class="mono hide-sm">{{ e.createdAt | date: 'dd.MM.yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <p class="faint small note">{{ 'lead.note' | t }}</p>
+    </section>
+  }
+</div>

@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { clientIp } from '../client-ip.js';
+import { USER_STORE } from '../users/user.store.js';
 import { userStoreProvider } from '../users/user-store.provider.js';
 import { UsersController } from '../users/users.controller.js';
 import { AuthController } from './auth.controller.js';
@@ -25,6 +26,6 @@ import { RolesGuard } from './roles.guard.js';
   ],
   controllers: [AuthController, UsersController],
   providers: [AuthService, userStoreProvider, JwtAuthGuard, OptionalJwtGuard, RolesGuard],
-  exports: [JwtModule, JwtAuthGuard, OptionalJwtGuard, RolesGuard],
+  exports: [JwtModule, JwtAuthGuard, OptionalJwtGuard, RolesGuard, USER_STORE],
 })
 export class AuthModule {}

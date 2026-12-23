@@ -1,0 +1,132 @@
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  CITIES,
+  DIFFICULTIES,
+  type Difficulty,
+  type GameMove,
+  getPathogen,
+  PATHOGENS,
+  POLICIES,
+  type PolicyId,
+  replayGame,
+  scoreGame,
+} from '@viralnet/engine';
+import { LEADERBOARD_STORE, type LeaderboardEntry, type LeaderboardStore } from './leaderboard.store.js';
+
+export type { LeaderboardEntry } from './leaderboard.store.js';
+
+/** At most this many moves per game. A normal game has a few dozen. */
+export const MAX_MOVES = 200;
+const MAX_DAY = 180;
+const MAX_SEED = 2 ** 31 - 1;
+
+export interface Submission {
+  pathogenId: string;
+  originCityId: string;
+  difficulty: Difficulty;
+  seed: number;
+  moves: GameMove[];
+}
+
+export interface SubmitResult {
+  entry: LeaderboardEntry;
+  /** Place of the player's best game on that difficulty (1 = first). */
+  rank: number;
+  /** True when this game is now the player's best on that difficulty. */
+  best: boolean;
+}
+
+const REFUSED: Record<string, string> = {
+  order: 'the moves are not in order of days',
+  locked: 'that measure was not available yet',
+  budget: 'there was not enough money',
+  over: 'the game was already over',
+  unknown: 'there is no such measure',
+};
+
+/**
+ * Command Center leaderboard (FR-10). The browser sends only the game setup and the moves;
+ * the server replays the game with the shared engine and scores it itself.
+ */
+@Injectable()
+export class LeaderboardService {
+  constructor(@Inject(LEADERBOARD_STORE) private readonly store: LeaderboardStore) {}
+
+  async submit(body: unknown, userId: string): Promise<SubmitResult> {
+    const game = parseSubmission(body);
+    const replay = replayGame(
+      {
+        disease: getPathogen(game.pathogenId),
+        originCityId: game.originCityId,
+        difficulty: game.difficulty,
+        seed: game.seed,
+      },
+      game.moves,
+    );
+    if (!replay.ok) {
+      throw new BadRequestException(`Move ${replay.index + 1} is not possible: ${REFUSED[replay.reason]}`);
+    }
+    const score = scoreGame(replay.game);
+    const entry = await this.store.insert({
+      userId,
+      difficulty: game.difficulty,
+      pathogen: game.pathogenId,
+      originCityId: game.originCityId,
+      seed: game.seed,
+      moves: game.moves,
+      score: score.score,
+      grade: score.grade,
+      deaths: score.deaths,
+      livesSaved: score.livesSaved,
+      days: score.days,
+      endReason: replay.game.endReason ?? 'time',
+    });
+    const board = await this.store.top(game.difficulty, Number.MAX_SAFE_INTEGER);
+    const index = board.findIndex((e) => e.userId === userId);
+    return { entry, rank: index + 1, best: board[index]?.id === entry.id };
+  }
+
+  async top(difficulty: unknown, limit: unknown): Promise<LeaderboardEntry[]> {
+    const d = difficulty ?? 'normal';
+    if (!isDifficulty(d)) throw new BadRequestException('difficulty must be easy, normal or hard');
+    const n = limit === undefined ? 20 : Number(limit);
+    if (!Number.isInteger(n) || n < 1 || n > 100) throw new BadRequestException('limit must be a whole number from 1 to 100');
+    return this.store.top(d, n);
+  }
+}
+
+function isDifficulty(value: unknown): value is Difficulty {
+  return typeof value === 'string' && Object.hasOwn(DIFFICULTIES, value);
+}
+
+/** Checks the shape of a submitted game. Whether the moves were possible is checked by the replay. */
+export function parseSubmission(body: unknown): Submission {
+  if (typeof body !== 'object' || body === null) throw new BadRequestException('Send the game as JSON');
+  const b = body as Record<string, unknown>;
+  if (!PATHOGENS.some((p) => p.id === b['pathogenId'])) throw new BadRequestException('Unknown disease');
+  if (!CITIES.some((c) => c.id === b['originCityId'])) throw new BadRequestException('Unknown starting city');
+  if (!isDifficulty(b['difficulty'])) throw new BadRequestException('difficulty must be easy, normal or hard');
+  const seed = b['seed'];
+  if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > MAX_SEED) {
+    throw new BadRequestException('seed must be a whole number from 0 to 2147483647');
+  }
+  const moves = b['moves'];
+  if (!Array.isArray(moves)) throw new BadRequestException('moves must be a list');
+  if (moves.length > MAX_MOVES) throw new BadRequestException(`A game can have at most ${MAX_MOVES} moves`);
+  const parsed = moves.map((m: unknown, i): GameMove => {
+    const move = (typeof m === 'object' && m !== null ? m : {}) as Record<string, unknown>;
+    const day = move['day'];
+    if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > MAX_DAY) {
+      throw new BadRequestException(`Move ${i + 1}: day must be a whole number from 0 to ${MAX_DAY}`);
+    }
+    if (!POLICIES.some((p) => p.id === move['policyId'])) throw new BadRequestException(`Move ${i + 1}: unknown measure`);
+    return { day, policyId: move['policyId'] as PolicyId };
+  });
+  return {
+    pathogenId: b['pathogenId'] as string,
+    originCityId: b['originCityId'] as string,
+    difficulty: b['difficulty'],
+    seed,
+    moves: parsed,
+  };
+}
