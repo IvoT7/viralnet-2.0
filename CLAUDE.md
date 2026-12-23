@@ -22,7 +22,8 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | --- | --- | --- |
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
-| **Multiplayer "Virus vs Ministry"** + **Audience mode** (whole classroom joins by QR) | — | ⏭ Phase 3 |
+| **Multiplayer "Virus vs Ministry"** (1v1 in real time, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
+| **Audience mode** (whole classroom joins by QR) | — | ⏭ not started |
 | **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
@@ -45,7 +46,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
 | Hosting | **Netlify** (frontend). API on **Render** (free web service, `render.yaml`) + database on **Neon** (free PostgreSQL), both in Frankfurt. |
 | Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
-| Planned | Socket.IO (Phase 3) |
+| Real time | **Socket.IO** (`@nestjs/websockets` + `@nestjs/platform-socket.io` on the server, `socket.io-client` in the browser), namespace `/versus` |
 
 Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 
@@ -68,7 +69,7 @@ viralnet/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'multiplayer', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
@@ -90,6 +91,8 @@ viralnet/
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
 │               ├── profile/        profile: saved scenarios + their server runs, your games, achievements (httpResource);
 │               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
+│               ├── multiplayer/    /multiplayer: Virus vs Ministry lobby, waiting room, live game (multiplayer.ts),
+│               │                   versus.service.ts (component-provided: the Socket.IO connection as signals)
 │               └── admin/          /admin: activity tiles, users + roles (admin.ts), vn-admin-pathogens and
 │                                   vn-admin-regions (table + typed reactive form each, admin-section.css)
 ├── apps/server/                    NestJS API (@viralnet/server)
@@ -103,6 +106,7 @@ viralnet/
 │             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
 │             achievements/ (FR-02: 8 rules from games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             admin/ (M6: GET /admin/activity, PathogenStore + RegionStore CRUD under /admin/…, engine rows read-only),
+│             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
 │   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
@@ -138,7 +142,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 37, server 81 unit + 23 API + 30 database, web 60, browser (Playwright) 71. Never lower it; add tests with new logic.
+Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 79. Never lower it; add tests with new logic.
 
 ---
 
@@ -224,9 +228,9 @@ Current test count: engine 37, server 81 unit + 23 API + 30 database, web 60, br
 | FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
 | FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
-| FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
-| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
-| FR-13 | M4 Multi | Spectators and move history | ⏭ Phase 3 |
+| FR-11 | M4 Multi | Lobby and rooms with invite code | ✅ 5-letter code + invite link `/multiplayer?code=` (Konstantin, 2026-12-23) |
+| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23) |
+| FR-13 | M4 Multi | Spectators and move history | ✅ watch with the code (guests too), move history, saved in `game_events` (Konstantin, 2026-12-23) |
 | FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ✅ add/edit/delete your own; engine presets and cities are read-only (Konstantin, 2026-12-23) |
@@ -259,7 +263,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 3. ✅ Profile (FR-02), done 2026-12-23: game history, server runs per scenario, achievements.
 4. ✅ Admin (FR-16–18), done 2026-12-23: roles, diseases and regions, activity overview.
 5. ✅ Real vaccine escape (FR-09 follow-up), done 2026-12-23.
-6. Multiplayer (FR-11–13): the biggest part, only when the rest is done.
+6. ✅ Multiplayer (FR-11–13), done 2026-12-23. Audience mode (Phase 3) is not started.
 
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
 
@@ -279,8 +283,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - ✅ **Command: light theme (NFR-03)**, built by Konstantin on 2026-12-23. `command.css` uses the theme tokens, the map takes its colours from `MAP_COLORS`, the charts and grade colours follow the theme, and `ColorScheme.forceDark` is gone (the sun/moon button shows on `/command` too). See `docs/decisions.md`, 2026-12-23.
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
-- Socket.IO gateway in NestJS; server runs `stepGame` with the shared engine (no cheating).
-- "Virus vs Ministry" 1v1 with lobby + room codes + spectators (FR-11–13).
+- ✅ Virus vs Ministry (FR-11–13), Konstantin, 2026-12-23: Socket.IO namespace `/versus` (`apps/server/src/multiplayer/`), the server runs the game with the engine's `versus.ts` rules (Virus points, outbreaks, chosen mutations), lobby with 5-letter codes, spectators, move history, games saved in `game_sessions` / `game_players` / `game_events`. Rooms live in the server's memory (one instance on Render; a restart ends running games). `VERSUS_DAY_MS` sets the day length (700 ms, tests use a few ms). Render's free instance sleeps: the first connection after a while can take a minute, and socket.io-client keeps retrying by itself.
 - **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
 
 **Phase 4 — real data + admin**

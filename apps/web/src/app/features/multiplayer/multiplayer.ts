@@ -21,7 +21,7 @@ import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes'
 import { ToastService } from '../../shared/toast';
 import { MapView3d } from '../command/map-view';
 import { POLICY_ICONS, VARIANT_ICONS } from '../command/policy-icons';
-import { type Ack, VersusService, type VersusMove } from './versus.service';
+import { type Ack, type HistoryEntry, VersusService, type VersusMove } from './versus.service';
 
 /**
  * /multiplayer: Virus vs Ministry (FR-11–13). Lobby → waiting room → live game, all driven by the
@@ -142,6 +142,18 @@ export class Multiplayer {
     } catch {
       this.toast.show(link, 'info', 6000);
     }
+  }
+
+  /** One line of the move history, e.g. "Ana: Face masks on". */
+  protected historyText(h: HistoryEntry): string {
+    const a = h.action;
+    const what =
+      a.type === 'policy'
+        ? this.i18n.t(h.on ? 'mp.h.on' : 'mp.h.off', { policy: this.i18n.t(`policy.${a.policyId}`) })
+        : a.type === 'outbreak'
+          ? this.i18n.t('mp.h.outbreak', { city: this.i18n.pick(this.cityName(a.cityId)) })
+          : this.i18n.t('mp.h.mutate', { variant: this.i18n.t(`variant.${a.kind}`) });
+    return `${h.name}: ${what}`;
   }
 
   protected cityName(id: string) {

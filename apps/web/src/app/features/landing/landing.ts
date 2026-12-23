@@ -43,17 +43,17 @@ export class Landing {
   protected readonly modes: Mode[] = [
     { key: 'command', icon: 'map', link: '/command', status: 'live' },
     { key: 'lab', icon: 'lab', link: '/lab', status: 'live' },
-    { key: 'multi', icon: 'versus', status: 'phase3' },
+    { key: 'multi', icon: 'versus', link: '/multiplayer', status: 'live' },
     { key: 'data', icon: 'data', link: '/data', status: 'live' },
   ];
 
   protected readonly phases: Phase[] = [
     { key: 'phase0', status: 'done' },
     { key: 'phase1', status: 'done' },
-    { key: 'phase2', status: 'now' },
-    { key: 'phase3', status: 'next' },
-    { key: 'phase4', status: 'now' },
-    { key: 'phase5', status: 'next' },
+    { key: 'phase2', status: 'done' },
+    { key: 'phase3', status: 'now' },
+    { key: 'phase4', status: 'done' },
+    { key: 'phase5', status: 'now' },
   ];
 
   protected readonly stack = [

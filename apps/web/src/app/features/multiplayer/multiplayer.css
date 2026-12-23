@@ -159,9 +159,30 @@
 .result h2 {
   margin: 0 0 6px;
 }
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.history {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.history li[data-side='virus'] {
+  border-left: 2px solid var(--bad);
+  padding-left: 8px;
+}
+.history li[data-side='ministry'] {
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
+.panel-title .badge {
+  margin-left: 6px;
+}
 @media (max-width: 900px) {
   .lobby,
   .arena,
+  .lists,
   .form-grid {
     grid-template-columns: 1fr;
   }

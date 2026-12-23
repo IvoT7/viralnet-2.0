@@ -20,6 +20,8 @@ export interface HistoryEntry {
   side: Side;
   name: string;
   action: VersusMove;
+  /** For a measure: switched on (true) or off (false). */
+  on?: boolean;
 }
 
 /** What the server sends after every day and every move (apps/server/src/multiplayer/rooms.ts). */

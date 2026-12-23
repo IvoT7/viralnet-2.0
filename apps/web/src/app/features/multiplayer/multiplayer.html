@@ -146,6 +146,10 @@
           <span class="hud-label">🦠 {{ 'mp.points' | t }}</span>
           <b class="mono">{{ g.virusPoints | num }}</b>
         </div>
+        <div class="hud-item">
+          <span class="hud-label">👁 {{ 'mp.watching' | t }}</span>
+          <b class="mono">{{ s.spectators }}</b>
+        </div>
         <div class="hud-item code-small">
           <span class="hud-label">{{ 'mp.code' | t }}</span>
           <b class="mono">{{ s.code }}</b>
@@ -166,7 +170,12 @@
 
         <div class="side-panels">
           <section class="panel panel-pad" [class.mine]="myRole() === 'ministry'">
-            <h2 class="panel-title">{{ 'mp.side.ministry' | t }} · {{ s.seats.ministry?.name }}</h2>
+            <h2 class="panel-title">
+              {{ 'mp.side.ministry' | t }} · {{ s.seats.ministry?.name }}
+              @if (s.seats.ministry && !s.seats.ministry.connected) {
+                <span class="badge badge-muted">{{ 'mp.offline' | t }}</span>
+              }
+            </h2>
             <div class="policy-grid">
               @for (p of policies; track p.id) {
                 <button
@@ -184,7 +193,12 @@
           </section>
 
           <section class="panel panel-pad" [class.mine]="myRole() === 'virus'">
-            <h2 class="panel-title">{{ 'mp.side.virus' | t }} · {{ s.seats.virus?.name }}</h2>
+            <h2 class="panel-title">
+              {{ 'mp.side.virus' | t }} · {{ s.seats.virus?.name }}
+              @if (s.seats.virus && !s.seats.virus.connected) {
+                <span class="badge badge-muted">{{ 'mp.offline' | t }}</span>
+              }
+            </h2>
             @if (myRole() === 'virus') {
               <p class="small">
                 @if (targetCity(); as c) {
@@ -222,14 +236,28 @@
         </div>
       </div>
 
-      <section class="panel panel-pad news" aria-live="polite">
-        <h2 class="panel-title">{{ 'cmd.news' | t }}</h2>
-        <ul class="news-list">
-          @for (n of versus.news().slice(0, 6); track n.id) {
-            <li><span class="mono faint-ok">{{ 'cmd.day' | t }} {{ n.day }}</span> {{ newsText(n) }}</li>
-          }
-        </ul>
-      </section>
+      <div class="lists">
+        <section class="panel panel-pad" aria-live="polite">
+          <h2 class="panel-title">{{ 'cmd.news' | t }}</h2>
+          <ul class="news-list">
+            @for (n of versus.news().slice(0, 6); track n.id) {
+              <li><span class="mono faint-ok">{{ 'cmd.day' | t }} {{ n.day }}</span> {{ newsText(n) }}</li>
+            }
+          </ul>
+        </section>
+        <section class="panel panel-pad">
+          <h2 class="panel-title">{{ 'mp.history' | t }}</h2>
+          <ol class="news-list history">
+            @for (h of s.history; track $index) {
+              <li [attr.data-side]="h.side">
+                <span class="mono faint-ok">{{ 'cmd.day' | t }} {{ h.day }}</span> {{ historyText(h) }}
+              </li>
+            } @empty {
+              <li class="faint-ok">{{ 'mp.noMoves' | t }}</li>
+            }
+          </ol>
+        </section>
+      </div>
 
       @if (s.status === 'finished' && s.result; as r) {
         <section class="panel panel-pad result" role="status">

@@ -78,10 +78,13 @@ describe('RoomManager (Virus vs Ministry)', () => {
     expect(rooms.state(code).game?.active.masks).toBe(true);
     rooms.act(code, boris.id, { type: 'outbreak', cityId: 'ohrid' });
     expect(rooms.state(code).game?.virusPoints).toBeLessThan(VIRUS_RULES.startPoints);
-    expect(rooms.state(code).history.map((h) => [h.name, h.action.type])).toEqual([
-      ['Boris', 'outbreak'],
-      ['Ana', 'policy'],
+    expect(rooms.state(code).history.map((h) => [h.name, h.action.type, h.on])).toEqual([
+      ['Boris', 'outbreak', undefined],
+      ['Ana', 'policy', true],
     ]);
+    rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' });
+    expect(rooms.state(code).history[0]).toMatchObject({ name: 'Ana', on: false });
+    rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' });
 
     expect(() => rooms.act(code, ana.id, { type: 'outbreak', cityId: 'ohrid' })).toThrow('bad_request');
     expect(() => rooms.act(code, boris.id, { type: 'policy', policyId: 'masks' })).toThrow('bad_request');

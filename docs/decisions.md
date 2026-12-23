@@ -6,6 +6,15 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — Virus vs Ministry multiplayer over Socket.IO (FR-11, FR-12, FR-13)
+Built by Konstantin.
+- **The server is the referee.** It runs the game with the shared engine, one day every 0.7 s (about two minutes a game), checks every move and sends the new state to everyone in the room. Browsers only send moves. This is the "server runs the simulation" from the spec.
+- **Game rules (engine `versus.ts`).** The Ministry has the solo game's 9 measures. The Virus earns spread points every day (1 + 1 per 500 new infections, at most 8) and spends them: an outbreak of 30 cases in any city for 12 points, or a mutation it chooses for 40 points (from day 20, each kind once); it starts with 15 points, enough for one outbreak. Random mutations are off in a versus game. Ministry score = the solo game's score, Virus score = 1000 − that, a tie goes to the Ministry. These numbers are a first balance and can be tuned.
+- **Socket.IO, namespace `/versus`,** with Nest's own gateway packages. The JWT goes in the handshake; playing needs a login, watching does not. The socket accepts the same websites as the REST API (checked when it connects, so `CORS_ORIGINS` from `.env` works locally) and at most 20 messages per 5 s per socket.
+- **Rooms live in memory.** A game is two minutes and the API runs as one instance, so a database or Redis for live rooms isn't needed now. A restart ends running games. Every game is still saved in the tables that were already in the schema: `game_sessions` (mode `versus`), `game_players` (side, final score), `game_events` (one row per move).
+- **Lobby:** a logged-in player creates a room with a 5-letter code (letters that can't be confused, no I or O) and picks a side; the other player joins with the code or `/multiplayer?code=…`; the creator starts. A player who loses the connection gets their seat back by joining again.
+- **Not done:** audience mode (Phase 3, QR + voting from phones) and a versus history on the profile. *(Active)*
+
 ### 2026-12-23 — The escape variant really takes vaccine protection away (FR-09)
 Built by Konstantin, following the plan in CLAUDE.md.
 - **Vaccine efficacy in the daily step:** vaccination still reaches the same share of susceptible people each day, but only `vaccineEfficacy` of them become immune (`immune = binomial(vaccinated, efficacy)`); the others stay in S. The game passes its efficacy to the step instead of slowing vaccination down.

@@ -49,6 +49,8 @@ export interface HistoryEntry {
   side: Side;
   name: string;
   action: ClientAction;
+  /** For a measure: true when it was switched on, false when off. */
+  on?: boolean;
 }
 
 export type RoomErrorCode =
@@ -275,7 +277,9 @@ export class RoomManager {
     const result = applyVersusAction(room.versus, full);
     if (!result.ok) throw new RoomError(`refused_${result.reason}`);
     const day = room.versus.game.world.day;
-    room.history.push({ day, side, name: room.seats[side]!.displayName, action });
+    const entry: HistoryEntry = { day, side, name: room.seats[side]!.displayName, action };
+    if (action.type === 'policy') entry.on = room.versus.game.active[action.policyId];
+    room.history.push(entry);
     room.news.push(...result.events);
     if (room.sessionId) {
       void this.store.addEvent(room.sessionId, day, { side, userId, ...action }).catch(() => undefined);

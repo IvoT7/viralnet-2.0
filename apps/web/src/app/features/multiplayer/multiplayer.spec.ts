@@ -134,6 +134,28 @@ describe('Virus vs Ministry page (/multiplayer)', () => {
     expect(fake.calls).toEqual([['act', { type: 'policy', policyId: 'masks' }]]);
   });
 
+  it('lists the moves of both players and who is offline (FR-13)', () => {
+    const { fixture, fake, el } = setup();
+    const state = runningState();
+    state.seats.virus = { name: 'Boris', connected: false };
+    state.spectators = 3;
+    state.history = [
+      { day: 30, side: 'virus', name: 'Boris', action: { type: 'mutate', kind: 'deadly' } },
+      { day: 12, side: 'virus', name: 'Boris', action: { type: 'outbreak', cityId: 'ohrid' } },
+      { day: 0, side: 'ministry', name: 'Ana', action: { type: 'policy', policyId: 'masks' }, on: true },
+    ];
+    fake.state.set(state);
+    fixture.detectChanges();
+    const lines = [...el.querySelectorAll('.history li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lines).toEqual([
+      'Day 30 Boris: mutation: 60% higher fatality',
+      'Day 12 Boris: outbreak in Ohrid',
+      'Day 0 Ana: Face masks on',
+    ]);
+    expect(el.textContent).toContain('offline');
+    expect(el.querySelector('.hud')?.textContent).toContain('3');
+  });
+
   it('shows the winner at the end', () => {
     const { fixture, fake, el } = setup();
     fake.state.set({ ...runningState(), status: 'finished', result: { ministry: 640, virus: 360, winner: 'ministry' } });
