@@ -170,7 +170,7 @@ export class MapView3d {
       this.lang() === 'mk' ? formatMk(v) : new Intl.NumberFormat('en-US').format(Math.round(v));
     const infectedWord = this.lang() === 'mk' ? 'заразени' : 'infected';
     const deadWord = this.lang() === 'mk' ? 'починати' : 'deaths';
-    const c = MAP_COLORS[this.scheme.effective()];
+    const c = MAP_COLORS[this.scheme.scheme()];
     return {
       html: `<b>${name}</b><br/><span style="color:${c.tooltipInfected}">${n(p.state.I)}</span> ${infectedWord} · ${n(p.state.D)} ${deadWord}`,
       style: {
@@ -191,7 +191,7 @@ export class MapView3d {
     const lang = this.lang();
     const points = this.points;
     // Read on every frame, so the map follows a theme switch right away.
-    const theme = this.scheme.effective();
+    const theme = this.scheme.scheme();
     const c = MAP_COLORS[theme];
     const layers: unknown[] = [];
 

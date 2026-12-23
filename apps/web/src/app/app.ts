@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   type ElementRef,
   inject,
   viewChild,
@@ -47,11 +46,6 @@ export class App {
    */
   protected readonly showFooter = computed(() => this.url() !== null && !this.fullscreen());
   protected readonly year = new Date().getFullYear();
-
-  constructor() {
-    // The Command Center map only has a dark look, so it stays dark in the light theme.
-    effect(() => this.scheme.forceDark.set(this.fullscreen()));
-  }
 
   /**
    * "Skip to content": move the keyboard focus to the page itself. A plain href="#main" is not enough,

@@ -18,17 +18,24 @@ test.describe('Light and dark theme', () => {
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 
-  test('the Command Center map stays dark and hides the switch', async ({ page }) => {
+  test('the Command Center follows the theme and has the switch too', async ({ page }) => {
     await page.goto('/lab');
     await page.getByRole('button', { name: 'Light theme' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     await page.getByRole('navigation').getByRole('link', { name: 'Command Center' }).click();
     await expect(page).toHaveURL(/\/command$/);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByRole('button', { name: 'Light theme' })).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const background = await page.locator('.cc').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(background).toBe('rgb(243, 245, 249)');
 
-    await page.getByRole('navigation').getByRole('link', { name: 'Lab' }).click();
+    const toggle = page.getByRole('button', { name: 'Light theme' });
+    await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    // A fresh visit straight to /command starts in the saved theme, with no dark flash first.
+    await toggle.click();
+    await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 });

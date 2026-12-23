@@ -22,6 +22,10 @@
 .small {
   font-size: 12px;
 }
+/* The faintest grey is too light for small text on the light panels (WCAG AA needs 4.5:1). */
+:host-context([data-theme='light']) .faint {
+  color: var(--text-2);
+}
 
 .hud-label {
   font-size: 11px;

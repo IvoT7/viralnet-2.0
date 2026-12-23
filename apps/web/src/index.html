@@ -10,7 +10,7 @@
     <script>
       // Apply the saved theme before the app starts, so a light page does not flash dark first.
       try {
-        if (localStorage.getItem('viralnet-theme') === 'light' && !location.pathname.startsWith('/command')) {
+        if (localStorage.getItem('viralnet-theme') === 'light') {
           document.documentElement.dataset.theme = 'light';
         }
       } catch (e) {}

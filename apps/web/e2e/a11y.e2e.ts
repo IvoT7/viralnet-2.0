@@ -8,8 +8,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register, leaderboard. The Command Center (deck.gl map, a game)
- * and the profile/admin pages are not in the list yet; their owner can add them to PAGES below.
+ * Pages: home, Lab, real data, login, register, leaderboard, and the Command Center's start screen.
+ * The Command Center during a game (deck.gl map) and the profile/admin pages are not in the list yet.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -82,6 +82,15 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto('/login');
       await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    },
+  },
+  {
+    name: 'Command Center start screen',
+    open: async (page) => {
+      // The 3D map keeps drawing behind the dialog, so axe needs more time when many tests run at once.
+      test.slow();
+      await page.goto('/command');
+      await expect(page.getByRole('dialog', { name: 'Command Center' })).toBeVisible();
     },
   },
   {
