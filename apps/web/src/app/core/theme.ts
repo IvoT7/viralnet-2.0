@@ -61,6 +61,77 @@ export const CHART_COLORS: Record<'dark' | 'light', ChartColors> = {
   },
 };
 
+type Rgba = [number, number, number, number];
+
+/**
+ * Colours of the Command Center map (deck.gl), per theme. deck.gl draws with RGBA arrays on a
+ * WebGL canvas, so the CSS tokens don't reach it. The city columns keep their prevalence colours
+ * (blue → amber → red) in both themes.
+ */
+export interface MapColors {
+  /** Neighbouring countries. */
+  land: Rgba;
+  landEdge: Rgba;
+  /** Macedonia itself (raised a little). */
+  country: Rgba;
+  countryEdge: Rgba;
+  countrySpecular: [number, number, number];
+  lakes: Rgba;
+  /** Travel routes; the alpha follows how much people travel. */
+  routes: [number, number, number];
+  routeAlpha: number;
+  /** Travellers who don't carry the virus (infected ones are always red). */
+  traveller: Rgba;
+  /** The selected city's ring and label. */
+  selected: Rgba;
+  label: Rgba;
+  labelOutline: Rgba;
+  tooltipBg: string;
+  tooltipBorder: string;
+  tooltipText: string;
+  tooltipInfected: string;
+}
+
+export const MAP_COLORS: Record<'dark' | 'light', MapColors> = {
+  dark: {
+    land: [10, 14, 21, 255],
+    landEdge: [38, 50, 68, 255],
+    country: [17, 26, 40, 255],
+    countryEdge: [56, 225, 255, 200],
+    countrySpecular: [40, 60, 80],
+    lakes: [14, 44, 66, 255],
+    routes: [56, 225, 255],
+    routeAlpha: 50,
+    traveller: [200, 240, 255, 200],
+    selected: [56, 225, 255, 255],
+    label: [214, 224, 238, 235],
+    labelOutline: [5, 7, 11, 230],
+    tooltipBg: 'rgba(12, 17, 26, 0.95)',
+    tooltipBorder: '#273345',
+    tooltipText: '#e8eef6',
+    tooltipInfected: '#ff6b81',
+  },
+  light: {
+    land: [226, 231, 238, 255],
+    landEdge: [196, 205, 219, 255],
+    // Darker than it looks: the map's lighting brightens the raised country.
+    country: [196, 210, 226, 255],
+    countryEdge: [11, 120, 150, 220],
+    countrySpecular: [60, 70, 80],
+    lakes: [191, 227, 242, 255],
+    routes: [11, 120, 150],
+    routeAlpha: 110,
+    traveller: [74, 106, 138, 210],
+    selected: [11, 120, 150, 255],
+    label: [15, 23, 34, 240],
+    labelOutline: [255, 255, 255, 235],
+    tooltipBg: 'rgba(255, 255, 255, 0.97)',
+    tooltipBorder: '#c3cddb',
+    tooltipText: '#0f1722',
+    tooltipInfected: '#c8193c',
+  },
+};
+
 /** Colours for pinned scenarios in the comparison chart. */
 export const COMPARE_COLORS = ['#38e1ff', '#a78bfa', '#ffd166'] as const;
 
