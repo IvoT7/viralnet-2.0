@@ -1,11 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { API_URL } from '../../core/api/api-url';
 import { Auth, type User } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { Admin, type Activity } from './admin';
+import { AdminPathogens } from './admin-pathogens';
+
+/** The sections with their own requests are tested in their own files. */
+@Component({ selector: 'vn-admin-pathogens', template: '' })
+class PathogensStub {}
 
 const API = 'http://api.test/api';
 const user = (id: string, displayName: string, role: User['role']): User => ({
@@ -33,6 +38,7 @@ function setupAdmin() {
       { provide: Auth, useValue: { user: signal(user('me', 'Konstantin', 'admin')) } },
     ],
   });
+  TestBed.overrideComponent(Admin, { remove: { imports: [AdminPathogens] }, add: { imports: [PathogensStub] } });
   TestBed.inject(I18n).set('en');
   const fixture = TestBed.createComponent(Admin);
   return { fixture, http: TestBed.inject(HttpTestingController), el: fixture.nativeElement as HTMLElement };

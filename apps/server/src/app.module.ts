@@ -4,6 +4,8 @@ import { AchievementsController } from './achievements/achievements.controller.j
 import { AchievementsService } from './achievements/achievements.service.js';
 import { ActivityService } from './admin/activity.service.js';
 import { AdminController } from './admin/admin.controller.js';
+import { pathogenStoreProvider } from './admin/pathogen-store.provider.js';
+import { PathogensAdminService } from './admin/pathogens-admin.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CovidModule } from './covid/covid.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -31,6 +33,8 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
     AchievementsService,
     achievementStoreProvider,
     ActivityService,
+    PathogensAdminService,
+    pathogenStoreProvider,
   ],
 })
 export class AppModule {}
