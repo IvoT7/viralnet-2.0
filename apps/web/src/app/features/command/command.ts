@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -13,6 +14,7 @@ import {
   type PolicyDef,
   type PolicyId,
 } from '@viralnet/engine';
+import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { STATE_COLORS, UI_COLORS, withAlpha } from '../../core/theme';
@@ -20,6 +22,7 @@ import { Chart, type ChartOptions } from '../../shared/chart';
 import { CountUpDirective } from '../../shared/count-up.directive';
 import { ToastService } from '../../shared/toast';
 import { GameService, type Speed } from './game.service';
+import { LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
 
 const POLICY_ICONS: Record<PolicyId, string> = {
@@ -52,6 +55,13 @@ export class Command {
   protected readonly game = inject(GameService);
   protected readonly i18n = inject(I18n);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(Auth);
+  protected readonly leaderboard = inject(LeaderboardApi);
+
+  /** Leaderboard on the end screen: idle → sending → done, or error (can try again). */
+  protected readonly submitState = signal<'idle' | 'sending' | 'done' | 'error'>('idle');
+  protected readonly submitResult = signal<SubmitResult | null>(null);
+  protected readonly submitError = signal('lead.errFailed');
 
   protected readonly pathogens = PATHOGENS;
   protected readonly cities = [...CITIES].sort((a, b) => b.population - a.population);
@@ -131,7 +141,31 @@ export class Command {
   });
 
   protected start(): void {
+    this.submitState.set('idle');
+    this.submitResult.set(null);
     this.game.start({ pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() });
+  }
+
+  /** Sends the setup and moves; the server replays the game and ranks its own score. */
+  protected submitScore(): void {
+    const game = this.game.submission();
+    if (!game || this.submitState() === 'sending') return;
+    this.submitState.set('sending');
+    this.leaderboard.submit(game).subscribe({
+      next: (result) => {
+        this.submitResult.set(result);
+        this.submitState.set('done');
+      },
+      error: (err: unknown) => {
+        const status = err instanceof HttpErrorResponse ? err.status : -1;
+        this.submitError.set(status === 429 ? 'auth.errTooMany' : status === 0 ? 'auth.errServer' : 'lead.errFailed');
+        this.submitState.set('error');
+      },
+    });
+  }
+
+  protected rankText(result: SubmitResult): string {
+    return this.i18n.t('lead.rank', { rank: result.rank, level: this.i18n.t(`diff.${result.entry.difficulty}`) });
   }
 
   protected togglePolicy(policy: PolicyDef): void {

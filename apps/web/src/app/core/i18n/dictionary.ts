@@ -633,6 +633,20 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'end.infected': { mk: 'Вкупно заразени', en: 'Ever infected' },
   'end.budgetLeft': { mk: 'Преостанат буџет', en: 'Budget left' },
   'end.trust': { mk: 'Доверба', en: 'Trust' },
+  'lead.submit': { mk: 'Објави на ранг-листата', en: 'Submit to leaderboard' },
+  'lead.sending': { mk: 'Се испраќа…', en: 'Sending…' },
+  'lead.wakeHint': {
+    mk: 'Серверот ја пресметува играта повторно. Ако спиел, ова трае до една минута.',
+    en: 'The server is replaying your game. If it was asleep, this can take up to a minute.',
+  },
+  'lead.rank': { mk: 'Си {rank}. на ранг-листата ({level})', en: 'You are #{rank} on the leaderboard ({level})' },
+  'lead.newBest': { mk: 'Нов личен рекорд!', en: 'New personal best!' },
+  'lead.notBest': { mk: 'Твојот рекорд од порано е подобар.', en: 'Your earlier best is still higher.' },
+  'lead.loginHint': {
+    mk: 'Најави се и следната игра ќе можеш да ја објавиш на ранг-листата.',
+    en: 'Log in to put your next game on the leaderboard.',
+  },
+  'lead.errFailed': { mk: 'Играта не е зачувана. Обиди се повторно.', en: 'The game was not saved. Try again.' },
   'end.playAgain': { mk: 'Играј повторно', en: 'Play again' },
   'end.openLab': { mk: 'Истражи во Лабораторијата', en: 'Explore in the Lab' },
 };

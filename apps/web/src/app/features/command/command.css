@@ -521,6 +521,28 @@
   height: 130px;
   margin-top: 16px;
 }
+.end-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+}
+.end-board p {
+  margin: 0;
+}
+.end-board-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.end-board-error {
+  color: var(--bad-text);
+}
 
 /* ===== Responsive ===== */
 @media (max-width: 1250px) {
