@@ -47,6 +47,11 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported, already immune) and a button to open it in the Lab
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
+**Virus vs Ministry** (`/multiplayer`) — two players in real time
+- One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map, or on mutations it chooses
+- The server runs the game with the same engine and checks every move, over Socket.IO, so nobody can cheat
+- Rooms with a 5-letter invite code or link; anyone with the code can watch, even without an account; a list of every move; the winner and both scores at the end
+
 **Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
 **Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
@@ -65,7 +70,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Tests | Vitest (engine, server, web), Supertest (API), Playwright (browser tests) + axe-core (accessibility) |
 | CI/CD | GitHub Actions (unit + API tests and browser tests on every push and PR), Netlify (auto-deploy from `master`) |
 | Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
-| Next phases | Socket.IO (multiplayer & audience mode) |
+| Real time | Socket.IO (Virus vs Ministry): NestJS gateway + socket.io-client |
+| Next phases | Audience mode (whole room joins by QR) |
 
 ## Project structure
 
@@ -81,7 +87,8 @@ viralnet/
 │   │           ├── landing/    home page + live particle simulation
 │   │           ├── lab/        Simulation Lab + Web Worker
 │   │           ├── data/       Real data: COVID-19 in Macedonia vs the model
-│   │           └── command/    Command Center: 3D map, game service
+│   │           ├── command/    Command Center: 3D map, game service
+│   │           └── multiplayer/ Virus vs Ministry: lobby, live game, Socket.IO service
 │   └── server/                 NestJS API (prisma/ = database schema + migrations, data/covid/ = OWID snapshot)
 ├── packages/
 │   └── engine/                 shared SEIR engine (used by web AND server)
@@ -157,6 +164,19 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/covid/MKD/estimate?from=2020-09-27&to=2020-11-08` | Growth rate, doubling time, Rₜ, β and R₀ for those weeks (optional `incubationDays`, `infectiousDays`, and `immune` = share already immune, 0–0.95) |
 | POST | `/api/covid/MKD/import` | Import the bundled data file again, **admin only** |
 
+### Multiplayer (Socket.IO, namespace `/versus`)
+
+Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/versus` with its JWT in the handshake (`auth: { token }`); playing needs a login, watching does not. Every message gets an answer `{ ok: true, … }` or `{ ok: false, error }`, and everyone in a room gets the new `state` after every day and every move.
+
+| Message | Body | What it does |
+| --- | --- | --- |
+| `create` | `{ setup: { pathogenId, originCityId, difficulty }, side }` | New room with a 5-letter code; you take `ministry` or `virus` |
+| `join` | `{ code, side? }` | Take the free seat (joining again after a disconnect gives you your seat back) |
+| `watch` | `{ code }` | Watch as a spectator |
+| `start` | – | The host starts the game once both seats are taken |
+| `act` | `{ type: 'policy', policyId }` / `{ type: 'outbreak', cityId }` / `{ type: 'mutate', kind }` | A move; the server checks it with the engine |
+| `leave` | – | Leave the room |
+
 ## Angular concepts → where we used them
 
 | Concept | Where |
@@ -164,7 +184,8 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | Standalone components, `OnPush`, zoneless | every component |
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts`, `features/data/data.ts`, `core/color-scheme.ts` |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
-| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts` |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts` |
+| WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals; `emitWithAck` turned into promises) |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
 | `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`, `features/leaderboard/leaderboard.ts` (the URL follows the difficulty tab, so the list reloads by itself); with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
@@ -228,9 +249,9 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | --- | --- | --- |
 | 0 | Setup, specification, first demo | ✅ Done |
 | 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
-| 2 | MVP: Simulation Lab + Command Center | 🔄 Playable in the demo; light/dark theme ✅ |
-| 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ⏭ Next |
-| 4 | Real COVID-19 data for Macedonia + admin panel | 🔄 Real data ✅ (`/data`); admin panel next |
+| 2 | MVP: Simulation Lab + Command Center | ✅ Lab, Command Center with mutations, leaderboard, light/dark theme |
+| 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | 🔄 Virus vs Ministry ✅; audience mode not started |
+| 4 | Real COVID-19 data for Macedonia + admin panel | ✅ Real data (`/data`), admin panel (`/admin`) |
 | 5 | End-to-end tests, polish | 🔄 Browser tests, accessibility checks and loading speed ✅ |
 
 Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)

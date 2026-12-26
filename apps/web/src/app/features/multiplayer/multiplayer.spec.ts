@@ -1,0 +1,166 @@
+import { Component, input, output, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Auth } from '../../core/auth/auth';
+import { I18n } from '../../core/i18n/i18n';
+import { MapView3d } from '../command/map-view';
+import { Multiplayer } from './multiplayer';
+import { type RoomState, VersusService } from './versus.service';
+
+/** deck.gl needs WebGL; the stub lets a test "click" a city. */
+@Component({ selector: 'vn-map-view', template: '' })
+class MapStub {
+  readonly cities = input<unknown[]>([]);
+  readonly tick = input(0);
+  readonly selectedId = input<string | null>(null);
+  readonly lang = input('mk');
+  readonly travel = input(1);
+  readonly citySelect = output<string | null>();
+}
+
+class FakeVersus {
+  readonly enabled = true;
+  readonly connected = signal(true);
+  readonly state = signal<RoomState | null>(null);
+  readonly side = signal<'ministry' | 'virus' | null>(null);
+  readonly news = signal([]);
+  readonly isHost = signal(false);
+  readonly calls: [string, unknown][] = [];
+  create = async (setup: unknown, side: unknown) => (this.calls.push(['create', { setup, side }]), { ok: true as const });
+  join = async (code: string) => (this.calls.push(['join', code]), { ok: true as const });
+  watch = async (code: string) => (this.calls.push(['watch', code]), { ok: true as const });
+  start = async () => ({ ok: true as const });
+  act = async (move: unknown) => (this.calls.push(['act', move]), { ok: true as const });
+  leave = async () => undefined;
+}
+
+function runningState(): RoomState {
+  return {
+    code: 'ABCDE',
+    status: 'running',
+    setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' },
+    hostSide: 'ministry',
+    seats: { ministry: { name: 'Ana', connected: true }, virus: { name: 'Boris', connected: true } },
+    spectators: 0,
+    game: {
+      day: 25,
+      maxDays: 180,
+      budget: 2900,
+      startBudget: 3000,
+      trust: 66,
+      compliance: 0.8,
+      dailyCost: 0,
+      active: { masks: false, testing: false, distancing: false, schools: false, travel: false, lockdown: false, hospitals: false, vaccination: false, campaign: false },
+      virusPoints: 50,
+      variants: [],
+      r0: 2.8,
+      ifr: 0.006,
+      endReason: null,
+      totals: { S: 1, E: 0, I: 100, R: 0, D: 2, V: 0, population: 103, cumulativeInfected: 100 },
+      cities: [],
+    },
+    news: [],
+    history: [],
+    result: null,
+  };
+}
+
+function setup(loggedIn = true) {
+  const fake = new FakeVersus();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), { provide: Auth, useValue: { isLoggedIn: signal(loggedIn), user: signal(null) } }],
+  });
+  TestBed.overrideComponent(Multiplayer, {
+    remove: { imports: [MapView3d], providers: [VersusService] },
+    add: { imports: [MapStub], providers: [{ provide: VersusService, useValue: fake }] },
+  });
+  TestBed.inject(I18n).set('en');
+  const fixture = TestBed.createComponent(Multiplayer);
+  fixture.detectChanges();
+  return { fixture, fake, el: fixture.nativeElement as HTMLElement };
+}
+
+const button = (el: HTMLElement, text: string) =>
+  [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
+
+describe('Virus vs Ministry page (/multiplayer)', () => {
+  it('creates a room with the chosen setup and side', async () => {
+    const { fixture, fake, el } = setup();
+    button(el, 'Virus').click();
+    fixture.detectChanges();
+    button(el, 'Create a room').click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['create', { setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' }, side: 'virus' }]]);
+  });
+
+  it('fills in the code from an invite link, and guests can only watch', async () => {
+    const { fixture, fake, el } = setup(false);
+    fixture.componentRef.setInput('code', 'abcde');
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('.code-input')!.value).toBe('ABCDE');
+    expect(button(el, 'Play')).toBeUndefined();
+    expect(el.textContent).toContain('Log in to play');
+    button(el, 'Watch').click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['watch', 'ABCDE']]);
+  });
+
+  it('lets the Virus pick a city on the map and start an outbreak there', async () => {
+    const { fixture, fake, el } = setup();
+    fake.side.set('virus');
+    fake.state.set(runningState());
+    fixture.detectChanges();
+    const outbreak = button(el, 'Outbreak');
+    expect(outbreak.disabled).toBe(true);
+    expect(button(el, 'Face masks').disabled).toBe(true);
+
+    fixture.debugElement.query((d) => d.componentInstance instanceof MapStub).componentInstance.citySelect.emit('ohrid');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Target: Ohrid');
+    expect(outbreak.disabled).toBe(false);
+    outbreak.click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['act', { type: 'outbreak', cityId: 'ohrid' }]]);
+  });
+
+  it('lets the Ministry use its measures but not the Virus buttons', async () => {
+    const { fixture, fake, el } = setup();
+    fake.side.set('ministry');
+    fake.state.set(runningState());
+    fixture.detectChanges();
+    expect(button(el, 'Spreads 30% faster').disabled).toBe(true);
+    button(el, 'Face masks').click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['act', { type: 'policy', policyId: 'masks' }]]);
+  });
+
+  it('lists the moves of both players and who is offline (FR-13)', () => {
+    const { fixture, fake, el } = setup();
+    const state = runningState();
+    state.seats.virus = { name: 'Boris', connected: false };
+    state.spectators = 3;
+    state.history = [
+      { day: 30, side: 'virus', name: 'Boris', action: { type: 'mutate', kind: 'deadly' } },
+      { day: 12, side: 'virus', name: 'Boris', action: { type: 'outbreak', cityId: 'ohrid' } },
+      { day: 0, side: 'ministry', name: 'Ana', action: { type: 'policy', policyId: 'masks' }, on: true },
+    ];
+    fake.state.set(state);
+    fixture.detectChanges();
+    const lines = [...el.querySelectorAll('.history li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lines).toEqual([
+      'Day 30 Boris: mutation: 60% higher fatality',
+      'Day 12 Boris: outbreak in Ohrid',
+      'Day 0 Ana: Face masks on',
+    ]);
+    expect(el.textContent).toContain('offline');
+    expect(el.querySelector('.hud')?.textContent).toContain('3');
+  });
+
+  it('shows the winner at the end', () => {
+    const { fixture, fake, el } = setup();
+    fake.state.set({ ...runningState(), status: 'finished', result: { ministry: 640, virus: 360, winner: 'ministry' } });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('The Ministry wins!');
+    expect(el.textContent).toContain('640');
+  });
+});

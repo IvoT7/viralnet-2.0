@@ -8,8 +8,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, and the Command Center's
- * start screen. The Command Center during a game (deck.gl map) is not in the list yet.
+ * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, the multiplayer lobby and
+ * waiting room, and the Command Center's start screen. The games themselves (deck.gl map) are not in the list yet.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -99,6 +99,23 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await expect(page.locator('.kpi').first()).toBeVisible();
       await expect(page.getByRole('combobox').first()).toBeVisible();
       await expect(page.getByRole('cell', { name: /Skopje/ }).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'multiplayer lobby',
+    open: async (page) => {
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
+      await page.goto('/multiplayer');
+      await expect(page.getByRole('button', { name: 'Create a room' })).toBeVisible();
+    },
+  },
+  {
+    name: 'multiplayer waiting room',
+    open: async (page) => {
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
+      await page.goto('/multiplayer');
+      await page.getByRole('button', { name: 'Create a room' }).click();
+      await expect(page.locator('.room-code')).toHaveText(/^[A-Z]{5}$/);
     },
   },
   {

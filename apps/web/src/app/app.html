@@ -14,9 +14,13 @@
     @if (auth.enabled) {
       <a routerLink="/leaderboard" routerLinkActive="active">{{ 'nav.leaderboard' | t }}</a>
     }
-    <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
-      {{ 'nav.multiplayer' | t }} <span class="badge badge-muted">{{ 'common.soon' | t }}</span>
-    </span>
+    @if (auth.enabled) {
+      <a routerLink="/multiplayer" routerLinkActive="active">{{ 'nav.multiplayer' | t }}</a>
+    } @else {
+      <span class="nav-soon" [attr.title]="'nav.soonHint' | t">
+        {{ 'nav.multiplayer' | t }} <span class="badge badge-muted">{{ 'common.soon' | t }}</span>
+      </span>
+    }
   </nav>
 
   <div class="topbar-right">

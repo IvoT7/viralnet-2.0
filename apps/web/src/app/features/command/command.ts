@@ -8,11 +8,9 @@ import {
   type Difficulty,
   getPathogen,
   type GameEvent,
-  type MutationKind,
   PATHOGENS,
   POLICIES,
   type PolicyDef,
-  type PolicyId,
 } from '@viralnet/engine';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
@@ -26,22 +24,11 @@ import { GameService, type Speed } from './game.service';
 import { AchievementsApi } from '../profile/achievements-api';
 import { LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
+import { POLICY_ICONS, VARIANT_ICONS } from './policy-icons';
 
-const POLICY_ICONS: Record<PolicyId, string> = {
-  masks: '😷',
-  testing: '🧪',
-  distancing: '🚫',
-  schools: '🏫',
-  travel: '🚌',
-  lockdown: '🔒',
-  hospitals: '🏥',
-  vaccination: '💉',
-  campaign: '📣',
-};
 
 const BAD_NEWS = new Set(['hospitals_full', 'deaths_milestone', 'trust_low', 'bankrupt', 'infected_milestone', 'mutation']);
 
-const VARIANT_ICONS: Record<MutationKind, string> = { contagious: '⚡', deadly: '☠', escape: '🛡' };
 const GOOD_NEWS = new Set(['vaccine_ready', 'peak_passed', 'hospitals_recovered', 'game_over']);
 
 @Component({

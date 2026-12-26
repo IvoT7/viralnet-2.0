@@ -1,0 +1,37 @@
+import type { GameRecordStore } from '../src/multiplayer/game-record.store.js';
+
+/** Same tests for the PostgreSQL and the in-memory store of Virus vs Ministry games. */
+export function describeGameRecordStore(name: string, makeStore: () => GameRecordStore, makeUser: () => Promise<string>) {
+  describe(`${name} game record store`, () => {
+    it('saves a game with its players and moves, then the scores', async () => {
+      const store = makeStore();
+      const ana = await makeUser();
+      const boris = await makeUser();
+      const id = await store.start('covid19', [
+        { userId: ana, side: 'ministry' },
+        { userId: boris, side: 'virus' },
+      ]);
+      expect((await store.find(id))?.status).toBe('running');
+
+      await store.addEvent(id, 0, { side: 'ministry', type: 'policy', policyId: 'masks' });
+      await store.addEvent(id, 12, { side: 'virus', type: 'outbreak', cityId: 'ohrid' });
+      await store.finish(id, [
+        { userId: ana, score: 640 },
+        { userId: boris, score: 360 },
+      ]);
+
+      const record = await store.find(id);
+      expect(record).toMatchObject({ mode: 'versus', status: 'finished', pathogen: 'covid19' });
+      expect(record?.players.sort((a, b) => a.side.localeCompare(b.side))).toEqual([
+        { userId: ana, side: 'ministry', score: 640 },
+        { userId: boris, side: 'virus', score: 360 },
+      ]);
+      expect(record?.events.map((e) => e.day)).toEqual([0, 12]);
+      expect(record?.events[1].action).toEqual({ side: 'virus', type: 'outbreak', cityId: 'ohrid' });
+
+      await store.delete(id);
+      expect(await store.find(id)).toBeNull();
+      expect(await store.find('not-an-id')).toBeNull();
+    });
+  });
+}

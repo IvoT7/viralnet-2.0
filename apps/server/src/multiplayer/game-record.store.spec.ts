@@ -1,0 +1,23 @@
+import { randomUUID } from 'node:crypto';
+import { describeGameRecordStore } from '../../test/game-record-store.contract.js';
+import { createPrismaClient } from '../database/prisma.js';
+import { createGameRecordStore } from './game-record-store.provider.js';
+import { InMemoryGameRecordStore } from './game-record.store.js';
+import { versusDayMs } from './multiplayer.module.js';
+
+describeGameRecordStore('In-memory', () => new InMemoryGameRecordStore(), async () => randomUUID());
+
+describe('multiplayer settings', () => {
+  it('uses PostgreSQL when there is a database and memory otherwise', async () => {
+    expect(createGameRecordStore(null).kind).toBe('memory');
+    const prisma = createPrismaClient('postgresql://user:pass@localhost:5433/db');
+    expect(createGameRecordStore(prisma).kind).toBe('postgres');
+    await prisma.$disconnect();
+  });
+
+  it('reads the day length from VERSUS_DAY_MS', () => {
+    expect(versusDayMs({})).toBe(700);
+    expect(versusDayMs({ VERSUS_DAY_MS: '5' })).toBe(5);
+    expect(versusDayMs({ VERSUS_DAY_MS: 'fast' })).toBe(700);
+  });
+});
