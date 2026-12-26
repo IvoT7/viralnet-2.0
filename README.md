@@ -12,6 +12,10 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | --- | --- | --- |
 | ![Lab](docs/screenshots/lab.png) | ![Landing](docs/screenshots/landing.png) | ![End screen](docs/screenshots/end-screen.png) |
 
+**Virus vs Ministry**: two players in real time, seen from the Virus side
+
+![Multiplayer](docs/screenshots/multiplayer.png)
+
 **Real data** (light theme): COVID-19 in Macedonia, 2020–2024
 
 ![Real data](docs/screenshots/data.png)

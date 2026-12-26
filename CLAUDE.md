@@ -292,7 +292,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 5 — finish**
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
-- ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` are from 14 Dec, retake them when the Command Center is final.
+- ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` were retaken on 2026-12-26 and `multiplayer.png` was added (Konstantin).
 - Suggested last step, when everything for version 1.0 is merged: change `footer.demo` in `dictionary.ts` from "Demo version 0.1" and create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
 - No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
