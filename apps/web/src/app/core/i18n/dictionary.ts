@@ -598,6 +598,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'cmd.selectHint': { mk: 'Кликни на град на мапата за детали.', en: 'Click a city on the map for details.' },
   'cmd.backToNation': { mk: '← Цела држава', en: '← Whole country' },
   'cmd.population': { mk: 'Жители', en: 'Residents' },
+  'cmd.populationCensus': { mk: 'Жители (попис 2021)', en: 'Residents (2021 census)' },
   'cmd.hospitals': { mk: 'Болнички капацитет', en: 'Hospital capacity' },
   'cmd.overloaded': { mk: 'ПРЕПОЛНИ', en: 'OVERLOADED' },
   'cmd.firstCase': { mk: 'Прв случај: ден {day}', en: 'First case: day {day}' },
