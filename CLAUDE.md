@@ -138,7 +138,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 34, server 81 unit + 23 API + 30 database, web 60, browser (Playwright) 71. Never lower it; add tests with new logic.
+Current test count: engine 37, server 81 unit + 23 API + 30 database, web 60, browser (Playwright) 71. Never lower it; add tests with new logic.
 
 ---
 
@@ -222,7 +222,7 @@ Current test count: engine 34, server 81 unit + 23 API + 30 database, web 60, br
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
 | FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
 | FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
-| FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14) |
+| FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
 | FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ⏭ Phase 3 |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ⏭ Phase 3 |
@@ -258,7 +258,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 2. ✅ Light Command Center (NFR-03), done 2026-12-23.
 3. ✅ Profile (FR-02), done 2026-12-23: game history, server runs per scenario, achievements.
 4. ✅ Admin (FR-16–18), done 2026-12-23: roles, diseases and regions, activity overview.
-5. Real vaccine escape (FR-09 follow-up): full plan in Phase 2 below.
+5. ✅ Real vaccine escape (FR-09 follow-up), done 2026-12-23.
 6. Multiplayer (FR-11–13): the biggest part, only when the rest is done.
 
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
@@ -273,14 +273,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Phase 2 — MVP complete**
 - ✅ Lab: PDF export (FR-07), done Dec 2026.
 - ✅ **Command: leaderboard saved on the server (FR-10)**, built by Konstantin on 2026-12-23. The browser sends only the setup, the seed and the moves; the server replays the game with `replayGame` (engine) and saves its own score in `leaderboard_entries`. `POST /api/leaderboard` (logged in, rate limited), `GET /api/leaderboard?difficulty=&limit=` (each player's best game). End screen: "Submit to leaderboard" with your rank; page `/leaderboard` with tabs per difficulty and your own row highlighted. Why a separate table and what is left (daily challenge): `docs/decisions.md`, 2026-12-23.
-- **Command: real vaccine escape for the "escape" variant (FR-09 follow-up, Command owner = Konstantin).**
-  Today the escape variant only halves the *speed* of vaccination (`computeModifiers` in `packages/engine/src/game.ts` multiplies `vaccinationRate` by `game.vaccineEfficacy`). People who were already vaccinated stay fully protected, which is not what vaccine escape means. In the engine, vaccination moves people straight from S to R, and `V` counts them (they are inside `R`). Fix:
-  1. `packages/engine/src/world.ts`: add `vaccineEfficacy` to `StepModifiers` (default `1` in `NO_MODIFIERS`). In `stepWorld`, keep `vaccinated = binomial(S − newExposed, vaccinationRate)`, then `immune = binomial(vaccinated, vaccineEfficacy)`; only `immune` move from S to R and are added to `V` (don't name the variable `protected`, it's a reserved word in strict mode).
-  2. `computeModifiers`: stop scaling `vaccinationRate`; set `mods.vaccineEfficacy = game.vaccineEfficacy` instead.
-  3. `maybeMutate`: when an `escape` variant appears, move about half of each city's vaccinated people (`V`) from R back to S (binomial with the mutation RNG), and lower `V` by the same number. Optional, decide as a team: also move a smaller share of people who recovered from infection.
-  4. UI and news: the texts "the vaccine is 50% less effective" and "it partly escapes the vaccine" stay correct. Optionally add how many people lost protection to the news item (MK + EN).
-  5. Tests in `engine.spec.ts`: an escape returns about half of `V` to S; S+E+I+R+D always equals the population; after an escape the same vaccination speed protects fewer people per day; the existing mutation tests and "acting saves lives" still pass. The do-nothing baseline has no vaccination, so "lives saved" stays fair.
-  Then update the FR-09 entry in `docs/decisions.md`.
+- ✅ **Command: real vaccine escape (FR-09 follow-up)**, built by Konstantin on 2026-12-23. `StepModifiers.vaccineEfficacy`: vaccination reaches the same share of people, but only that share of them become immune (`world.ts`). When the escape variant appears, about half of the vaccinated (`V`) move from R back to S, and the news says how many (`maybeMutate`, event `count`). Epidemics without an escape variant are exactly the same as before (no extra random draws). See `docs/decisions.md`, 2026-12-23.
 - Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
 - ✅ Light/dark theme toggle (NFR-03), Dec 2026, on every page including the Command Center (2026-12-23).
 - ✅ **Command: light theme (NFR-03)**, built by Konstantin on 2026-12-23. `command.css` uses the theme tokens, the map takes its colours from `MAP_COLORS`, the charts and grade colours follow the theme, and `ColorScheme.forceDark` is gone (the sun/moon button shows on `/command` too). See `docs/decisions.md`, 2026-12-23.

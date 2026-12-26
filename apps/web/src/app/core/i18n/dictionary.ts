@@ -669,6 +669,10 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     mk: 'Нова варијанта {name} откриена во {city}: 60% посмртоносна!',
     en: 'New variant {name} detected in {city}: 60% more deadly!',
   },
+  'news.mutation.escapeLost': {
+    mk: 'Нова варијанта {name} откриена во {city}: ја избегнува вакцината, {count} вакцинирани повеќе не се заштитени.',
+    en: 'New variant {name} detected in {city}: it escapes the vaccine, and {count} vaccinated people are no longer protected.',
+  },
   'news.mutation.escape': {
     mk: 'Нова варијанта {name} откриена во {city}: делумно ја избегнува вакцината.',
     en: 'New variant {name} detected in {city}: it partly escapes the vaccine.',
@@ -676,6 +680,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'variant.contagious': { mk: 'Се шири 30% побрзо', en: 'Spreads 30% faster' },
   'variant.deadly': { mk: '60% поголема смртност', en: '60% higher fatality' },
   'variant.escape': { mk: 'Вакцината е 50% помалку ефикасна', en: 'Vaccine is 50% less effective' },
+  'variant.lostProtection': { mk: '{count} вакцинирани ја изгубија заштитата', en: '{count} vaccinated people lost their protection' },
   'variant.name.1': { mk: 'Алфа', en: 'Alpha' },
   'variant.name.2': { mk: 'Бета', en: 'Beta' },
   'variant.name.3': { mk: 'Гама', en: 'Gamma' },

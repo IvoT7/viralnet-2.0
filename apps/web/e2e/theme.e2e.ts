@@ -34,7 +34,10 @@ test.describe('Light and dark theme', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     // A fresh visit straight to /command starts in the saved theme, with no dark flash first.
+    // The choice is saved a moment after the click, so wait for it before reloading.
     await toggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('viralnet-theme'))).toBe('light');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });

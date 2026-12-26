@@ -183,6 +183,32 @@ describe('cities and travel', () => {
   });
 });
 
+describe('vaccine efficacy', () => {
+  /** Thirty days of vaccination with no virus around, so only the vaccine moves people. */
+  function vaccinate(efficacy: number) {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
+    const rng = createRng(21);
+    for (let d = 0; d < 30; d++) stepWorld(world, { ...NO_MODIFIERS, vaccinationRate: 0.01, vaccineEfficacy: efficacy }, rng);
+    return nationalTotals(world);
+  }
+
+  it('a weaker vaccine protects fewer people at the same speed', () => {
+    const full = vaccinate(1);
+    const half = vaccinate(0.5);
+    expect(full.V).toBeGreaterThan(100_000);
+    expect(half.V / full.V).toBeGreaterThan(0.45);
+    expect(half.V / full.V).toBeLessThan(0.6);
+  });
+
+  it('never creates or loses people', () => {
+    for (const efficacy of [1, 0.5, 0]) {
+      const t = vaccinate(efficacy);
+      expect(t.S + t.E + t.I + t.R + t.D).toBe(t.population);
+    }
+    expect(vaccinate(0).V).toBe(0);
+  });
+});
+
 describe('Command Center game', () => {
   const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 11 };
 
@@ -231,6 +257,40 @@ describe('Command Center game', () => {
     expect(covid.r0).toBe(2.8); // presets are never changed
   });
 
+  it('an escape variant takes protection away from about half of the vaccinated', () => {
+    const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
+    for (const c of world.cities) {
+      const shots = Math.round(c.population * 0.3);
+      c.S -= shots;
+      c.R += shots;
+      c.V += shots;
+    }
+    world.day = 120;
+    world.cities[0].I = 500_000;
+    world.cities[0].S -= 500_000;
+    const vaccinatedBefore = nationalTotals(world).V;
+    // Contagious and deadly have already appeared, so the next variant can only be the escape one.
+    const target = {
+      world,
+      variants: [
+        { day: 40, kind: 'contagious', cityId: 'skopje', lostProtection: 0 },
+        { day: 80, kind: 'deadly', cityId: 'skopje', lostProtection: 0 },
+      ] as Variant[],
+      vaccineEfficacy: 1,
+    };
+    const rng = createRng(9);
+    let variant = null;
+    for (let i = 0; i < 1000 && !variant; i++) variant = maybeMutate(target, rng, false);
+    expect(variant?.kind).toBe('escape');
+
+    const after = nationalTotals(world);
+    expect(variant!.lostProtection).toBe(vaccinatedBefore - after.V);
+    expect(after.V / vaccinatedBefore).toBeGreaterThan(0.45);
+    expect(after.V / vaccinatedBefore).toBeLessThan(0.55);
+    expect(after.S + after.E + after.I + after.R + after.D).toBe(after.population);
+    expect(target.vaccineEfficacy).toBe(0.5);
+  });
+
   it('never mutates before the first mutation day or without cases', () => {
     const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
     const target = { world, variants: [] as Variant[], vaccineEfficacy: 1 };
@@ -247,6 +307,7 @@ describe('Command Center game', () => {
       if (event) {
         found = true;
         expect(event.variant).toBe(game.variants[0].kind);
+        if (event.variant === 'escape') expect(event.count).toBe(game.variants[0].lostProtection);
         expect(event.day).toBeGreaterThanOrEqual(MUTATION_RULES.firstDay);
       }
     }

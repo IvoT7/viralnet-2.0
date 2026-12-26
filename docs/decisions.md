@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-23 — The escape variant really takes vaccine protection away (FR-09)
+Built by Konstantin, following the plan in CLAUDE.md.
+- **Vaccine efficacy in the daily step:** vaccination still reaches the same share of susceptible people each day, but only `vaccineEfficacy` of them become immune (`immune = binomial(vaccinated, efficacy)`); the others stay in S. The game passes its efficacy to the step instead of slowing vaccination down.
+- **When the escape variant appears**, about half of each city's vaccinated people (V, counted inside R) go back to S, drawn with the mutations' own random stream. The news and the variant panel say how many. In a test game: day 153, about 470,000 vaccinated, 235,000 lost their protection.
+- **People who recovered from the virus keep their protection.** The plan left this open ("decide as a team"); I left it out because the variant is about the vaccine, and taking immunity from recovered people as well would make a late escape variant hit very hard.
+- **No change for other games:** with full efficacy, and with nobody vaccinated, no extra random numbers are drawn. Checked on 8 games with vaccination: the 6 without an escape variant give identical results, so their leaderboard replays still match. The do-nothing baseline has no vaccination, so "lives saved" stays fair. *(Active)*
+
 ### 2026-12-23 — Admin panel: roles, diseases, regions and activity (FR-16, FR-17, FR-18)
 Built by Konstantin.
 - **Roles (FR-17):** `PATCH /api/users/:id/role`. Admins can't change their own role, so there is always one admin. **`RolesGuard` now reads the current role from the users table** instead of trusting the role in the JWT: tokens last 7 days, and an admin whose role was taken away would otherwise keep it that long. One extra lookup, only on admin routes.
@@ -133,7 +140,7 @@ The app runs fully in the browser; nothing needs SSR yet. SSR stays a **future o
 The GitHub repo was created with `master`; CI and docs follow it. *(Active)*
 
 ### 2026-12-14 — Virus mutations in the Command Center (FR-09)
-Added by Konstantin. A new variant becomes more likely the more people are infected (from day 20, at least 30 days apart, at most one of each kind). Each variant is either 30% more contagious, 60% more deadly, or halves how well the vaccine works. Testing & tracing halves the chance, so the measure matters more. The do-nothing baseline uses the same rules with its own random stream, so "lives saved" stays a fair comparison. Variants are named Alpha, Beta, Gamma. Checked 2026-12-17: about 1.7 variants per game without testing, about 1.1 with testing. Known simplification: the escape variant only slows vaccination down; people already vaccinated keep full protection. A proper fix is planned in `CLAUDE.md` §9, Phase 2. *(Done, follow-up planned)*
+Added by Konstantin. A new variant becomes more likely the more people are infected (from day 20, at least 30 days apart, at most one of each kind). Each variant is either 30% more contagious, 60% more deadly, or halves how well the vaccine works. Testing & tracing halves the chance, so the measure matters more. The do-nothing baseline uses the same rules with its own random stream, so "lives saved" stays a fair comparison. Variants are named Alpha, Beta, Gamma. Checked 2026-12-17: about 1.7 variants per game without testing, about 1.1 with testing. At first the escape variant only slowed vaccination down and people already vaccinated kept full protection; fixed on 2026-12-23 (see above). *(Done)*
 
 ### 2026-12-10 — Demo v0.1 scope
 Landing page, Simulation Lab and Command Center working; NestJS API skeleton (health, pathogens, in-memory scenarios); CI. Login, database and multiplayer are later phases. *(Done)*
