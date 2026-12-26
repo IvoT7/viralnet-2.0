@@ -142,7 +142,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 79. Never lower it; add tests with new logic.
+Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 91. Never lower it; add tests with new logic.
 
 ---
 
@@ -189,7 +189,7 @@ Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, br
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin and the Command Center start screen, in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
@@ -237,7 +237,7 @@ Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, br
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
 | FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, achievements, each with this week (Konstantin, 2026-12-23) |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, Command Center start screen: axe + keyboard tests in CI, Dec 2026; Command Center in game not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center in game too: axe + keyboard tests in CI, Dec 2026; a running multiplayer game is not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
@@ -291,9 +291,9 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - ✅ Admin panel: pathogens, regions, users, activity (FR-16–18), Konstantin, 2026-12-23. Possible next step: let the Lab offer the diseases admins added.
 
 **Phase 5 — finish**
-- ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
+- ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026), and on Konstantin's pages, with the Command Center in game and its end report (2026-12-26).
 - ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` are from 14 Dec, retake them when the Command Center is final.
-- Suggested last step, when everything for version 1.0 is merged: change `footer.demo` in `dictionary.ts` from "Demo version 0.1" and create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
+- ✅ The footer says "Version 1.0" (`footer.version` in `dictionary.ts`, 2026-12-26). Last step after the merge: create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
 - No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---

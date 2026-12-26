@@ -6,6 +6,11 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-26 — Version 1.0
+- **What is in it:** the Command Center, Simulation Lab, real data, Virus vs Ministry multiplayer, accounts with a profile, leaderboard and admin. The footer says "Version 1.0" instead of "Demo version 0.1".
+- **What is not in it:** audience mode, all 80 municipalities on the map and accessibility checks of a running multiplayer game.
+- **Accessibility of the Command Center:** axe now also checks a running game (whole country and one city) and the end report. The tests play the same game every time (fixed seed, short days). They found three problems, all fixed: low contrast on the news label, low contrast under "Lives saved" in the light theme, and no main heading while playing. *(Active)*
+
 ### 2026-12-23 — Virus vs Ministry multiplayer over Socket.IO (FR-11, FR-12, FR-13)
 Built by Konstantin.
 - **The server is the referee.** It runs the game with the shared engine, one day every 0.7 s (about two minutes a game), checks every move and sends the new state to everyone in the room. Browsers only send moves. This is the "server runs the simulation" from the spec.
