@@ -9,7 +9,7 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
  * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, the multiplayer lobby and
- * waiting room, and the Command Center's start screen. The games themselves (deck.gl map) are not in the list yet.
+ * waiting room, and the Command Center: start screen, in game (whole country and one city) and end report.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -26,6 +26,37 @@ async function expectNoAxeProblems(page: Page): Promise<void> {
 /** Accounts made once by e2e/global-setup.ts: a player with one game, and an admin. */
 const playerToken = () => process.env['E2E_PLAYER_TOKEN']!;
 const adminToken = () => process.env['E2E_ADMIN_TOKEN']!;
+
+/**
+ * Starts a Command Center game with a few measures on and lets it run at 4×.
+ * The game is the same every time (fixed seed, measures chosen while paused on the first days)
+ * and its days last a few milliseconds, so a whole game takes seconds.
+ */
+async function playCommandGame(page: Page): Promise<void> {
+  // The 3D map keeps drawing, so axe needs more time when many tests run at once.
+  test.slow();
+  await page.addInitScript(() => {
+    Math.random = () => 0.42;
+    const realSetTimeout = window.setTimeout;
+    const DAY_AT_4X = 140;
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...args: unknown[]) =>
+      realSetTimeout(run, ms === DAY_AT_4X ? 10 : ms, ...args)) as typeof window.setTimeout;
+  });
+  await page.goto('/command');
+  await page.getByRole('button', { name: /Start/ }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: /Face masks/ }).click();
+  await page.getByRole('button', { name: /Testing/ }).click();
+  await page.getByRole('button', { name: '4×' }).click();
+}
+
+/** Lets the game run until the given day, then pauses it. */
+async function pauseOnDay(page: Page, day: number): Promise<void> {
+  await expect
+    .poll(async () => parseInt(await page.locator('.hud-day-value').innerText(), 10), { timeout: 60_000, intervals: [50] })
+    .toBeGreaterThanOrEqual(day);
+  await page.getByRole('button', { name: 'Pause' }).click();
+}
 
 /** Each page in the state where it shows the most (results, open panels, error messages). */
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
@@ -72,6 +103,32 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       test.slow();
       await page.goto('/command');
       await expect(page.getByRole('dialog', { name: 'Command Center' })).toBeVisible();
+    },
+  },
+  {
+    name: 'Command Center in game, whole country',
+    open: async (page) => {
+      await playCommandGame(page);
+      await pauseOnDay(page, 120);
+      await expect(page.locator('.top-city').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'Command Center in game, one city',
+    open: async (page) => {
+      await playCommandGame(page);
+      await pauseOnDay(page, 120);
+      await page.locator('.top-city').first().click();
+      await expect(page.getByText('Hospital capacity')).toBeVisible();
+    },
+  },
+  {
+    name: 'Command Center end report',
+    open: async (page) => {
+      await playCommandGame(page);
+      await expect(page.locator('.grade')).toBeVisible({ timeout: 60_000 });
+      // The grade grows in and the numbers count up for 1.4 s.
+      await page.waitForTimeout(1_600);
     },
   },
   {
