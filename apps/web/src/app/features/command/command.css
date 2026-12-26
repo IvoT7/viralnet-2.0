@@ -525,6 +525,10 @@
 .kpi-hero .kpi-sub {
   color: var(--text-2);
 }
+/* Long numbers like "994,1 илј." have to fit in a quarter of the dialog. */
+.end-stats .kpi:not(.kpi-hero) .kpi-value {
+  font-size: 22px;
+}
 .good {
   color: var(--good);
 }
