@@ -12,6 +12,10 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | --- | --- | --- |
 | ![Lab](docs/screenshots/lab.png) | ![Landing](docs/screenshots/landing.png) | ![End screen](docs/screenshots/end-screen.png) |
 
+**Virus vs Ministry**: two players in real time, seen from the Virus side
+
+![Multiplayer](docs/screenshots/multiplayer.png)
+
 **Real data** (light theme): COVID-19 in Macedonia, 2020–2024
 
 ![Real data](docs/screenshots/data.png)
@@ -269,5 +273,5 @@ How we work together: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 - Country borders and lakes: [Natural Earth](https://www.naturalearthdata.com/) (public domain), simplified.
 - COVID-19 cases and deaths for Macedonia: [Our World in Data](https://github.com/owid/covid-19-data) (based on WHO figures), **CC BY 4.0**. Snapshot and notes in `apps/server/data/covid/`.
-- City populations are rounded approximations of the 2021 census; Phase 2 switches to official State Statistical Office data for all municipalities.
+- City populations: total resident population from the 2021 census, [State Statistical Office](https://www.stat.gov.mk/xls/2022/2.1.22.10-mk-en.xlsx) (table T-01). Travel between cities is estimated from their size and distance.
 - Disease parameters are rounded, illustrative values. **This is an educational simulation, not a forecast.**

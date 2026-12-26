@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-26 — Official 2021 census populations for the 20 cities (FR-08)
+Built by Konstantin.
+- **Source:** State Statistical Office, table T-01, total resident population by municipality (`https://www.stat.gov.mk/xls/2022/2.1.22.10-mk-en.xlsx`). The old numbers were the same census, rounded. Skopje is the whole City of Skopje (526,502).
+- **Still 20 cities, not all 80 municipalities.** These 20 have 1,388,760 people, 76% of the country. The others are mostly small, and 80 columns and labels would make the map hard to read, above all on a phone.
+- **Travel links stay an estimate** (bigger and closer cities exchange more people).
+- **Effect on the game:** very small, but a game with the same seed no longer gives exactly the same numbers as before. Scores already on the leaderboard stay as they are. The API updates its regions table by itself on the next start. *(Active)*
+
 ### 2026-12-23 — Virus vs Ministry multiplayer over Socket.IO (FR-11, FR-12, FR-13)
 Built by Konstantin.
 - **The server is the referee.** It runs the game with the shared engine, one day every 0.7 s (about two minutes a game), checks every move and sends the new state to everyone in the room. Browsers only send moves. This is the "server runs the simulation" from the spec.
@@ -176,7 +183,7 @@ Tiny signal-based service with `t` / `loc` / `num` pipes, switches MK/EN without
 The demo needed a distinctive "mission control" look; tokens + shared classes were faster and fully under control. The spec listed Material + Tailwind — adopt them later only if they save work. *(Revisit)*
 
 ### 2026-12-10 — Command Center uses the 20 largest cities with approximate populations
-Enough for a convincing, fast game. Phase 2 replaces them with official State Statistical Office data, possibly all 80 municipalities. *(Temporary)*
+Enough for a convincing, fast game. Phase 2 replaces them with official State Statistical Office data, possibly all 80 municipalities. *(Replaced on 2026-12-26: official census numbers, still 20 cities)*
 
 ### 2026-12-10 — Frontend in Angular
 Course requirement for Internet Programming. *(Fixed)*

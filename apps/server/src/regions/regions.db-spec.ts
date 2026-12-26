@@ -17,7 +17,7 @@ describe('PostgreSQL regions', () => {
     const regions = await prisma.region.findMany({ where: { slug: { in: CITIES.map((c) => c.id) } } });
     expect(regions).toHaveLength(CITIES.length);
     const skopje = regions.find((r) => r.slug === 'skopje')!;
-    expect(skopje.hospitalBeds).toBe(631);
+    expect(skopje.hospitalBeds).toBe(632);
     const links = await prisma.regionLink.count({ where: { fromRegionId: skopje.id } });
     expect(links).toBe(regionLinkRows().filter((l) => l.from === 'skopje').length);
   });

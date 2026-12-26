@@ -166,6 +166,13 @@ describe('ensemble', () => {
 });
 
 describe('cities and travel', () => {
+  it('uses the resident population from the 2021 census', () => {
+    const total = CITIES.reduce((sum, c) => sum + c.population, 0);
+    expect(CITIES).toHaveLength(20);
+    // Sum of the 20 rows in table T-01 of the State Statistical Office.
+    expect(total).toBe(1_388_760);
+  });
+
   it('travel shares of each city add up to 1', () => {
     for (const row of gravityMatrix(CITIES)) {
       expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
