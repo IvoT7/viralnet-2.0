@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import {
   CITIES,
   createWorld,
+  dailyChallenge,
+  dailyDate,
   DIFFICULTIES,
   type Difficulty,
   getPathogen,
@@ -70,6 +72,11 @@ export class Command {
   protected readonly originId = signal('skopje');
   protected readonly difficulty = signal<Difficulty>('normal');
 
+  /** Today's game, the same for everybody. */
+  protected readonly daily = dailyChallenge(dailyDate(new Date()));
+  protected readonly dailyPathogen = getPathogen(this.daily.pathogenId);
+  protected readonly dailyCity = CITIES.find((c) => c.id === this.daily.originCityId)!;
+
   protected readonly snapshot = this.game.snapshot;
 
   /** Before the game starts, the map shows the country at rest. */
@@ -133,9 +140,19 @@ export class Command {
   });
 
   protected start(): void {
+    this.resetSubmit();
+    this.game.start({ pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() });
+  }
+
+  protected startDaily(): void {
+    this.resetSubmit();
+    const { pathogenId, originCityId, difficulty, seed } = this.daily;
+    this.game.start({ pathogenId, originCityId, difficulty }, seed);
+  }
+
+  private resetSubmit(): void {
     this.submitState.set('idle');
     this.submitResult.set(null);
-    this.game.start({ pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() });
   }
 
   /** Sends the setup and moves; the server replays the game and ranks its own score. */

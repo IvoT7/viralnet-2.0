@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-27 — Daily challenge on the leaderboard
+Built by Konstantin.
+- **Why:** on the normal leaderboard the browser picks the seed, so somebody can try many games and submit only an easy outbreak. In the daily challenge everybody gets the same disease, city, difficulty (normal) and seed, so only the decisions count.
+- **Everything follows from the date** (engine `daily.ts`), so the browser and the server work it out on their own and nobody has to prepare challenges. A new one starts at midnight in Macedonia.
+- **No new column in the database.** A daily game is a normal game that has the setup and seed of that day; the server looks for those. It also counts on the normal leaderboard. A game started before midnight and submitted after it counts for yesterday.
+- **Trying again is allowed and the best game counts.** We can't stop somebody from practising, but everybody can practise the same outbreak. The rule that makes the challenge is public in the code, so tomorrow's can be worked out too; for this project that is fine.
+- **Without the flu:** in our test games its outbreak sometimes died out by itself, and then everybody would get 1000 points. *(Active)*
+
 ### 2026-12-27 — Audience mode: a whole room votes from their phones
 Built by Konstantin. It comes after version 1.0.
 - **Everyone decides together.** Each phone is the mayor of one of the 20 cities, but measures count for the whole country, as in the solo game. The votes are counted at the start and every 10 days; a measure is on when more than half of the people who voted support it. If the budget can't pay for everything, the most popular measures go first. If nobody votes, nothing changes.
@@ -76,7 +84,7 @@ Built by Konstantin.
 - **The browser never sends a score.** It sends the setup (disease, starting city, difficulty), the seed and the moves (`{ day, policyId }`, each accepted toggle in order). The server replays the game with the engine's `replayGame` and saves the score it gets itself. A move the game would refuse makes the whole game invalid (400). Checked in the browser: the end screen showed 788 and the server saved 788.
 - **A separate `leaderboard_entries` table**, not the `game_sessions` + `game_players` + `game_events` tables. Why: one row per game (with the moves as JSONB, so it can be replayed again) keeps the list query to one table and one sort. The game tables stay for multiplayer (Phase 3), where sessions, sides and live moves fit them.
 - **Each player's best game per difficulty**, sorted by score, then fewer deaths, then the earlier game. Submitting needs a login and is rate limited (20 a minute).
-- **Not done: a daily challenge.** The browser still picks the seed, so a player could try many seeds offline and submit only an easy outbreak. A daily challenge (same seed, disease and city for everyone, seed from the date) would close that and make scores fairer. Left out of version 1.0.
+- **Not done: a daily challenge.** The browser still picks the seed, so a player could try many seeds offline and submit only an easy outbreak. A daily challenge (same seed, disease and city for everyone, seed from the date) would close that and make scores fairer. Left out of version 1.0. *(Built on 2026-12-27, see above.)*
 - While testing the page logged in, axe found that the account link in the top bar said "My profile" while it showed the user's name. It now shows the name and adds "My profile" for screen readers (`.sr-only`). *(Active)*
 
 ### 2026-12-22 — Konstantin builds his own missing parts; what isn't ready stays out of version 1.0

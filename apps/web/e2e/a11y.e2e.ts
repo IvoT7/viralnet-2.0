@@ -128,6 +128,14 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   {
+    name: 'leaderboard, daily challenge',
+    open: async (page) => {
+      await page.goto('/leaderboard');
+      await page.getByRole('button', { name: 'Yesterday' }).click();
+      await expect(page.getByText('No games for this day yet')).toBeVisible();
+    },
+  },
+  {
     name: 'profile with a game and an achievement',
     open: async (page) => {
       await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());

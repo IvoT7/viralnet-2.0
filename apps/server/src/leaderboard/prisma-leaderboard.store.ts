@@ -6,6 +6,7 @@ import {
   type LeaderboardEntry,
   type LeaderboardStore,
   type NewLeaderboardEntry,
+  type SameGame,
 } from './leaderboard.store.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,10 +26,10 @@ export class PrismaLeaderboardStore implements LeaderboardStore {
     return toEntry(row);
   }
 
-  async top(difficulty: Difficulty, limit: number): Promise<LeaderboardEntry[]> {
+  async top(difficulty: Difficulty, limit: number, game?: SameGame): Promise<LeaderboardEntry[]> {
     // Sorted best first, so the first row of each player is that player's best game.
     const rows = await this.prisma.leaderboardEntry.findMany({
-      where: { difficulty },
+      where: { difficulty, ...(game && { pathogen: game.pathogen, originCityId: game.originCityId, seed: game.seed }) },
       orderBy: [{ score: 'desc' }, { deaths: 'asc' }, { createdAt: 'asc' }],
       omit: { moves: true },
       include: WITH_NAME,

@@ -1,4 +1,4 @@
-import { createGame, getPathogen, type GameMove, scoreGame, stepGame, togglePolicy } from '@viralnet/engine';
+import { createGame, dailyChallenge, dayBefore, getPathogen, type GameMove, scoreGame, stepGame, togglePolicy } from '@viralnet/engine';
 import { randomUUID } from 'node:crypto';
 import { InMemoryLeaderboardStore } from './leaderboard.store.js';
 import { LeaderboardService, MAX_MOVES, parseSubmission } from './leaderboard.service.js';
@@ -72,6 +72,43 @@ describe('LeaderboardService', () => {
     const boris = await service.submit({ ...setup, moves: worse }, randomUUID());
     expect(boris).toMatchObject({ best: true, rank: 2 });
     expect(await service.top('normal', undefined)).toHaveLength(2);
+  });
+
+  describe('daily challenge', () => {
+    const { date, ...today } = dailyChallenge('2026-12-27');
+    const { date: _date, ...yesterday } = dailyChallenge(dayBefore(date));
+
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T12:00:00Z') }));
+    afterEach(() => void vi.useRealTimers());
+
+    it('ranks a game with the setup and seed of the day among the other tries of that day', async () => {
+      // A normal game on the same difficulty is not part of the challenge.
+      expect((await service.submit({ ...setup, moves }, randomUUID())).daily).toBeNull();
+      const ana = await service.submit({ ...today, moves: [] }, randomUUID());
+      expect(ana.daily).toEqual({ date: '2026-12-27', rank: 1 });
+      const boris = await service.submit({ ...today, moves: [] }, randomUUID());
+      expect(boris.daily).toEqual({ date: '2026-12-27', rank: 2 });
+      expect((await service.daily()).map((e) => e.id)).toEqual([ana.entry.id, boris.entry.id]);
+    });
+
+    it('counts a game that was started before midnight for yesterday', async () => {
+      const result = await service.submit({ ...yesterday, moves: [] }, randomUUID());
+      expect(result.daily).toEqual({ date: '2026-12-26', rank: 1 });
+      expect(await service.daily('2026-12-27')).toEqual([]);
+      expect(await service.daily('2026-12-26')).toHaveLength(1);
+    });
+
+    it('is not fooled by another disease, city or difficulty with the same seed', async () => {
+      const other = today.originCityId === 'ohrid' ? 'bitola' : 'ohrid';
+      expect((await service.submit({ ...today, originCityId: other, moves: [] }, randomUUID())).daily).toBeNull();
+      expect((await service.submit({ ...today, difficulty: 'easy', moves: [] }, randomUUID())).daily).toBeNull();
+      expect(await service.daily()).toEqual([]);
+    });
+
+    it('refuses a date that does not exist', async () => {
+      await expect(service.daily('2026-02-30')).rejects.toThrow('real date');
+      await expect(service.daily('today')).rejects.toThrow('real date');
+    });
   });
 
   it('checks the list query', async () => {

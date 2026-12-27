@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { dailyChallenge, dailyDate } from '@viralnet/engine';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
@@ -93,6 +94,20 @@ describe('Leaderboard (e2e)', () => {
     const again = await request(app.getHttpServer()).get('/api/achievements/mine').set('Authorization', `Bearer ${dana}`).expect(200);
     expect(again.body.find((a: { id: string }) => a.id === 'first_game')).toMatchObject({ earned: true, isNew: false });
     await request(app.getHttpServer()).get('/api/achievements/mine').expect(401);
+  });
+
+  it('has a list for the daily challenge that anyone can read', async () => {
+    const { date, ...today } = dailyChallenge(dailyDate(new Date()));
+    const elena = await register('elena@leaderboard.test', 'Елена');
+    const submitted = await request(app.getHttpServer())
+      .post('/api/leaderboard')
+      .set('Authorization', `Bearer ${elena}`)
+      .send({ ...today, moves: [] })
+      .expect(201);
+    expect(submitted.body.daily).toEqual({ date, rank: 1 });
+    const list = await request(app.getHttpServer()).get(`/api/leaderboard/daily?date=${date}`).expect(200);
+    expect(list.body.map((e: { displayName: string }) => e.displayName)).toEqual(['Елена']);
+    await request(app.getHttpServer()).get('/api/leaderboard/daily?date=tomorrow').expect(400);
   });
 
   it('rejects games that could not have been played', async () => {

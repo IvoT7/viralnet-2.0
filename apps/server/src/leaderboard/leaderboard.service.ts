@@ -1,17 +1,22 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   CITIES,
+  type DailyChallenge,
+  dailyChallenge,
+  dailyDate,
+  dayBefore,
   DIFFICULTIES,
   type Difficulty,
   type GameMove,
   getPathogen,
+  isDailyDate,
   PATHOGENS,
   POLICIES,
   type PolicyId,
   replayGame,
   scoreGame,
 } from '@viralnet/engine';
-import { LEADERBOARD_STORE, type LeaderboardEntry, type LeaderboardStore } from './leaderboard.store.js';
+import { LEADERBOARD_STORE, type LeaderboardEntry, type LeaderboardStore, type SameGame } from './leaderboard.store.js';
 
 export type { LeaderboardEntry } from './leaderboard.store.js';
 
@@ -34,6 +39,8 @@ export interface SubmitResult {
   rank: number;
   /** True when this game is now the player's best on that difficulty. */
   best: boolean;
+  /** Set when the game was a daily challenge: which day, and the player's place on that day. */
+  daily: { date: string; rank: number } | null;
 }
 
 const REFUSED: Record<string, string> = {
@@ -83,7 +90,26 @@ export class LeaderboardService {
     });
     const board = await this.store.top(game.difficulty, Number.MAX_SAFE_INTEGER);
     const index = board.findIndex((e) => e.userId === userId);
-    return { entry, rank: index + 1, best: board[index]?.id === entry.id };
+    return { entry, rank: index + 1, best: board[index]?.id === entry.id, daily: await this.dailyRank(game, userId) };
+  }
+
+  /**
+   * Nothing marks a daily game: it simply has the setup and seed of that day. Yesterday counts too,
+   * for a game that was started before midnight.
+   */
+  private async dailyRank(game: Submission, userId: string): Promise<SubmitResult['daily']> {
+    const today = dailyDate(new Date());
+    const challenge = [today, dayBefore(today)].map(dailyChallenge).find((c) => isGameOf(c, game));
+    if (!challenge) return null;
+    const board = await this.store.top(challenge.difficulty, Number.MAX_SAFE_INTEGER, sameGame(challenge));
+    return { date: challenge.date, rank: board.findIndex((e) => e.userId === userId) + 1 };
+  }
+
+  /** Everybody's best try at the challenge of one day (today when no date is given). */
+  async daily(date: unknown = dailyDate(new Date())): Promise<LeaderboardEntry[]> {
+    if (!isDailyDate(date)) throw new BadRequestException('date must be a real date like 2026-12-27');
+    const challenge = dailyChallenge(date);
+    return this.store.top(challenge.difficulty, 100, sameGame(challenge));
   }
 
   /** All games of one player, newest first: the history on the profile. */
@@ -98,6 +124,19 @@ export class LeaderboardService {
     if (!Number.isInteger(n) || n < 1 || n > 100) throw new BadRequestException('limit must be a whole number from 1 to 100');
     return this.store.top(d, n);
   }
+}
+
+function sameGame(c: DailyChallenge): SameGame {
+  return { pathogen: c.pathogenId, originCityId: c.originCityId, seed: c.seed };
+}
+
+function isGameOf(c: DailyChallenge, game: Submission): boolean {
+  return (
+    c.seed === game.seed &&
+    c.pathogenId === game.pathogenId &&
+    c.originCityId === game.originCityId &&
+    c.difficulty === game.difficulty
+  );
 }
 
 function isDifficulty(value: unknown): value is Difficulty {

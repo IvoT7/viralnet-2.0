@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { dailyChallenge, dailyDate, dayBefore } from '@viralnet/engine';
 import { API_URL } from '../../core/api/api-url';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
@@ -80,6 +81,26 @@ describe('Leaderboard page (/leaderboard)', () => {
     await settle(fixture);
     expect(hard.getAttribute('aria-pressed')).toBe('true');
     http.expectOne('http://api.test/api/leaderboard?difficulty=hard&limit=20').flush([]);
+    http.verify();
+  });
+
+  it('opens the daily challenge from the address and switches to yesterday', async () => {
+    const today = dailyDate(new Date());
+    const { fixture, http, el } = setup();
+    fixture.componentRef.setInput('daily', today);
+    await settle(fixture);
+    http.expectOne(`http://api.test/api/leaderboard/daily?date=${today}`).flush([entry('a', 'me', 'Ana', 820)]);
+    await settle(fixture);
+    expect(el.querySelector('.challenge')?.textContent).toContain('Daily challenge');
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
+
+    const yesterday = [...el.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent?.includes('Yesterday'))!;
+    yesterday.click();
+    await settle(fixture);
+    http.expectOne(`http://api.test/api/leaderboard/daily?date=${dayBefore(today)}`).flush([]);
+    await settle(fixture);
+    expect(el.textContent).toContain('No games for this day yet');
+    expect(dailyChallenge(today).seed).not.toBe(dailyChallenge(dayBefore(today)).seed);
     http.verify();
   });
 

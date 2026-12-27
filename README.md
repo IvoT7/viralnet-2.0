@@ -39,6 +39,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
 - End screen with grade S–F and **lives saved compared with doing nothing**
 - **Leaderboard** (`/leaderboard`): submit a finished game when logged in. The browser sends only the moves; the server replays the game with the same engine and saves its own score, so scores can't be faked
+- **Daily challenge:** one game a day that is the same for everybody (same disease, city and outbreak), with its own list for today and yesterday
 
 **Simulation Lab** (`/lab`)
 - 6 diseases (COVID-19, flu, measles, SARS, Ebola, Alpha-X from our first-semester project) or custom R₀, incubation, infectious period, IFR
@@ -172,6 +173,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/leaderboard?difficulty=normal&limit=20` | Command Center leaderboard: each player's best game, best first |
 | GET | `/api/leaderboard/mine` | All of your own Command Center games, newest first (logged in) |
 | POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
+| GET | `/api/leaderboard/daily?date=2026-12-27` | The list of the daily challenge for that day (today by default) |
 | GET | `/api/achievements/mine` | Your achievements (logged in): every one, whether you have it and since when, and which ones are new |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
@@ -210,6 +212,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | --- | --- |
 | Standalone components, `OnPush`, zoneless | every component |
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts`, `features/data/data.ts`, `core/color-scheme.ts` |
+| `linkedSignal` (a signal that starts from another one and can then be changed) | `features/leaderboard/leaderboard.ts` (the open list starts from `?daily=`, then follows the tabs) |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
 | Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, `/audience/:code`, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts`, `audience-phone.ts` |
 | WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals), `features/audience/audience.service.ts` (also takes its seat back after a lost connection); shared helpers in `core/api/game-socket.ts` |

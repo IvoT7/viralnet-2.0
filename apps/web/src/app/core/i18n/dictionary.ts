@@ -834,6 +834,20 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'aud.err.refused_over': { mk: 'Оваа игра заврши.', en: 'This game is over.' },
   'aud.err.server': { mk: 'Серверот не е достапен. Обиди се повторно.', en: 'The server is not reachable. Try again.' },
 
+  // ----- Daily challenge -----
+  'daily.title': { mk: 'Предизвик на денот', en: 'Daily challenge' },
+  'daily.text': {
+    mk: 'Сите ја играат истата епидемија. Можеш да се обидеш повеќепати, се брои најдобриот обид.',
+    en: 'Everybody plays the same outbreak. Try as often as you like, your best game counts.',
+  },
+  'daily.login': { mk: 'За да влезеш на ранг-листата, прво најави се.', en: 'To get on the leaderboard, log in first.' },
+  'daily.play': { mk: 'Играј го предизвикот', en: 'Play the challenge' },
+  'daily.rank': { mk: 'Си {rank}. во предизвикот на денот', en: 'You are #{rank} in the daily challenge' },
+  'daily.open': { mk: 'Види ја листата', en: 'See the list' },
+  'daily.today': { mk: 'Денес', en: 'Today' },
+  'daily.yesterday': { mk: 'Вчера', en: 'Yesterday' },
+  'daily.empty': { mk: 'Сè уште нема игри за овој ден.', en: 'No games for this day yet.' },
+
   'lead.eyebrow': { mk: 'Командна сала', en: 'Command Center' },
   'lead.title': { mk: 'Ранг-листа', en: 'Leaderboard' },
   'lead.sub': {

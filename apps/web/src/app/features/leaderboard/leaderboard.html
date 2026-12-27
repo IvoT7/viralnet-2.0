@@ -12,23 +12,38 @@
       <div class="section-head">
         <div class="seg" role="group" [attr.aria-label]="'cmd.difficulty' | t">
           @for (d of difficulties; track d) {
-            <button type="button" [class.on]="difficulty() === d" [attr.aria-pressed]="difficulty() === d" (click)="difficulty.set(d)">
+            <button type="button" [class.on]="tab() === d" [attr.aria-pressed]="tab() === d" (click)="tab.set(d)">
               {{ 'diff.' + d | t }}
+            </button>
+          }
+        </div>
+        <div class="seg" role="group" [attr.aria-label]="'daily.title' | t">
+          @for (d of dailyDates; track d) {
+            <button type="button" [class.on]="tab() === d" [attr.aria-pressed]="tab() === d" (click)="tab.set(d)">
+              📅 {{ (d === today ? 'daily.today' : 'daily.yesterday') | t }}
             </button>
           }
         </div>
         <a class="btn btn-sm btn-primary" routerLink="/command">▶ {{ 'lead.play' | t }}</a>
       </div>
 
+      @if (challenge(); as c) {
+        <p class="challenge">
+          <b>{{ 'daily.title' | t }}, {{ c.date | date: 'dd.MM.yyyy' }}:</b>
+          {{ pathogenName(c.pathogenId) | loc }} · {{ cityName(c.originCityId) | loc }}.
+          <span class="muted">{{ 'daily.text' | t }}</span>
+        </p>
+      }
+
       @if (entries.error()) {
         <p class="state muted">{{ 'auth.errServer' | t }}</p>
       } @else if (entries.isLoading() && entries.value().length === 0) {
         <p class="state muted" role="status">{{ 'lead.loading' | t }}</p>
       } @else if (entries.value().length === 0) {
-        <p class="state muted">{{ 'lead.empty' | t }}</p>
+        <p class="state muted">{{ (challenge() ? 'daily.empty' : 'lead.empty') | t }}</p>
       } @else {
         <table class="table">
-          <caption class="sr-only">{{ 'lead.title' | t }}: {{ 'diff.' + difficulty() | t }}</caption>
+          <caption class="sr-only">{{ 'lead.title' | t }}: {{ (challenge() ? 'daily.title' : 'diff.' + tab()) | t }}</caption>
           <thead>
             <tr>
               <th scope="col" class="num">#</th>

@@ -83,6 +83,18 @@ export function describeLeaderboardStore(
       expect(await store.top('hard', 1)).toHaveLength(1);
     });
 
+    it('can list only the games of one exact outbreak (daily challenge)', async () => {
+      const ana = await makeUser('Ana');
+      const boris = await makeUser('Boris');
+      const outbreak = { pathogen: 'sars', originCityId: 'ohrid', seed: 123_456_789 };
+      await add(game(ana, 900));
+      await add(game(ana, 800, { ...outbreak, originCityId: 'bitola' }));
+      const second = await add(game(ana, 500, outbreak));
+      const first = await add(game(boris, 600, outbreak));
+      const list = (await store.top('hard', 1000, outbreak)).filter((e) => [ana, boris].includes(e.userId));
+      expect(list.map((e) => e.id)).toEqual([first.id, second.id]);
+    });
+
     it("lists all of one player's games, newest first", async () => {
       const ana = await makeUser('Ana');
       const boris = await makeUser('Boris');
