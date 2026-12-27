@@ -43,6 +43,25 @@ export function describeUserStore(name: string, makeStore: () => UserStore, clea
       expect(await store.setRole('not-an-id', 'admin')).toBeNull();
     });
 
+    it('changes the name and the password, and a new password raises the token version', async () => {
+      const user = await store.insert({ email: email(), displayName: 'Ana', passwordHash: 'old', role: 'user' });
+      expect(user.tokenVersion).toBe(0);
+      expect(await store.rename(user.id, 'Ана')).toMatchObject({ displayName: 'Ана', tokenVersion: 0 });
+      expect(await store.setPassword(user.id, 'new')).toMatchObject({ passwordHash: 'new', tokenVersion: 1 });
+      expect(await store.findById(user.id)).toMatchObject({ displayName: 'Ана', passwordHash: 'new', tokenVersion: 1 });
+      expect(await store.rename('not-an-id', 'X')).toBeNull();
+      expect(await store.setPassword('00000000-0000-0000-0000-000000000000', 'x')).toBeNull();
+    });
+
+    it('deletes a user', async () => {
+      const e = email();
+      const user = await store.insert({ email: e, displayName: 'Ana', passwordHash: 'h', role: 'user' });
+      await store.delete(user.id);
+      expect(await store.findByEmail(e)).toBeNull();
+      await store.delete(user.id);
+      await store.delete('not-an-id');
+    });
+
     it('keeps the role', async () => {
       const admin = await store.insert({ email: email(), displayName: 'Admin', passwordHash: 'h', role: 'admin' });
       expect((await store.findById(admin.id))?.role).toBe('admin');

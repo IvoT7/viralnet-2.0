@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../database/prisma.js';
-import type { User } from '../generated/prisma/client.js';
+import type { Prisma, User } from '../generated/prisma/client.js';
 import type { NewUser, Role, StoredUser, UserStore } from './user.store.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,9 +30,25 @@ export class PrismaUserStore implements UserStore {
     return rows.map(toStored);
   }
 
-  async setRole(id: string, role: Role): Promise<StoredUser | null> {
+  setRole(id: string, role: Role): Promise<StoredUser | null> {
+    return this.update(id, { role });
+  }
+
+  rename(id: string, displayName: string): Promise<StoredUser | null> {
+    return this.update(id, { displayName });
+  }
+
+  setPassword(id: string, passwordHash: string): Promise<StoredUser | null> {
+    return this.update(id, { passwordHash, tokenVersion: { increment: 1 } });
+  }
+
+  async delete(id: string): Promise<void> {
+    if (UUID.test(id)) await this.prisma.user.deleteMany({ where: { id } });
+  }
+
+  private async update(id: string, data: Prisma.UserUpdateManyMutationInput): Promise<StoredUser | null> {
     if (!UUID.test(id)) return null;
-    const { count } = await this.prisma.user.updateMany({ where: { id }, data: { role } });
+    const { count } = await this.prisma.user.updateMany({ where: { id }, data });
     return count ? this.findById(id) : null;
   }
 }
@@ -44,6 +60,7 @@ function toStored(row: User): StoredUser {
     displayName: row.displayName,
     passwordHash: row.passwordHash,
     role: row.role,
+    tokenVersion: row.tokenVersion,
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -4,6 +4,7 @@ import { InMemoryUserStore } from '../users/user.store.js';
 import type { JwtPayload } from './auth-user.js';
 import { AuthService } from './auth.service.js';
 import { jwtSecret } from './jwt-secret.js';
+import { accountOf } from './session.js';
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -53,6 +54,28 @@ describe('AuthService', () => {
     process.env['ADMIN_EMAILS'] = 'boss@viralnet.mk, ana@example.mk';
     expect((await auth.register(ana)).user.role).toBe('admin');
     expect((await auth.register({ ...ana, email: 'other@example.mk' })).user.role).toBe('user');
+  });
+
+  it('does not let the only admin delete the account', async () => {
+    process.env['ADMIN_EMAILS'] = 'ana@example.mk';
+    const { user } = await auth.register(ana);
+    const boris = (await auth.register({ ...ana, email: 'boris@example.mk' })).user;
+    await expect(auth.deleteAccount(user.id, { password: ana.password })).rejects.toThrow(ConflictException);
+    await users.setRole(boris.id, 'admin');
+    await auth.deleteAccount(user.id, { password: ana.password });
+    expect(await users.findById(user.id)).toBeNull();
+  });
+
+  it('accepts a token until the password changes, also one from before versions existed', async () => {
+    const { token, user } = await auth.register(ana);
+    const old = await jwt.signAsync({ sub: user.id, email: user.email, role: user.role });
+    expect((await accountOf(token, jwt, users))?.id).toBe(user.id);
+    expect((await accountOf(old, jwt, users))?.id).toBe(user.id);
+    const changed = await auth.changePassword(user.id, { current: ana.password, password: 'another password' });
+    expect(await accountOf(token, jwt, users)).toBeNull();
+    expect(await accountOf(old, jwt, users)).toBeNull();
+    expect((await accountOf(changed.token, jwt, users))?.id).toBe(user.id);
+    expect(await accountOf('nonsense', jwt, users)).toBeNull();
   });
 
   it('requires a real JWT secret in production', () => {
