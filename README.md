@@ -67,9 +67,9 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - The big screen shows the map, the votes and the news live; each phone shows its own city, and at the end its place among the 20 cities
 - A phone that locks its screen or reloads comes back as the same mayor with the same votes
 
-**Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
+**Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, your multiplayer games (result, opponent, number of voters), and 10 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
-**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
+**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games alone and with others, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
 
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
@@ -158,7 +158,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
 | GET | `/api/users` | All users, **admin only** |
 | PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
-| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, games and achievements, each with how many were added this week |
+| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, Command Center games, multiplayer games and achievements, each with how many were added this week |
 | GET / POST | `/api/admin/pathogens` | Diseases in the database, **admin only**; add one with `{ name, beta, incubationDays, mortalityRate }` |
 | PATCH / DELETE | `/api/admin/pathogens/:id` | Change or delete a disease an admin added, **admin only** (the engine presets can't be changed) |
 | GET | `/api/pathogens` | Disease presets (from the shared engine) |
@@ -174,6 +174,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/leaderboard/mine` | All of your own Command Center games, newest first (logged in) |
 | POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
 | GET | `/api/leaderboard/daily?date=2026-12-27` | The list of the daily challenge for that day (today by default) |
+| GET | `/api/multiplayer/mine` | Your finished Virus vs Ministry and audience games, newest first (logged in) |
 | GET | `/api/achievements/mine` | Your achievements (logged in): every one, whether you have it and since when, and which ones are new |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
