@@ -41,7 +41,8 @@ export default defineConfig({
       cwd: '../..',
       url: 'http://localhost:3001/api/health',
       // ADMIN_EMAILS: the accessibility test registers this address to open /admin.
-      env: { PORT: '3001', DATABASE_URL: '', NODE_ENV: 'test', ADMIN_EMAILS: 'a11y-admin@viralnet.test' },
+      // VERSUS_DAY_MS, AUDIENCE_DAY_MS: whole games in about twenty and ten seconds.
+      env: { PORT: '3001', VERSUS_DAY_MS: '100', AUDIENCE_DAY_MS: '50', DATABASE_URL: '', NODE_ENV: 'test', ADMIN_EMAILS: 'a11y-admin@viralnet.test' },
       reuseExistingServer: !CI,
       timeout: 60_000,
     },

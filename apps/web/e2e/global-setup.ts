@@ -27,6 +27,8 @@ export default async function globalSetup(): Promise<void> {
   });
   // ADMIN_EMAILS in playwright.config.ts makes this one an admin.
   const admin = await account('a11y-admin@viralnet.test', 'Admin');
+  // Opens the audience mode rooms; its own account, because a host has one room at a time.
+  process.env['E2E_HOST_TOKEN'] = await account('a11y-host@viralnet.test', 'Host');
   process.env['E2E_PLAYER_TOKEN'] = player;
   process.env['E2E_ADMIN_TOKEN'] = admin;
 }

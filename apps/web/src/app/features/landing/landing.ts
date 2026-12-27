@@ -51,7 +51,7 @@ export class Landing {
     { key: 'phase0', status: 'done' },
     { key: 'phase1', status: 'done' },
     { key: 'phase2', status: 'done' },
-    { key: 'phase3', status: 'now' },
+    { key: 'phase3', status: 'done' },
     { key: 'phase4', status: 'done' },
     { key: 'phase5', status: 'now' },
   ];

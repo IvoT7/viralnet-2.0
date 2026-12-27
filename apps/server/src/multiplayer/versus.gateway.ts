@@ -11,33 +11,9 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
-import type { JwtPayload } from '../auth/auth-user.js';
-import { corsOrigins } from '../http-setup.js';
 import { USER_STORE, type UserStore } from '../users/user.store.js';
-import { RoomError, RoomManager, type RoomUser } from './rooms.js';
-
-type Ack = { ok: true; [key: string]: unknown } | { ok: false; error: string };
-
-interface SocketData {
-  user?: RoomUser;
-  code?: string;
-  /** Messages in the current window, for a simple flood limit. */
-  messages: number[];
-}
-
-/** Same websites as the REST API (localhost + CORS_ORIGINS), checked when a socket connects. */
-function originAllowed(origin: string | undefined): boolean {
-  if (!origin) return true;
-  return corsOrigins().some((o) => (typeof o === 'string' ? o === origin : o.test(origin)));
-}
-
-function codeOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toUpperCase() : '';
-}
-
-/** At most this many messages per socket in FLOOD_WINDOW_MS; a player sends a few per minute. */
-const FLOOD_LIMIT = 20;
-const FLOOD_WINDOW_MS = 5000;
+import { RoomManager, type RoomUser } from './rooms.js';
+import { type Ack, answer, codeOf, gatewayCors, greet, needUser, roomOf, type SocketData } from './socket-common.js';
 
 /**
  * Virus vs Ministry over Socket.IO (FR-11–13), namespace /versus.
@@ -46,7 +22,7 @@ const FLOOD_WINDOW_MS = 5000;
  */
 @WebSocketGateway({
   namespace: '/versus',
-  cors: { origin: (origin: string | undefined, done: (err: Error | null, ok?: boolean) => void) => done(null, originAllowed(origin)) },
+  cors: gatewayCors,
 })
 export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   @WebSocketServer() private readonly server!: Namespace;
@@ -70,18 +46,8 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     this.rooms.stopAll();
   }
 
-  async handleConnection(client: Socket): Promise<void> {
-    const data: SocketData = { messages: [] };
-    client.data = data;
-    const token = (client.handshake.auth as { token?: unknown } | undefined)?.token;
-    if (typeof token !== 'string' || !token) return;
-    try {
-      const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-      const user = await this.users.findById(payload.sub);
-      if (user) data.user = { id: user.id, displayName: user.displayName };
-    } catch {
-      // An old or broken token: the socket can still watch, like a guest.
-    }
+  handleConnection(client: Socket): Promise<void> {
+    return greet(client, this.jwt, this.users);
   }
 
   handleDisconnect(client: Socket): void {
@@ -90,24 +56,24 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   @SubscribeMessage('create')
-  create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown; side?: unknown }): Ack {
+  create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown; side?: unknown }): Promise<Ack> {
     return this.handle(client, (user) => {
-      const code = this.rooms.create(this.needUser(user), body?.setup, body?.side);
+      const code = this.rooms.create(needUser(user), body?.setup, body?.side);
       return this.enter(client, code, { side: this.rooms.sideOf(code, user!.id) });
     });
   }
 
   @SubscribeMessage('join')
-  join(@ConnectedSocket() client: Socket, @MessageBody() body: { code?: unknown; side?: unknown }): Ack {
+  join(@ConnectedSocket() client: Socket, @MessageBody() body: { code?: unknown; side?: unknown }): Promise<Ack> {
     return this.handle(client, (user) => {
       const code = codeOf(body?.code);
-      const side = this.rooms.join(code, this.needUser(user), body?.side);
+      const side = this.rooms.join(code, needUser(user), body?.side);
       return this.enter(client, code, { side });
     });
   }
 
   @SubscribeMessage('watch')
-  watch(@ConnectedSocket() client: Socket, @MessageBody() body: { code?: unknown }): Ack {
+  watch(@ConnectedSocket() client: Socket, @MessageBody() body: { code?: unknown }): Promise<Ack> {
     return this.handle(client, () => {
       const code = codeOf(body?.code);
       this.rooms.watch(code, client.id);
@@ -116,17 +82,17 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   @SubscribeMessage('start')
-  start(@ConnectedSocket() client: Socket): Ack {
+  start(@ConnectedSocket() client: Socket): Promise<Ack> {
     return this.handle(client, (user) => {
-      this.rooms.start(this.room(client), this.needUser(user).id);
+      this.rooms.start(roomOf(client), needUser(user).id);
       return { ok: true };
     });
   }
 
   @SubscribeMessage('act')
-  act(@ConnectedSocket() client: Socket, @MessageBody() body: unknown): Ack {
+  act(@ConnectedSocket() client: Socket, @MessageBody() body: unknown): Promise<Ack> {
     return this.handle(client, (user) => {
-      this.rooms.act(this.room(client), this.needUser(user).id, body);
+      this.rooms.act(roomOf(client), needUser(user).id, body);
       return { ok: true };
     });
   }
@@ -155,29 +121,7 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     return { ok: true, code, ...extra };
   }
 
-  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack): Ack {
-    const data = client.data as SocketData;
-    const now = Date.now();
-    data.messages = data.messages.filter((t) => now - t < FLOOD_WINDOW_MS);
-    if (data.messages.length >= FLOOD_LIMIT) return { ok: false, error: 'too_many' };
-    data.messages.push(now);
-    try {
-      return run(data.user);
-    } catch (error) {
-      if (error instanceof RoomError) return { ok: false, error: error.code };
-      this.logger.error(String(error));
-      return { ok: false, error: 'server' };
-    }
-  }
-
-  private needUser(user: RoomUser | undefined): RoomUser {
-    if (!user) throw new RoomError('login');
-    return user;
-  }
-
-  private room(client: Socket): string {
-    const code = (client.data as SocketData).code;
-    if (!code) throw new RoomError('not_found');
-    return code;
+  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack): Promise<Ack> {
+    return answer(client, this.logger, run);
   }
 }

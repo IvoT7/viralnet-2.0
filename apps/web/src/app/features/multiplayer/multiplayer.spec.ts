@@ -105,7 +105,7 @@ describe('Virus vs Ministry page (/multiplayer)', () => {
     expect(fake.calls).toEqual([['watch', 'ABCDE']]);
   });
 
-  it('lets the Virus pick a city on the map and start an outbreak there', async () => {
+  it('lets the Virus pick a city on the map or in the list and start an outbreak there', async () => {
     const { fixture, fake, el } = setup();
     fake.side.set('virus');
     fake.state.set(runningState());
@@ -116,11 +116,16 @@ describe('Virus vs Ministry page (/multiplayer)', () => {
 
     fixture.debugElement.query((d) => d.componentInstance instanceof MapStub).componentInstance.citySelect.emit('ohrid');
     fixture.detectChanges();
-    expect(el.textContent).toContain('Target: Ohrid');
+    // The list shows the city from the map, and works without the map.
+    const target = [...el.querySelectorAll('select')].find((s) => s.closest('label')?.textContent?.includes('Target city'))!;
+    expect(target.value).toBe('ohrid');
+    target.value = 'bitola';
+    target.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
     expect(outbreak.disabled).toBe(false);
     outbreak.click();
     await fixture.whenStable();
-    expect(fake.calls).toEqual([['act', { type: 'outbreak', cityId: 'ohrid' }]]);
+    expect(fake.calls).toEqual([['act', { type: 'outbreak', cityId: 'bitola' }]]);
   });
 
   it('lets the Ministry use its measures but not the Virus buttons', async () => {

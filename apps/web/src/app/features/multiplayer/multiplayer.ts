@@ -20,6 +20,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
 import { MapView3d } from '../command/map-view';
+import { newsText } from '../command/news-text';
 import { POLICY_ICONS, VARIANT_ICONS } from '../command/policy-icons';
 import { type Ack, type HistoryEntry, VersusService, type VersusMove } from './versus.service';
 
@@ -61,7 +62,7 @@ export class Multiplayer {
   protected readonly side = signal<Side>('ministry');
   protected readonly joinCode = signal('');
   protected readonly busy = signal(false);
-  /** The city the Virus clicked on the map. */
+  /** The city the Virus picked, on the map or in the list (a keyboard can't click the map). */
   protected readonly target = signal<string | null>(null);
 
   protected readonly state = this.versus.state;
@@ -73,13 +74,15 @@ export class Multiplayer {
     const active = this.game()?.active;
     return active ? (active.travel ? 0.2 : 1) * (active.lockdown ? 0.3 : 1) : 1;
   });
-  protected readonly targetCity = computed(() => {
-    const id = this.target();
-    return id ? (CITIES.find((c) => c.id === id) ?? null) : null;
-  });
   protected readonly myRole = computed(() => this.versus.side() ?? 'spectator');
 
+  private readonly finished = computed(() => this.state()?.status === 'finished');
+
   constructor() {
+    // The winner appears at the top of the page.
+    effect(() => {
+      if (this.finished()) window.scrollTo(0, 0);
+    });
     effect(() => {
       const code = this.code();
       if (code) this.joinCode.set(code.toUpperCase().slice(0, 5));
@@ -161,16 +164,7 @@ export class Multiplayer {
   }
 
   protected newsText(e: GameEvent): string {
-    const city = e.cityId ? CITIES.find((c) => c.id === e.cityId) : undefined;
-    const lost = e.type === 'mutation' && e.variant === 'escape' && (e.count ?? 0) > 0;
-    const key = e.type !== 'mutation' ? `news.${e.type}` : lost ? 'news.mutation.escapeLost' : `news.mutation.${e.variant}`;
-    return this.i18n.t(key, {
-      city: city ? this.i18n.pick(city.name) : '',
-      name: e.value !== undefined ? this.i18n.t(`variant.name.${e.value}`) : '',
-      policy: e.policyId ? this.i18n.t(`policy.${e.policyId}`) : '',
-      value: e.value !== undefined ? this.i18n.format(e.value) : '',
-      count: e.count !== undefined ? this.i18n.format(e.count) : '',
-    });
+    return newsText(this.i18n, e);
   }
 
   private async run(action: () => Promise<Ack>): Promise<void> {

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../database/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { GameRecord, GameRecordStore } from './game-record.store.js';
+import type { GameMode, GameRecord, GameRecordStore } from './game-record.store.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -10,10 +10,10 @@ export class PrismaGameRecordStore implements GameRecordStore {
 
   constructor(private readonly prisma: PrismaClient) {}
 
-  async start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[]): Promise<string> {
+  async start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[], mode: GameMode = 'versus'): Promise<string> {
     const row = await this.prisma.gameSession.create({
       data: {
-        mode: 'versus',
+        mode,
         status: 'running',
         // Linked to the pathogens row (foreign key), filled from the engine presets on start.
         pathogen: { connect: { slug: pathogen } },

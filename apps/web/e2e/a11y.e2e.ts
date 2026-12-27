@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { expectNoAxeProblems } from './axe';
 import { expect, test, waitForLabResult, type Page } from './fixtures';
 
 /**
@@ -9,20 +9,8 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
  * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, the multiplayer lobby and
- * waiting room, and the Command Center: start screen, in game (whole country and one city) and end report.
+ * waiting room, audience mode (the form; the rest is in audience.e2e.ts), and the Command Center: start screen, in game (whole country and one city) and end report.
  */
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-
-async function expectNoAxeProblems(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  // One readable line per problem, with the elements it was found on.
-  const problems = violations.map(
-    (v) =>
-      `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(problems, 'accessibility problems found by axe').toEqual([]);
-}
-
 /** Accounts made once by e2e/global-setup.ts: a player with one game, and an admin. */
 const playerToken = () => process.env['E2E_PLAYER_TOKEN']!;
 const adminToken = () => process.env['E2E_ADMIN_TOKEN']!;
@@ -173,6 +161,14 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await page.goto('/multiplayer');
       await page.getByRole('button', { name: 'Create a room' }).click();
       await expect(page.locator('.room-code')).toHaveText(/^[A-Z]{5}$/);
+    },
+  },
+  {
+    name: 'audience mode form',
+    open: async (page) => {
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
+      await page.goto('/audience');
+      await expect(page.getByRole('button', { name: 'Show the QR code' })).toBeVisible();
     },
   },
   {

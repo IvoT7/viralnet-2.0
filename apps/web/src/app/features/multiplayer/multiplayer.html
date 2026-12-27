@@ -3,6 +3,9 @@
     <p class="eyebrow">{{ 'mp.eyebrow' | t }}</p>
     <h1>{{ 'mode.multi.title' | t }}</h1>
     <p class="muted">{{ 'mp.sub' | t }}</p>
+    @if (versus.enabled && !state()) {
+      <p>{{ 'mp.audienceHint' | t }} <a routerLink="/audience">{{ 'aud.title' | t }}</a></p>
+    }
   </header>
 
   @if (!versus.enabled) {
@@ -116,6 +119,16 @@
         </div>
       </section>
     } @else if (game(); as g) {
+      @if (s.status === 'finished' && s.result; as r) {
+        <section class="panel panel-pad result" role="status">
+          <h2>{{ 'mp.winner.' + r.winner | t }}</h2>
+          <p class="mono">
+            {{ 'mp.side.ministry' | t }} {{ r.ministry }} · {{ 'mp.side.virus' | t }} {{ r.virus }}
+          </p>
+          <button type="button" class="btn btn-primary" (click)="leave()">{{ 'mp.again' | t }}</button>
+        </section>
+      }
+
       <!-- ===== Live game ===== -->
       <section class="panel hud" [attr.aria-label]="'mp.status' | t">
         <div class="hud-item">
@@ -200,13 +213,15 @@
               }
             </h2>
             @if (myRole() === 'virus') {
-              <p class="small">
-                @if (targetCity(); as c) {
-                  {{ 'mp.target' | t: { city: (c.name | loc) } }}
-                } @else {
-                  {{ 'mp.pickCity' | t }}
-                }
-              </p>
+              <label class="field">
+                <span class="field-row">{{ 'mp.target' | t }}</span>
+                <select class="select" [value]="target() ?? ''" (change)="selectCity($any($event.target).value || null)">
+                  <option value="">{{ 'mp.pickCity' | t }}</option>
+                  @for (c of cities; track c.id) {
+                    <option [value]="c.id">{{ c.name | loc }}</option>
+                  }
+                </select>
+              </label>
             }
             <button
               type="button"
@@ -258,16 +273,6 @@
           </ol>
         </section>
       </div>
-
-      @if (s.status === 'finished' && s.result; as r) {
-        <section class="panel panel-pad result" role="status">
-          <h2>{{ 'mp.winner.' + r.winner | t }}</h2>
-          <p class="mono">
-            {{ 'mp.side.ministry' | t }} {{ r.ministry }} · {{ 'mp.side.virus' | t }} {{ r.virus }}
-          </p>
-          <button type="button" class="btn btn-primary" (click)="leave()">{{ 'mp.again' | t }}</button>
-        </section>
-      }
     }
   }
 </div>

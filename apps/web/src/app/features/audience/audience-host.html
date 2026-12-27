@@ -1,0 +1,183 @@
+<div class="aud container">
+  <header class="head">
+    <p class="eyebrow">{{ 'aud.eyebrow' | t }}</p>
+    <h1>{{ 'aud.title' | t }}</h1>
+    @if (!state()) {
+      <p class="muted">{{ 'audience.text' | t }}</p>
+    }
+  </header>
+
+  @if (!room.enabled) {
+    <p class="panel panel-pad muted">{{ 'mp.noServer' | t }}</p>
+  } @else if (!state()) {
+    <div class="lobby">
+      <section class="panel panel-pad" aria-labelledby="aud-new">
+        <h2 id="aud-new" class="panel-title">{{ 'aud.host' | t }}</h2>
+        @if (!auth.isLoggedIn()) {
+          <p class="muted">
+            {{ 'aud.loginToHost' | t }}
+            <a routerLink="/login" [queryParams]="{ returnUrl: '/audience' }">{{ 'nav.login' | t }}</a>
+          </p>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="create()">
+            <label class="field">
+              <span class="field-row">{{ 'cmd.chooseDisease' | t }}</span>
+              <select class="select" formControlName="pathogenId">
+                @for (p of pathogens; track p.id) {
+                  <option [value]="p.id">{{ p.name | loc }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-row">{{ 'cmd.chooseOrigin' | t }}</span>
+              <select class="select" formControlName="originCityId">
+                @for (c of cities; track c.id) {
+                  <option [value]="c.id">{{ c.name | loc }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-row">{{ 'cmd.difficulty' | t }}</span>
+              <select class="select" formControlName="difficulty">
+                @for (d of difficulties; track d) {
+                  <option [value]="d">{{ 'diff.' + d | t }}</option>
+                }
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'aud.create' | t }}</button>
+          </form>
+        }
+      </section>
+
+      <section class="panel panel-pad" aria-labelledby="aud-join">
+        <h2 id="aud-join" class="panel-title">{{ 'mp.joinGame' | t }}</h2>
+        <form [formGroup]="codeForm" (ngSubmit)="openCode()">
+          <label class="field">
+            <span class="field-row">{{ 'mp.code' | t }}</span>
+            <input class="input code-input mono" formControlName="code" autocomplete="off" />
+          </label>
+          <button type="submit" class="btn" [disabled]="codeForm.invalid">{{ 'aud.join' | t }}</button>
+        </form>
+        <p class="muted small">{{ 'aud.joinHint' | t }}</p>
+      </section>
+    </div>
+  } @else if (state(); as s) {
+    @if (s.status === 'lobby') {
+      <!-- ===== The room scans the code ===== -->
+      <section class="panel panel-pad scan">
+        <vn-qr class="qr-big" [value]="link()" [label]="'aud.qrLabel' | t: { code: s.code }" />
+        <div class="scan-text">
+          <h2>{{ 'aud.scan' | t }}</h2>
+          <p class="muted">{{ 'aud.orOpen' | t }}</p>
+          <p class="link mono">{{ link() }}</p>
+          <p class="mayors" role="status">
+            {{ 'aud.mayorsLabel' | t }}: <b class="mono">{{ s.mayors }}</b> · {{ 'aud.citiesLabel' | t }}:
+            <b class="mono">{{ coveredCities() }}</b> / {{ cities.length }}
+          </p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary btn-lg" [disabled]="busy() || s.mayors === 0" (click)="start()">▶ {{ 'cmd.start' | t }}</button>
+            <button type="button" class="btn btn-lg" (click)="close()">{{ 'aud.close' | t }}</button>
+          </div>
+          <p class="muted">{{ 'aud.rule' | t }}</p>
+        </div>
+      </section>
+    } @else if (game(); as g) {
+      @if (s.result; as r) {
+        <!-- ===== Result ===== -->
+        <section class="panel panel-pad result" role="status">
+          <h2>{{ 'aud.resultTitle' | t: { grade: r.score.grade } }}</h2>
+          <p>
+            <b class="mono">{{ r.score.score }}</b> / 1000 {{ 'end.score' | t }} · {{ 'end.livesSaved' | t }}:
+            <b class="mono">{{ r.score.livesSaved | num }}</b> · {{ 'end.deaths' | t }}: <b class="mono">{{ r.score.deaths | num }}</b>
+          </p>
+          <h3 class="panel-title">{{ 'aud.bestCities' | t }}</h3>
+          <ol class="podium">
+            @for (c of podium(); track c.cityId) {
+              <li>
+                <b>{{ c.name | loc }}</b>
+                <span class="muted">{{ 'aud.infectedShare' | t: { share: (c.infectedShare | num: 'pct') } }}</span>
+              </li>
+            }
+          </ol>
+          <button type="button" class="btn btn-primary" (click)="close()">{{ 'mp.again' | t }}</button>
+        </section>
+      }
+
+      <!-- ===== Live game ===== -->
+      <section class="panel hud" [attr.aria-label]="'mp.status' | t">
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.day' | t }}</span>
+          <b class="mono">{{ g.day }} <span class="soft">/ {{ g.maxDays }}</span></b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.infected' | t }}</span>
+          <b class="mono bad">{{ g.totals.I | num }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">{{ 'cmd.deaths' | t }}</span>
+          <b class="mono">{{ g.totals.D | num }}</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">💰 {{ 'cmd.budget' | t }}</span>
+          <b class="mono">{{ g.budget | num }} <span class="soft">−{{ g.dailyCost }}{{ 'cmd.perDay' | t }}</span></b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">🤝 {{ 'cmd.trust' | t }}</span>
+          <b class="mono">{{ g.trust | num }}%</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">📱 {{ 'aud.mayorsLabel' | t }}</span>
+          <b class="mono">{{ s.mayors }}</b>
+        </div>
+        @if (s.status === 'running') {
+          <button type="button" class="btn btn-sm end-btn" (click)="close()">{{ 'aud.close' | t }}</button>
+        }
+      </section>
+
+      <div class="arena">
+        <div class="map-box">
+          <vn-map-view [cities]="mapCities()" [tick]="g.day" [lang]="i18n.lang()" [travel]="travelFactor()" />
+          @if (s.status === 'running') {
+            <div class="late">
+              <vn-qr [value]="link()" [label]="'aud.qrLabel' | t: { code: s.code }" />
+              <span class="mono">{{ s.code }}</span>
+            </div>
+          }
+        </div>
+
+        <section class="panel panel-pad" aria-labelledby="aud-votes">
+          <h2 id="aud-votes" class="panel-title">{{ 'aud.votes' | t }}</h2>
+          <p class="next">
+            @if (s.nextCount !== null) {
+              <b>{{ 'aud.nextCount' | t: { days: s.nextCount - g.day } }}</b>
+            }
+            <span class="muted">{{ 'aud.voted' | t: { voters: s.votes.voters, mayors: s.mayors } }}</span>
+          </p>
+          <ul class="bars">
+            @for (row of rows(); track row.policyId) {
+              <li class="row" [class.on]="row.on">
+                <span class="row-name"><span aria-hidden="true">{{ icons[row.policyId] }}</span> {{ 'policy.' + row.policyId | t }}</span>
+                @if (row.on) {
+                  <span class="badge badge-good">{{ 'aud.on' | t }}</span>
+                } @else if (row.locked) {
+                  <span class="muted small">{{ 'cmd.locked' | t: { day: vaccineDay } }}</span>
+                }
+                <span class="mono row-share">{{ row.share * 100 | num }}%</span>
+                <span class="bar" aria-hidden="true"><span [style.width.%]="row.share * 100"></span></span>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <section class="panel panel-pad">
+        <h2 class="panel-title">{{ 'cmd.news' | t }}</h2>
+        <ul class="news-list">
+          @for (n of room.news().slice(0, 5); track n.id) {
+            <li><span class="mono soft">{{ 'cmd.day' | t }} {{ n.day }}</span> {{ newsText(n) }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

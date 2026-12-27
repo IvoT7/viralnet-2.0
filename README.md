@@ -16,6 +16,10 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 
 ![Multiplayer](docs/screenshots/multiplayer.png)
 
+**Audience mode**: the big screen while a whole room votes from their phones
+
+![Audience mode](docs/screenshots/audience.png)
+
 **Real data** (light theme): COVID-19 in Macedonia, 2020–2024
 
 ![Real data](docs/screenshots/data.png)
@@ -52,9 +56,15 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
 **Virus vs Ministry** (`/multiplayer`) — two players in real time
-- One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map, or on mutations it chooses
+- One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map or in a list, or on mutations it chooses
 - The server runs the game with the same engine and checks every move, over Socket.IO, so nobody can cheat
 - Rooms with a 5-letter invite code or link; anyone with the code can watch, even without an account; a list of every move; the winner and both scores at the end
+
+**Audience mode** (`/audience`) — a whole room plays together
+- The host opens a game on the projector; everyone scans the QR code (or types the 5 letters) and becomes the mayor of a city, with no account and no name
+- Phones vote for the measures they support. Every 10 days the server counts: a measure is on for the whole country when more than half of the voters support it
+- The big screen shows the map, the votes and the news live; each phone shows its own city, and at the end its place among the 20 cities
+- A phone that locks its screen or reloads comes back as the same mayor with the same votes
 
 **Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, and 8 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
@@ -74,8 +84,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Tests | Vitest (engine, server, web), Supertest (API), Playwright (browser tests) + axe-core (accessibility) |
 | CI/CD | GitHub Actions (unit + API tests and browser tests on every push and PR), Netlify (auto-deploy from `master`) |
 | Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
-| Real time | Socket.IO (Virus vs Ministry): NestJS gateway + socket.io-client |
-| Next phases | Audience mode (whole room joins by QR) |
+| Real time | Socket.IO (Virus vs Ministry, audience mode): NestJS gateways + socket.io-client; `uqr` draws the QR code |
 
 ## Project structure
 
@@ -92,7 +101,8 @@ viralnet/
 │   │           ├── lab/        Simulation Lab + Web Worker
 │   │           ├── data/       Real data: COVID-19 in Macedonia vs the model
 │   │           ├── command/    Command Center: 3D map, game service
-│   │           └── multiplayer/ Virus vs Ministry: lobby, live game, Socket.IO service
+│   │           ├── multiplayer/ Virus vs Ministry: lobby, live game, Socket.IO service
+│   │           └── audience/   Audience mode: big screen, phone page, Socket.IO service
 │   └── server/                 NestJS API (prisma/ = database schema + migrations, data/covid/ = OWID snapshot)
 ├── packages/
 │   └── engine/                 shared SEIR engine (used by web AND server)
@@ -181,6 +191,19 @@ Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/v
 | `act` | `{ type: 'policy', policyId }` / `{ type: 'outbreak', cityId }` / `{ type: 'mutate', kind }` | A move; the server checks it with the engine |
 | `leave` | – | Leave the room |
 
+### Audience mode (Socket.IO, namespace `/audience`)
+
+The host needs a login, phones don't. Answers and `state` work as above; `closed` tells everyone that the host closed the room.
+
+| Message | Body | What it does |
+| --- | --- | --- |
+| `create` | `{ setup: { pathogenId, originCityId, difficulty } }` | New room with a 5-letter code |
+| `host` | `{ code }` | Take the big screen back after a reload |
+| `start` / `close` | – | The host starts the game / closes the room |
+| `look` | `{ code }` | Is there such a room, and how many mayors does each city have |
+| `join` | `{ code, cityId, mayorId? }` | Become a mayor; with the `mayorId` from before you get your seat and votes back |
+| `vote` | `{ policies }` | The whole ballot: every measure you support (an empty list is a vote for none) |
+
 ## Angular concepts → where we used them
 
 | Concept | Where |
@@ -188,8 +211,9 @@ Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/v
 | Standalone components, `OnPush`, zoneless | every component |
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts`, `features/data/data.ts`, `core/color-scheme.ts` |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
-| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts` |
-| WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals; `emitWithAck` turned into promises) |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, `/audience/:code`, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts`, `audience-phone.ts` |
+| WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals), `features/audience/audience.service.ts` (also takes its seat back after a lost connection); shared helpers in `core/api/game-socket.ts` |
+| Small reusable component with required inputs | `shared/qr-code.ts` (`vn-qr`: a link as an SVG QR code) |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |
 | `httpResource` (signal-based HTTP) | `features/profile/profile.ts`, `features/admin/admin.ts`, `features/leaderboard/leaderboard.ts` (the URL follows the difficulty tab, so the list reloads by itself); with query params that follow signals and `hasValue()` / `error()` states in `features/data/data.ts` |
@@ -254,7 +278,7 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | 0 | Setup, specification, first demo | ✅ Done |
 | 1 | Engine, auth (JWT), layout, PostgreSQL | ✅ Engine, database, auth, Lab ↔ API, API hosted on Render + Neon |
 | 2 | MVP: Simulation Lab + Command Center | ✅ Lab, Command Center with mutations, leaderboard, light/dark theme |
-| 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | 🔄 Virus vs Ministry ✅; audience mode not started |
+| 3 | Multiplayer "Virus vs Ministry" + audience mode (QR) | ✅ Virus vs Ministry (`/multiplayer`), audience mode (`/audience`) |
 | 4 | Real COVID-19 data for Macedonia + admin panel | ✅ Real data (`/data`), admin panel (`/admin`) |
 | 5 | End-to-end tests, polish | 🔄 Browser tests, accessibility checks and loading speed ✅ |
 

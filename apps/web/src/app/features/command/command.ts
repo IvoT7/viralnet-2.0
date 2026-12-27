@@ -24,6 +24,7 @@ import { GameService, type Speed } from './game.service';
 import { AchievementsApi } from '../profile/achievements-api';
 import { LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
+import { newsText } from './news-text';
 import { POLICY_ICONS, VARIANT_ICONS } from './policy-icons';
 
 
@@ -195,17 +196,7 @@ export class Command {
   }
 
   protected newsText(e: GameEvent): string {
-    const city = e.cityId ? CITIES.find((c) => c.id === e.cityId) : undefined;
-    // An escape variant that found vaccinated people says how many lost their protection.
-    const lost = e.type === 'mutation' && e.variant === 'escape' && (e.count ?? 0) > 0;
-    const key = e.type !== 'mutation' ? `news.${e.type}` : lost ? 'news.mutation.escapeLost' : `news.mutation.${e.variant}`;
-    return this.i18n.t(key, {
-      city: city ? this.i18n.pick(city.name) : '',
-      name: e.value !== undefined ? this.variantName(e.value) : '',
-      policy: e.policyId ? this.i18n.t(`policy.${e.policyId}`) : '',
-      value: e.value !== undefined ? this.i18n.format(e.value) : '',
-      count: e.count !== undefined ? this.i18n.format(e.count) : '',
-    });
+    return newsText(this.i18n, e);
   }
 
   protected newsTone(e: GameEvent): 'bad' | 'good' | 'info' {

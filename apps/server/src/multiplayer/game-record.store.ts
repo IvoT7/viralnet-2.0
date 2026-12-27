@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
+export type GameMode = 'versus' | 'audience';
+
 /**
- * A finished or running Virus vs Ministry game as it is kept in the database:
- * `game_sessions` (mode "versus"), `game_players` (side and score) and `game_events` (one row per move).
+ * A finished or running multiplayer game as it is kept in the database: `game_sessions` (its mode),
+ * `game_players` (side and score) and `game_events` (one row per move, or per vote count).
+ * An audience game has one player, its host: the mayors play without an account.
  */
 export interface GameRecord {
   id: string;
@@ -16,8 +19,8 @@ export interface GameRecord {
 
 export interface GameRecordStore {
   readonly kind: 'postgres' | 'memory';
-  /** Saves a new running game with its two players; returns its id. */
-  start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[]): Promise<string>;
+  /** Saves a new running game with its players; returns its id. */
+  start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[], mode?: GameMode): Promise<string>;
   addEvent(sessionId: string, day: number, action: unknown): Promise<void>;
   finish(sessionId: string, scores: { userId: string; score: number }[]): Promise<void>;
   find(sessionId: string): Promise<GameRecord | null>;
@@ -30,11 +33,11 @@ export class InMemoryGameRecordStore implements GameRecordStore {
   readonly kind = 'memory' as const;
   private readonly records = new Map<string, GameRecord>();
 
-  async start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[]): Promise<string> {
+  async start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[], mode: GameMode = 'versus'): Promise<string> {
     const id = randomUUID();
     this.records.set(id, {
       id,
-      mode: 'versus',
+      mode,
       status: 'running',
       pathogen,
       players: players.map((p) => ({ ...p, score: 0 })),
