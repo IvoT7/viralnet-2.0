@@ -11,12 +11,14 @@ export class PrismaGameRecordStore implements GameRecordStore {
   constructor(private readonly prisma: PrismaClient) {}
 
   async start(pathogen: string, players: { userId: string; side: 'ministry' | 'virus' }[], mode: GameMode = 'versus'): Promise<string> {
+    // Linked to the pathogens row (foreign key). An admin can delete a disease while somebody waits in a
+    // room with it: the game is saved without the link then, instead of not at all.
+    const linked = await this.prisma.pathogen.findUnique({ where: { slug: pathogen }, select: { id: true } });
     const row = await this.prisma.gameSession.create({
       data: {
         mode,
         status: 'running',
-        // Linked to the pathogens row (foreign key), filled from the engine presets on start.
-        pathogen: { connect: { slug: pathogen } },
+        ...(linked && { pathogen: { connect: { id: linked.id } } }),
         players: { create: players.map((p) => ({ userId: p.userId, side: p.side })) },
       },
     });

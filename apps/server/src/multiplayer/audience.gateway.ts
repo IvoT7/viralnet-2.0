@@ -11,10 +11,11 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
+import { PATHOGEN_STORE, type PathogenStore } from '../admin/pathogen.store.js';
 import { USER_STORE, type UserStore } from '../users/user.store.js';
 import { AudienceManager } from './audience.js';
 import type { RoomUser } from './rooms.js';
-import { type Ack, answer, codeOf, gatewayCors, greet, needUser, roomOf, type SocketData } from './socket-common.js';
+import { type Ack, answer, codeOf, gatewayCors, greet, needUser, pathogensFor, roomOf, type SocketData } from './socket-common.js';
 
 /**
  * Audience mode over Socket.IO, namespace /audience. The big screen needs a login (create, host,
@@ -31,6 +32,7 @@ export class AudienceGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     private readonly rooms: AudienceManager,
     private readonly jwt: JwtService,
     @Inject(USER_STORE) private readonly users: UserStore,
+    @Inject(PATHOGEN_STORE) private readonly pathogens: PathogenStore,
   ) {}
 
   afterInit(): void {
@@ -61,7 +63,10 @@ export class AudienceGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   @SubscribeMessage('create')
   create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown }): Promise<Ack> {
-    return this.handle(client, (user) => this.enter(client, this.rooms.create(needUser(user), body?.setup)));
+    return this.handle(client, async (user) => {
+      const host = needUser(user);
+      return this.enter(client, this.rooms.create(host, body?.setup, await pathogensFor(client, this.pathogens)));
+    });
   }
 
   /** The big screen again, after a reload or a lost connection. */
@@ -125,7 +130,7 @@ export class AudienceGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     return { ok: true, code, ...extra };
   }
 
-  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack): Promise<Ack> {
+  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack | Promise<Ack>): Promise<Ack> {
     return answer(client, this.logger, run);
   }
 }

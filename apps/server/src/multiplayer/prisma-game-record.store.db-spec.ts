@@ -27,3 +27,15 @@ describeGameRecordStore(
     return user.id;
   },
 );
+
+it('still saves a game when an admin has deleted its disease in the meantime', async () => {
+  const store = new PrismaGameRecordStore(prisma);
+  const { id: userId } = await prisma.user.create({
+    data: { email: `test-${randomUUID()}@viralnet.test`, displayName: 'Test', passwordHash: 'x' },
+  });
+  testUsers.push(userId);
+  const id = await store.start('custom-gone', [{ userId, side: 'ministry' }], 'audience');
+  await store.finish(id, [{ userId, score: 700 }]);
+  expect(await store.listByUser(userId)).toMatchObject([{ id, pathogen: null, players: [{ score: 700 }] }]);
+  await store.delete(id);
+});

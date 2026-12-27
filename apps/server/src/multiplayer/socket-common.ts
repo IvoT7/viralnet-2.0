@@ -1,6 +1,8 @@
 import type { Logger } from '@nestjs/common';
 import type { JwtService } from '@nestjs/jwt';
+import type { Pathogen } from '@viralnet/engine';
 import type { Socket } from 'socket.io';
+import { type PathogenStore, playablePathogens } from '../admin/pathogen.store.js';
 import type { JwtPayload } from '../auth/auth-user.js';
 import { corsOrigins } from '../http-setup.js';
 import type { UserStore } from '../users/user.store.js';
@@ -63,7 +65,7 @@ async function loadUser(client: Socket, jwt: JwtService, users: UserStore): Prom
 }
 
 /** Runs one message and turns the result (or a RoomError) into the answer for the browser. */
-export async function answer(client: Socket, logger: Logger, run: (user: RoomUser | undefined) => Ack): Promise<Ack> {
+export async function answer(client: Socket, logger: Logger, run: (user: RoomUser | undefined) => Ack | Promise<Ack>): Promise<Ack> {
   const data = client.data as SocketData;
   const now = Date.now();
   data.messages = data.messages.filter((t) => now - t < FLOOD_WINDOW_MS);
@@ -73,12 +75,19 @@ export async function answer(client: Socket, logger: Logger, run: (user: RoomUse
   // It went away while we waited: don't give a seat to nobody.
   if (!client.connected) return { ok: false, error: 'server' };
   try {
-    return run(data.user);
+    return await run(data.user);
   } catch (error) {
     if (error instanceof RoomError) return { ok: false, error: error.code };
     logger.error(String(error));
     return { ok: false, error: 'server' };
   }
+}
+
+/** Every disease a host may choose. Asks the database, so it checks again that the browser is still there. */
+export async function pathogensFor(client: Socket, store: PathogenStore): Promise<Pathogen[]> {
+  const pathogens = await playablePathogens(store);
+  if (!client.connected) throw new RoomError('not_ready');
+  return pathogens;
 }
 
 export function needUser(user: RoomUser | undefined): RoomUser {

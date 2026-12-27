@@ -1,4 +1,4 @@
-import { VIRUS_RULES } from '@viralnet/engine';
+import { getPathogen, VIRUS_RULES } from '@viralnet/engine';
 import { InMemoryGameRecordStore } from './game-record.store.js';
 import { parseAction, parseSetup, RoomManager, type RoomState } from './rooms.js';
 
@@ -145,13 +145,26 @@ describe('RoomManager (Virus vs Ministry)', () => {
     expect(rooms.size).toBe(0);
   });
 
+  it('plays with a disease an admin added, also when it is not in the list any more', () => {
+    const { rooms, updates } = setupRooms();
+    const zombie = { ...getPathogen('covid19'), id: 'custom-1', name: { mk: 'Зомби', en: 'Zombie' }, r0: 9 };
+    const custom = { ...setup, pathogenId: 'custom-1' };
+    expect(() => rooms.create(ana, custom, 'ministry')).toThrow('bad_request');
+    const code = rooms.create(ana, custom, 'ministry', [zombie]);
+    expect(rooms.state(code).disease).toEqual({ mk: 'Зомби', en: 'Zombie' });
+    rooms.join(code, boris);
+    rooms.start(code, ana.id);
+    expect(updates.at(-1)?.game?.r0).toBe(9);
+    rooms.stopAll();
+  });
+
   it('reads only known moves and setups', () => {
     expect(parseAction({ type: 'mutate', kind: 'deadly' })).toEqual({ type: 'mutate', kind: 'deadly' });
     expect(() => parseAction({ type: 'mutate', kind: 'zombie' })).toThrow();
     expect(() => parseAction({ type: 'outbreak', cityId: 'paris' })).toThrow();
     expect(() => parseAction({ type: 'policy', policyId: 'teleport' })).toThrow();
     expect(() => parseAction(null)).toThrow();
-    expect(parseSetup(setup)).toEqual(setup);
+    expect(parseSetup(setup)).toEqual({ setup, disease: getPathogen(setup.pathogenId) });
     expect(() => parseSetup({ ...setup, difficulty: 'nightmare' })).toThrow();
   });
 });

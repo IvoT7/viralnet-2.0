@@ -8,10 +8,10 @@ import {
   DIFFICULTIES,
   type Difficulty,
   type GameEvent,
-  getPathogen,
   MUTATIONS,
   type MutationKind,
   nationalTotals,
+  type Pathogen,
   PATHOGENS,
   POLICIES,
   type PolicyId,
@@ -82,6 +82,8 @@ interface Seat {
 interface Room {
   code: string;
   setup: RoomSetup;
+  /** Copied when the room opens, so a change on the admin page can't touch a game in progress. */
+  disease: Pathogen;
   seed: number;
   hostId: string;
   seats: Record<Side, Seat | null>;
@@ -102,6 +104,8 @@ export interface RoomState {
   code: string;
   status: Room['status'];
   setup: RoomSetup;
+  /** For the waiting room: what the two are about to play with. */
+  disease: Pathogen['name'];
   hostSide: Side | null;
   seats: Record<Side, { name: string; connected: boolean } | null>;
   spectators: number;
@@ -169,14 +173,15 @@ export class RoomManager {
     this.listener = listener;
   }
 
-  create(user: RoomUser, setup: unknown, side: unknown): string {
-    const parsed = parseSetup(setup);
+  /** `pathogens`: what the host may choose from (the gateway adds the diseases from the admin page). */
+  create(user: RoomUser, setup: unknown, side: unknown, pathogens: readonly Pathogen[] = PATHOGENS): string {
+    const parsed = parseSetup(setup, pathogens);
     const seat = parseSide(side);
     if (this.rooms.size >= MAX_ROOMS) throw new RoomError('too_many_rooms');
     const code = newCode((c) => this.rooms.has(c));
     const room: Room = {
       code,
-      setup: parsed,
+      ...parsed,
       seed: randomInt(1_000_000),
       hostId: user.id,
       seats: { ministry: null, virus: null },
@@ -246,7 +251,7 @@ export class RoomManager {
     const virus = room.seats.virus;
     if (!ministry || !virus) throw new RoomError('not_ready');
     room.versus = createVersus({
-      disease: getPathogen(room.setup.pathogenId),
+      disease: room.disease,
       originCityId: room.setup.originCityId,
       difficulty: room.setup.difficulty,
       seed: room.seed,
@@ -351,6 +356,7 @@ export class RoomManager {
       code: room.code,
       status: room.status,
       setup: room.setup,
+      disease: room.disease.name,
       hostSide: this.seatOf(room, room.hostId),
       seats: { ministry: seat(room.seats.ministry), virus: seat(room.seats.virus) },
       spectators: room.spectators.size,
@@ -383,15 +389,16 @@ function parseSide(value: unknown): Side {
   throw new RoomError('bad_request');
 }
 
-export function parseSetup(value: unknown): RoomSetup {
+export function parseSetup(value: unknown, pathogens: readonly Pathogen[] = PATHOGENS): { setup: RoomSetup; disease: Pathogen } {
   const s = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
   const pathogenId = s['pathogenId'];
   const originCityId = s['originCityId'];
   const difficulty = s['difficulty'];
-  if (!PATHOGENS.some((p) => p.id === pathogenId)) throw new RoomError('bad_request');
+  const disease = pathogens.find((p) => p.id === pathogenId);
+  if (!disease) throw new RoomError('bad_request');
   if (!CITIES.some((c) => c.id === originCityId)) throw new RoomError('bad_request');
   if (typeof difficulty !== 'string' || !Object.hasOwn(DIFFICULTIES, difficulty)) throw new RoomError('bad_request');
-  return { pathogenId: pathogenId as string, originCityId: originCityId as string, difficulty: difficulty as Difficulty };
+  return { setup: { pathogenId: disease.id, originCityId: originCityId as string, difficulty: difficulty as Difficulty }, disease };
 }
 
 export function parseAction(value: unknown): ClientAction {
