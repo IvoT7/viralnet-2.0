@@ -9,3 +9,4 @@ export * from './world.js';
 export * from './game.js';
 export * from './fit.js';
 export * from './versus.js';
+export * from './audience.js';
