@@ -414,6 +414,16 @@ select {
   color: var(--bad-text);
   font-size: 12px;
 }
+/* The answer of the server to a whole form (login, account settings). */
+.form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 92, 120, 0.4);
+  background: rgba(255, 92, 120, 0.08);
+  color: var(--bad-text);
+  font-size: 13px;
+}
 
 .input,
 .select {

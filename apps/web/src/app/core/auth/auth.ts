@@ -62,7 +62,23 @@ export class Auth {
       .pipe(tap((result) => this.start(result)));
   }
 
-  /** JWTs are stateless: logging out = forgetting the token. */
+  /** Account settings: a new display name. */
+  rename(displayName: string): Observable<User> {
+    return this.http.patch<User>(`${this.baseUrl}/auth/me`, { displayName }).pipe(tap((user) => this.userSig.set(user)));
+  }
+
+  /** The server logs out every other device and sends a new token for this one. */
+  changePassword(current: string, password: string): Observable<AuthResult> {
+    return this.http
+      .post<AuthResult>(`${this.baseUrl}/auth/password`, { current, password })
+      .pipe(tap((result) => this.start(result)));
+  }
+
+  deleteAccount(password: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/auth/me`, { body: { password } }).pipe(tap(() => this.logout()));
+  }
+
+  /** Logging out on this device = forgetting the token. */
   logout(): void {
     this.tokenSig.set(null);
     this.userSig.set(null);

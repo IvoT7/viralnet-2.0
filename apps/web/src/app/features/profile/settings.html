@@ -1,0 +1,83 @@
+<div class="settings container">
+  <header>
+    <p class="eyebrow"><a routerLink="/profile">← {{ 'profile.eyebrow' | t }}</a></p>
+    <h1>{{ 'title.settings' | t }}</h1>
+    <p class="muted">{{ auth.user()?.email }}</p>
+  </header>
+
+  <section class="panel panel-pad" aria-labelledby="set-name">
+    <h2 id="set-name" class="panel-title">{{ 'auth.displayName' | t }}</h2>
+    <form [formGroup]="nameForm" (ngSubmit)="rename()" novalidate>
+      @let name = nameForm.controls.displayName;
+      <label class="field">
+        <span class="field-row">{{ 'settings.nameHint' | t }}</span>
+        <input class="input" formControlName="displayName" autocomplete="nickname" [class.invalid]="name.invalid && name.touched" />
+        @if (name.invalid && name.touched) {
+          <span class="field-error">{{ 'auth.vName' | t }}</span>
+        }
+      </label>
+      @if (error()?.section === 'name') {
+        <p class="form-error" role="alert">{{ error()!.key | t }}</p>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'settings.saveName' | t }}</button>
+    </form>
+  </section>
+
+  <section class="panel panel-pad" aria-labelledby="set-password">
+    <h2 id="set-password" class="panel-title">{{ 'auth.password' | t }}</h2>
+    <p class="muted small">{{ 'settings.passwordHint' | t }}</p>
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <!-- Tells password managers which account this is. -->
+      <input hidden autocomplete="username" [value]="auth.user()?.email" />
+      @let current = passwordForm.controls.current;
+      <label class="field">
+        <span class="field-row">{{ 'settings.current' | t }}</span>
+        <input class="input" type="password" formControlName="current" autocomplete="current-password" [class.invalid]="current.invalid && current.touched" />
+        @if (current.invalid && current.touched) {
+          <span class="field-error">{{ 'settings.vRequired' | t }}</span>
+        }
+      </label>
+      @let password = passwordForm.controls.password;
+      <label class="field">
+        <span class="field-row">{{ 'settings.new' | t }}</span>
+        <input class="input" type="password" formControlName="password" autocomplete="new-password" [class.invalid]="password.invalid && password.touched" />
+        @if (password.invalid && password.touched) {
+          <span class="field-error">{{ 'auth.vPassword' | t }}</span>
+        }
+      </label>
+      @let repeat = passwordForm.controls.confirm;
+      @let wrongRepeat = repeat.touched && (repeat.invalid || passwordForm.hasError('mismatch'));
+      <label class="field">
+        <span class="field-row">{{ 'settings.repeat' | t }}</span>
+        <input class="input" type="password" formControlName="confirm" autocomplete="new-password" [class.invalid]="wrongRepeat" />
+        @if (wrongRepeat) {
+          <span class="field-error">{{ 'auth.vMismatch' | t }}</span>
+        }
+      </label>
+      @if (error()?.section === 'password') {
+        <p class="form-error" role="alert">{{ error()!.key | t }}</p>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'settings.savePassword' | t }}</button>
+    </form>
+  </section>
+
+  <section class="panel panel-pad danger" aria-labelledby="set-delete">
+    <h2 id="set-delete" class="panel-title">{{ 'settings.deleteTitle' | t }}</h2>
+    <p class="muted small">{{ 'settings.deleteText' | t }}</p>
+    <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" novalidate>
+      <input hidden autocomplete="username" [value]="auth.user()?.email" />
+      @let confirmation = deleteForm.controls.password;
+      <label class="field">
+        <span class="field-row">{{ 'settings.deletePassword' | t }}</span>
+        <input class="input" type="password" formControlName="password" autocomplete="current-password" [class.invalid]="confirmation.invalid && confirmation.touched" />
+        @if (confirmation.invalid && confirmation.touched) {
+          <span class="field-error">{{ 'settings.vRequired' | t }}</span>
+        }
+      </label>
+      @if (error()?.section === 'delete') {
+        <p class="form-error" role="alert">{{ error()!.key | t }}</p>
+      }
+      <button type="submit" class="btn btn-delete" [disabled]="busy()">{{ 'settings.deleteButton' | t }}</button>
+    </form>
+  </section>
+</div>

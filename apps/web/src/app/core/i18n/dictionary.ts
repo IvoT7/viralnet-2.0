@@ -37,6 +37,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'title.login': { mk: 'Најава', en: 'Log in' },
   'title.register': { mk: 'Регистрација', en: 'Create account' },
   'title.profile': { mk: 'Мој профил', en: 'My profile' },
+  'title.settings': { mk: 'Поставки на профилот', en: 'Account settings' },
   'title.multiplayer': { mk: 'Вирус против Министерство', en: 'Virus vs Ministry' },
   'title.audience': { mk: 'Режим за публика', en: 'Audience mode' },
   'title.leaderboard': { mk: 'Ранг-листа', en: 'Leaderboard' },
@@ -399,8 +400,8 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'auth.registerTitle': { mk: 'Создај профил', en: 'Create an account' },
   'auth.loginLead': { mk: 'Твоите сценарија те чекаат.', en: 'Your scenarios are waiting for you.' },
   'auth.registerLead': {
-    mk: 'Зачувувај сценарија во профилот и (наскоро) натпреварувај се на ранг-листата.',
-    en: 'Save scenarios to your profile and (soon) compete on the leaderboard.',
+    mk: 'Зачувувај сценарија во профилот и натпреварувај се на ранг-листата.',
+    en: 'Save scenarios to your profile and compete on the leaderboard.',
   },
   'auth.displayName': { mk: 'Име за приказ', en: 'Display name' },
   'auth.email': { mk: 'Е-пошта', en: 'Email' },
@@ -425,6 +426,38 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'auth.errServer': { mk: 'Серверот не е достапен. Обиди се подоцна.', en: 'The server is not reachable. Try again later.' },
 
   // ----- Profile (FR-02) & admin -----
+  // ----- Account settings (FR-01) -----
+  'settings.nameHint': { mk: 'Ова име го гледаат другите играчи', en: 'Other players see this name' },
+  'settings.saveName': { mk: 'Зачувај име', en: 'Save name' },
+  'settings.nameSaved': { mk: 'Името е сменето', en: 'Your name was changed' },
+  'settings.passwordHint': {
+    mk: 'Новата лозинка те одјавува од сите други уреди.',
+    en: 'A new password logs you out on all your other devices.',
+  },
+  'settings.current': { mk: 'Сегашна лозинка', en: 'Current password' },
+  'settings.new': { mk: 'Нова лозинка', en: 'New password' },
+  'settings.repeat': { mk: 'Повтори ја новата лозинка', en: 'Repeat the new password' },
+  'settings.savePassword': { mk: 'Смени лозинка', en: 'Change password' },
+  'settings.passwordSaved': { mk: 'Лозинката е сменета', en: 'Your password was changed' },
+  'settings.vRequired': { mk: 'Внеси ја лозинката', en: 'Enter your password' },
+  'settings.deleteTitle': { mk: 'Избриши го профилот', en: 'Delete the account' },
+  'settings.deleteText': {
+    mk: 'Твоите игри, резултати и достигнувања се бришат засекогаш. Зачуваните сценарија остануваат достапни преку нивните линкови, но без твоето име.',
+    en: 'Your games, scores and achievements are deleted for good. Saved scenarios still open with their links, but without your name.',
+  },
+  'settings.deletePassword': { mk: 'Лозинка за потврда', en: 'Your password, to confirm' },
+  'settings.deleteButton': { mk: 'Избриши го профилот засекогаш', en: 'Delete my account for good' },
+  'settings.confirmDelete': {
+    mk: 'Да се избрише профилот? Ова не може да се врати.',
+    en: 'Delete your account? This cannot be undone.',
+  },
+  'settings.deleted': { mk: 'Профилот е избришан', en: 'Your account was deleted' },
+  'settings.errPassword': { mk: 'Погрешна лозинка', en: 'Wrong password' },
+  'settings.errLastAdmin': {
+    mk: 'Ти си единствениот администратор. Прво додели му ја улогата на некој друг.',
+    en: 'You are the only admin. Make somebody else an admin first.',
+  },
+
   'profile.eyebrow': { mk: 'Мој профил', en: 'My profile' },
   'profile.user': { mk: 'Корисник', en: 'User' },
   'profile.admin': { mk: 'Администратор', en: 'Admin' },
