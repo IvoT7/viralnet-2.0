@@ -26,7 +26,8 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   // No map needed: choose the city in the list and press Enter on the outbreak.
   const target = virus.getByLabel('Target city');
   await target.focus();
-  await virus.keyboard.type('Ohrid');
+  // One letter is enough. With the whole word, a slow browser forgets the first letters and "r" picks Radovish.
+  await virus.keyboard.press('o');
   await expect(target).toHaveValue('ohrid');
   const outbreak = virus.getByRole('button', { name: /Outbreak/ });
   await expect(outbreak).toBeEnabled();
@@ -49,12 +50,12 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   await checkBothThemes(ministry);
   await expectNoAxeProblems(virus);
 
-  // The game is on both profiles, once as a win and once as a loss.
+  // The game is on both profiles (newest first), once as a win and once as a loss.
   await ministry.goto('/profile');
   await virus.goto('/profile');
   const lines = await Promise.all([
-    ministry.getByText(/^(Won|Lost) against Admin/).innerText(),
-    virus.getByText(/^(Won|Lost) against Host/).innerText(),
+    ministry.getByText(/^(Won|Lost) against Admin/).first().innerText(),
+    virus.getByText(/^(Won|Lost) against Host/).first().innerText(),
   ]);
   expect(lines.map((l) => l.split(' ')[0]).sort()).toEqual(['Lost', 'Won']);
   await checkBothThemes(ministry);
