@@ -1,4 +1,4 @@
-import { expectNoAxeProblems } from './axe';
+import { checkBothThemes, expectNoAxeProblems } from './axe';
 import type { WebSocketRoute } from '@playwright/test';
 import { expect, expectNoSidewaysScroll, test, type Page } from './fixtures';
 
@@ -17,14 +17,6 @@ async function openRoom(page: Page): Promise<string> {
   const link = page.locator('.link');
   await expect(link).toHaveText(/\/audience\/[A-Z]{5}$/);
   return (await link.innerText()).trim();
-}
-
-async function checkBothThemes(page: Page): Promise<void> {
-  await expectNoAxeProblems(page);
-  await page.getByRole('button', { name: 'Light theme' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expectNoAxeProblems(page);
-  await page.getByRole('button', { name: 'Light theme' }).click();
 }
 
 test('a whole room plays: scan, vote, count and result', async ({ page, browser }) => {

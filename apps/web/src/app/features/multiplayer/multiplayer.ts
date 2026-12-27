@@ -62,7 +62,7 @@ export class Multiplayer {
   protected readonly side = signal<Side>('ministry');
   protected readonly joinCode = signal('');
   protected readonly busy = signal(false);
-  /** The city the Virus clicked on the map. */
+  /** The city the Virus picked, on the map or in the list (a keyboard can't click the map). */
   protected readonly target = signal<string | null>(null);
 
   protected readonly state = this.versus.state;
@@ -74,13 +74,15 @@ export class Multiplayer {
     const active = this.game()?.active;
     return active ? (active.travel ? 0.2 : 1) * (active.lockdown ? 0.3 : 1) : 1;
   });
-  protected readonly targetCity = computed(() => {
-    const id = this.target();
-    return id ? (CITIES.find((c) => c.id === id) ?? null) : null;
-  });
   protected readonly myRole = computed(() => this.versus.side() ?? 'spectator');
 
+  private readonly finished = computed(() => this.state()?.status === 'finished');
+
   constructor() {
+    // The winner appears at the top of the page.
+    effect(() => {
+      if (this.finished()) window.scrollTo(0, 0);
+    });
     effect(() => {
       const code = this.code();
       if (code) this.joinCode.set(code.toUpperCase().slice(0, 5));

@@ -13,3 +13,12 @@ export async function expectNoAxeProblems(page: Page): Promise<void> {
   );
   expect(problems, 'accessibility problems found by axe').toEqual([]);
 }
+
+/** Checks the page in the dark theme and in the light one, and goes back to dark. */
+export async function checkBothThemes(page: Page): Promise<void> {
+  await expectNoAxeProblems(page);
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expectNoAxeProblems(page);
+  await page.getByRole('button', { name: 'Light theme' }).click();
+}
