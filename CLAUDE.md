@@ -23,7 +23,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
 | **Multiplayer "Virus vs Ministry"** (1v1 in real time, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
-| **Audience mode** (whole classroom joins by QR) | — | ⏭ not started |
+| **Audience mode** (whole classroom joins by QR) | `/audience` | ✅ working (Dec 2026) |
 | **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
@@ -69,7 +69,7 @@ viralnet/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'multiplayer', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'multiplayer', 'audience', 'audience/:code', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
@@ -93,6 +93,8 @@ viralnet/
 │               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
 │               ├── multiplayer/    /multiplayer: Virus vs Ministry lobby, waiting room, live game (multiplayer.ts),
 │               │                   versus.service.ts (component-provided: the Socket.IO connection as signals)
+│               ├── audience/       /audience: big screen (audience-host.ts), /audience/:code: phones (audience-phone.ts, no map, no login),
+│               │                   audience.service.ts (component-provided Socket.IO connection, takes the seat back after a reconnect)
 │               └── admin/          /admin: activity tiles, users + roles (admin.ts), vn-admin-pathogens and
 │                                   vn-admin-regions (table + typed reactive form each, admin-section.css)
 ├── apps/server/                    NestJS API (@viralnet/server)
@@ -106,7 +108,8 @@ viralnet/
 │             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
 │             achievements/ (FR-02: 8 rules from games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             admin/ (M6: GET /admin/activity, PathogenStore + RegionStore CRUD under /admin/…, engine rows read-only),
-│             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables),
+│             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables;
+│                          audience mode: AudienceGateway on /audience + AudienceManager; socket-common.ts is shared by both gateways),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
 │   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
@@ -142,7 +145,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 45, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 91. Never lower it; add tests with new logic.
+Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, browser (Playwright) 98. Never lower it; add tests with new logic.
 
 ---
 
@@ -189,7 +192,7 @@ Current test count: engine 45, server 92 unit + 25 API + 31 database, web 66, br
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby, audience mode (form; the big screen and phones in `audience.e2e.ts`) and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
@@ -263,7 +266,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 3. ✅ Profile (FR-02), done 2026-12-23: game history, server runs per scenario, achievements.
 4. ✅ Admin (FR-16–18), done 2026-12-23: roles, diseases and regions, activity overview.
 5. ✅ Real vaccine escape (FR-09 follow-up), done 2026-12-23.
-6. ✅ Multiplayer (FR-11–13), done 2026-12-23. Audience mode (Phase 3) is not started.
+6. ✅ Multiplayer (FR-11–13), done 2026-12-23. ✅ Audience mode (Phase 3), done 2026-12-27.
 
 **Phase 0 — setup, spec, demo** ✅ done (Dec 2026)
 
@@ -284,7 +287,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 3 — multiplayer (the "wow" for the presentation)**
 - ✅ Virus vs Ministry (FR-11–13), Konstantin, 2026-12-23: Socket.IO namespace `/versus` (`apps/server/src/multiplayer/`), the server runs the game with the engine's `versus.ts` rules (Virus points, outbreaks, chosen mutations), lobby with 5-letter codes, spectators, move history, games saved in `game_sessions` / `game_players` / `game_events`. Rooms live in the server's memory (one instance on Render; a restart ends running games). `VERSUS_DAY_MS` sets the day length (700 ms, tests use a few ms). Render's free instance sleeps: the first connection after a while can take a minute, and socket.io-client keeps retrying by itself.
-- **Audience mode:** QR code on the projector, everyone in the room joins from their phone as a municipality mayor and votes on measures live; test with 20–30 phones before the presentation.
+- ✅ **Audience mode**, Konstantin, 2026-12-27: Socket.IO namespace `/audience`. The host (logged in) shows a QR code on `/audience`; phones open `/audience/CODE`, pick a city and vote (no account, no names). Rules in the engine's `audience.ts`: votes are counted at the start and every 10 days, a measure is on when more than half of the voters support it. `AUDIENCE_DAY_MS` sets the day length (1000 ms, about 3 minutes a game). Tested with 30 simulated phones; still to do before a real demo: try it with real phones on the room's Wi-Fi, and open the site a minute early so the free API is awake. See `docs/decisions.md`, 2026-12-27.
 
 **Phase 4 — real data + admin**
 - ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. ✅ Also done (Dec 2026): deaths vs the model's deaths (IFR slider) and an "already immune" share for later waves (suggested from the cases reported before the wave). Possible next step: more countries.

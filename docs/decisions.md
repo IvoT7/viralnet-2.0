@@ -6,6 +6,17 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-27 — Audience mode: a whole room votes from their phones
+Built by Konstantin. It comes after version 1.0.
+- **Everyone decides together.** Each phone is the mayor of one of the 20 cities, but measures count for the whole country, as in the solo game. The votes are counted at the start and every 10 days; a measure is on when more than half of the people who voted support it. If the budget can't pay for everything, the most popular measures go first. If nobody votes, nothing changes.
+- **No accounts and no names on phones.** Joining takes one scan and one tap, we store nothing about the people in the room, and nobody can put a rude name on the projector. The host needs a login.
+- **One browser is one mayor.** The phone keeps a random id, so a reload or a locked screen gives the same seat and votes back. Somebody who opens a private tab can vote twice; for a classroom game that is fine.
+- **Two separate pages.** `/audience` is the big screen with the 3D map; `/audience/:code` is the phone page and doesn't load the map, so it opens fast on mobile data.
+- **Same structure as Virus vs Ministry:** Socket.IO, the server runs the game, rooms live in memory (a restart ends them), finished games are saved in `game_sessions` with mode `audience`. At most 20 rooms and 200 mayors per room. One day lasts a second, so a game takes about three minutes.
+- **`uqr` for the QR code:** small, MIT, no dependencies.
+- **Fixed on the way:** a logged-in player could be told to log in when they created a multiplayer room right after connecting to a slow database. Both gateways now wait for the login check before they answer.
+- **Not done:** a test with real phones in a real room. *(Active)*
+
 ### 2026-12-26 — Version 1.0
 - **What is in it:** the Command Center, Simulation Lab, real data, Virus vs Ministry multiplayer, accounts with a profile, leaderboard and admin. The footer says "Version 1.0" instead of "Demo version 0.1".
 - **What is not in it:** audience mode, all 80 municipalities on the map and accessibility checks of a running multiplayer game.
@@ -25,7 +36,7 @@ Built by Konstantin.
 - **Socket.IO, namespace `/versus`,** with Nest's own gateway packages. The JWT goes in the handshake; playing needs a login, watching does not. The socket accepts the same websites as the REST API (checked when it connects, so `CORS_ORIGINS` from `.env` works locally) and at most 20 messages per 5 s per socket.
 - **Rooms live in memory.** A game is two minutes and the API runs as one instance, so a database or Redis for live rooms isn't needed now. A restart ends running games. Every game is still saved in the tables that were already in the schema: `game_sessions` (mode `versus`), `game_players` (side, final score), `game_events` (one row per move).
 - **Lobby:** a logged-in player creates a room with a 5-letter code (letters that can't be confused, no I or O) and picks a side; the other player joins with the code or `/multiplayer?code=…`; the creator starts. A player who loses the connection gets their seat back by joining again.
-- **Not done:** audience mode (Phase 3, QR + voting from phones) and a versus history on the profile. *(Active)*
+- **Not done:** audience mode (Phase 3, QR + voting from phones; built on 2026-12-27, see above) and a versus history on the profile. *(Active)*
 
 ### 2026-12-23 — The escape variant really takes vaccine protection away (FR-09)
 Built by Konstantin, following the plan in CLAUDE.md.
