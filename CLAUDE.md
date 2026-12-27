@@ -296,7 +296,8 @@ Each person builds **both frontend and backend** of their modules, so each can b
 **Phase 5 — finish**
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026), and on Konstantin's pages, with the Command Center in game and its end report (2026-12-26).
 - ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` were retaken on 2026-12-26 and `multiplayer.png` was added (Konstantin).
-- ✅ The footer says "Version 1.0" (`footer.version` in `dictionary.ts`, 2026-12-26). Last step after the merge: create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
+- ✅ The footer says "Version 1.0" (`footer.version` in `dictionary.ts`, 2026-12-26). Release `v1.0.0` is on GitHub (2026-12-27).
+- ✅ Version 1.1 (2026-12-27): audience mode, the daily challenge, multiplayer games on the profile. Last step after the merge: create the GitHub Release `v1.1.0` (a label only; it deploys nothing). For a new version change `footer.version` in `dictionary.ts` and `version` in the root `package.json` (then run `npm install`, so the lockfile follows).
 - No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---

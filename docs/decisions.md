@@ -6,6 +6,11 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-27 — Version 1.1
+- **What is new since 1.0:** audience mode, the daily challenge, multiplayer games on the profile with two new achievements, and a Virus side that can be played with a keyboard.
+- **Why a new version:** 1.0 was already released without them. The footer and the root `package.json` say 1.1.
+- **What is still not in it:** all 80 municipalities on the map, and a test of audience mode with real phones in a real room. *(Active)*
+
 ### 2026-12-27 — Multiplayer games on the profile
 Built by Konstantin.
 - **`GET /api/multiplayer/mine`** reads the games that were already saved in `game_sessions`, `game_players` and `game_events`, so old games show up too and the database did not change. The profile shows the result and the opponent for Virus vs Ministry, and the most voters in one count for audience mode.
