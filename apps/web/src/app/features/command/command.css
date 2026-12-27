@@ -361,7 +361,8 @@
   display: grid;
   place-items: center;
   padding: 0 14px;
-  background: var(--brand);
+  /* Darker than --brand, so the small white text has enough contrast (WCAG AA). */
+  background: #d81e44;
   color: #fff;
   font-weight: 800;
   font-size: 12px;
@@ -520,6 +521,13 @@
 }
 .kpi-hero .kpi-value {
   font-size: 40px;
+}
+.kpi-hero .kpi-sub {
+  color: var(--text-2);
+}
+/* Long numbers like "994,1 илј." have to fit in a quarter of the dialog. */
+.end-stats .kpi:not(.kpi-hero) .kpi-value {
+  font-size: 22px;
 }
 .good {
   color: var(--good);

@@ -21,7 +21,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'nav.profile': { mk: 'Мој профил', en: 'My profile' },
   'common.soon': { mk: 'наскоро', en: 'soon' },
   'common.days': { mk: 'дена', en: 'days' },
-  'footer.demo': { mk: 'Демо верзија 0.1', en: 'Demo version 0.1' },
+  'footer.version': { mk: 'Верзија 1.0', en: 'Version 1.0' },
   'footer.course': {
     mk: 'Проект по Интернет програмирање · Универзитет Американ Колеџ Скопје · 2026/27',
     en: 'Internet Programming project · University American College Skopje · 2026/27',

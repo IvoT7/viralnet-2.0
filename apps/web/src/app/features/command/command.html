@@ -9,6 +9,10 @@
   />
 
   @if (snapshot(); as s) {
+    @if (game.phase() === 'playing') {
+      <!-- The start screen and the end report have their own visible h1. -->
+      <h1 class="sr-only">{{ 'cmd.setupTitle' | t }}</h1>
+    }
     <!-- ===== Top HUD ===== -->
     <header class="hud panel">
       <div class="hud-day">

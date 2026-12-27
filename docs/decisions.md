@@ -6,6 +6,11 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-26 — Version 1.0
+- **What is in it:** the Command Center, Simulation Lab, real data, Virus vs Ministry multiplayer, accounts with a profile, leaderboard and admin. The footer says "Version 1.0" instead of "Demo version 0.1".
+- **What is not in it:** audience mode, all 80 municipalities on the map and accessibility checks of a running multiplayer game.
+- **Accessibility of the Command Center:** axe now also checks a running game (whole country and one city) and the end report. The tests play the same game every time (fixed seed, short days). They found three problems, all fixed: low contrast on the news label, low contrast under "Lives saved" in the light theme, and no main heading while playing. *(Active)*
+
 ### 2026-12-26 — Official 2021 census populations for the 20 cities (FR-08)
 Built by Konstantin.
 - **Source:** State Statistical Office, table T-01, total resident population by municipality (`https://www.stat.gov.mk/xls/2022/2.1.22.10-mk-en.xlsx`). The old numbers were the same census, rounded. Skopje is the whole City of Skopje (526,502).
