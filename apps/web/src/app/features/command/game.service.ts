@@ -90,14 +90,15 @@ export class GameService {
     inject(DestroyRef).onDestroy(() => this.stopClock());
   }
 
-  start(setup: GameSetup): void {
+  /** The daily challenge gives a seed, so everybody gets the same outbreak; other games get a random one. */
+  start(setup: GameSetup, seed = Math.floor(Math.random() * 1_000_000)): void {
     this.stopClock();
     this.setup.set(setup);
     this.game = createGame({
       disease: getPathogen(setup.pathogenId),
       originCityId: setup.originCityId,
       difficulty: setup.difficulty,
-      seed: Math.floor(Math.random() * 1_000_000),
+      seed,
     });
     this.newsId = 0;
     this.moves = [];

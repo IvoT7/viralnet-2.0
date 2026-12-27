@@ -37,6 +37,8 @@ export interface SubmitResult {
   rank: number;
   /** True when this game is now the player's best on that difficulty. */
   best: boolean;
+  /** Set when the game was a daily challenge: which day, and your place on that day. */
+  daily: { date: string; rank: number } | null;
 }
 
 /** HTTP calls for /api/leaderboard (FR-10). */
@@ -51,6 +53,11 @@ export class LeaderboardApi {
   /** The server replays the game and answers with its own score (needs a login). */
   submit(game: GameSubmission): Observable<SubmitResult> {
     return this.http.post<SubmitResult>(`${this.baseUrl}/leaderboard`, game);
+  }
+
+  /** URL of the list for one day's challenge ("2026-12-27"). */
+  dailyUrl(date: string): string {
+    return `${this.baseUrl}/leaderboard/daily?date=${date}`;
   }
 
   /** URL of the list, for httpResource on the leaderboard page. */

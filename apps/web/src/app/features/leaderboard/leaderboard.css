@@ -22,6 +22,12 @@
   gap: 10px;
   margin-bottom: 14px;
 }
+.challenge {
+  margin: 0 0 10px;
+}
+.seg + .seg {
+  margin-right: auto;
+}
 .state {
   min-height: 120px;
   margin: 0;

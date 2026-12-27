@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CITIES, type Difficulty, PATHOGENS } from '@viralnet/engine';
+import { CITIES, dailyChallenge, dailyDate, dayBefore, type Difficulty, isDailyDate, PATHOGENS } from '@viralnet/engine';
 import { Auth } from '../../core/auth/auth';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { LeaderboardApi, type LeaderboardEntry } from '../command/leaderboard-api';
 
 /**
- * /leaderboard (FR-10): each player's best Command Center game per difficulty.
+ * /leaderboard (FR-10): each player's best Command Center game per difficulty, and the daily
+ * challenge of today and yesterday (`?daily=2026-12-27` opens it, from the end screen).
  * Scores are computed by the server, which replays every game with the engine.
  */
 @Component({
@@ -23,11 +24,25 @@ export class Leaderboard {
   protected readonly auth = inject(Auth);
 
   protected readonly difficulties: Difficulty[] = ['easy', 'normal', 'hard'];
-  protected readonly difficulty = signal<Difficulty>('normal');
+  protected readonly today = dailyDate(new Date());
+  protected readonly dailyDates = [this.today, dayBefore(this.today)];
 
-  /** Reloads by itself when the difficulty tab changes; nothing is requested without an API. */
+  /** ?daily= from the address (component input binding). */
+  readonly daily = input<string>();
+  /** The open list: a difficulty, or the date of a daily challenge. Starts from the address, then follows the tabs. */
+  protected readonly tab = linkedSignal<string>(() => {
+    const date = this.daily();
+    return isDailyDate(date) ? date : 'normal';
+  });
+  protected readonly challenge = computed(() => (isDailyDate(this.tab()) ? dailyChallenge(this.tab()) : null));
+
+  /** Reloads by itself when the tab changes; nothing is requested without an API. */
   protected readonly entries = httpResource<LeaderboardEntry[]>(
-    () => (this.api.enabled ? this.api.url(this.difficulty(), 20) : undefined),
+    () => {
+      if (!this.api.enabled) return undefined;
+      const daily = this.challenge();
+      return daily ? this.api.dailyUrl(daily.date) : this.api.url(this.tab() as Difficulty, 20);
+    },
     { defaultValue: [] },
   );
 

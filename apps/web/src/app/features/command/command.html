@@ -205,6 +205,23 @@
         <h1 id="setup-title" class="modal-title">{{ 'cmd.setupTitle' | t }}</h1>
         <p class="muted">{{ 'cmd.setupSub' | t }}</p>
 
+        @if (leaderboard.enabled) {
+          <section class="daily" aria-labelledby="daily-title">
+            <div class="daily-info">
+              <h2 id="daily-title" class="daily-title">📅 {{ 'daily.title' | t }}</h2>
+              <p><b>{{ dailyPathogen.name | loc }} · {{ dailyCity.name | loc }}</b></p>
+              <p class="muted small">{{ 'daily.text' | t }}</p>
+              @if (!auth.isLoggedIn()) {
+                <p class="muted small">
+                  {{ 'daily.login' | t }}
+                  <a routerLink="/login" [queryParams]="{ returnUrl: '/command' }">{{ 'nav.login' | t }}</a>
+                </p>
+              }
+            </div>
+            <button type="button" class="btn" (click)="startDaily()">{{ 'daily.play' | t }}</button>
+          </section>
+        }
+
         <h2 class="panel-title section-title">{{ 'cmd.chooseDisease' | t }}</h2>
         <div class="choice-grid">
           @for (p of pathogens; track p.id) {
@@ -297,9 +314,14 @@
               </p>
             } @else if (submitState() === 'done' && submitResult(); as r) {
               <p class="end-board-result">
-                🏆 <b>{{ rankText(r) }}</b>
-                <span class="muted">{{ (r.best ? 'lead.newBest' : 'lead.notBest') | t }}</span>
-                <a routerLink="/leaderboard">{{ 'lead.open' | t }}</a>
+                @if (r.daily; as d) {
+                  📅 <b>{{ 'daily.rank' | t: { rank: d.rank } }}</b>
+                  <a routerLink="/leaderboard" [queryParams]="{ daily: d.date }">{{ 'daily.open' | t }}</a>
+                } @else {
+                  🏆 <b>{{ rankText(r) }}</b>
+                  <span class="muted">{{ (r.best ? 'lead.newBest' : 'lead.notBest') | t }}</span>
+                  <a routerLink="/leaderboard">{{ 'lead.open' | t }}</a>
+                }
               </p>
             } @else {
               <button type="button" class="btn" [disabled]="submitState() === 'sending'" (click)="submitScore()">

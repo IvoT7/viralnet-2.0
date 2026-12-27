@@ -38,6 +38,19 @@ describe('GameService', () => {
     if (replay.ok) expect(scoreGame(replay.game)).toEqual(game.score());
   });
 
+  it('plays the exact outbreak it is given (daily challenge)', () => {
+    const play = (seed?: number) => {
+      game.start({ pathogenId: 'sars', originCityId: 'ohrid', difficulty: 'normal' }, seed);
+      game.setSpeed(0);
+      finish();
+      return { seed: game.submission()?.seed, score: game.score() };
+    };
+    const first = play(42);
+    expect(first.seed).toBe(42);
+    expect(play(42)).toEqual(first);
+    expect(play().seed).not.toBe(42);
+  });
+
   it('forgets the moves of the previous game', () => {
     game.toggle('masks');
     game.start({ pathogenId: 'influenza', originCityId: 'ohrid', difficulty: 'easy' });
