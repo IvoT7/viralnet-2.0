@@ -23,6 +23,9 @@ export type NewLeaderboardEntry = Omit<LeaderboardEntry, 'id' | 'displayName' | 
   moves: GameMove[];
 };
 
+/** One exact outbreak: everybody who plays it gets the same disease, city and random numbers. */
+export type SameGame = Pick<LeaderboardEntry, 'pathogen' | 'originCityId' | 'seed'>;
+
 /**
  * Where leaderboard games are kept: PostgreSQL through Prisma, or in memory
  * (tests, running without Docker). Same idea as ScenarioStore.
@@ -32,9 +35,9 @@ export interface LeaderboardStore {
   insert(entry: NewLeaderboardEntry): Promise<LeaderboardEntry>;
   /**
    * Each player's best game for one difficulty, best first: higher score, then fewer
-   * deaths, then the earlier game.
+   * deaths, then the earlier game. With `game`, only games of that exact outbreak (daily challenge).
    */
-  top(difficulty: Difficulty, limit: number): Promise<LeaderboardEntry[]>;
+  top(difficulty: Difficulty, limit: number, game?: SameGame): Promise<LeaderboardEntry[]>;
   /** Every game of one player, newest first (profile history, achievements). */
   listByUser(userId: string): Promise<LeaderboardEntry[]>;
   /** Every game of every player, newest first (admin activity overview). */
@@ -81,8 +84,10 @@ export class InMemoryLeaderboardStore implements LeaderboardStore {
     return stored;
   }
 
-  async top(difficulty: Difficulty, limit: number): Promise<LeaderboardEntry[]> {
-    const sorted = this.entries.filter((e) => e.difficulty === difficulty).sort(compareEntries);
+  async top(difficulty: Difficulty, limit: number, game?: SameGame): Promise<LeaderboardEntry[]> {
+    const same = (e: LeaderboardEntry) =>
+      !game || (e.pathogen === game.pathogen && e.originCityId === game.originCityId && e.seed === game.seed);
+    const sorted = this.entries.filter((e) => e.difficulty === difficulty && same(e)).sort(compareEntries);
     return bestPerPlayer(sorted, limit);
   }
 
