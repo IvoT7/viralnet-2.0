@@ -14,6 +14,15 @@ Built by Konstantin.
 - **Two new achievements:** win a Virus vs Ministry game, and host an audience game with at least 10 voters. They appear on the profile, not as a message at the end of the game, because the server saves the result a moment after it shows it.
 - **The admin overview** has a tile for multiplayer games. *(Active)*
 
+### 2026-12-27 — Diseases from the admin page can be played
+Built by Konstantin. An admin could already add a disease (FR-16), but no game offered it.
+- **Where:** the Command Center, Virus vs Ministry and audience mode. `GET /api/pathogens` now returns the engine presets first and then the added ones. The web shows the presets at once and adds the others when the server answers (`core/api/diseases.ts`), so the Command Center still works without a server.
+- **New column `pathogens.infectious_days`:** the model needs it, and the table only had β, incubation and IFR. Diseases that were added before it get 7 days. The admin form shows R₀ = β × infectious period while you type.
+- **Not on the leaderboard.** An admin could add a very easy disease, or change one between a game and its replay. The start screen and the end report say so, and the server refuses such games as before. The daily challenge uses only presets too.
+- **A room keeps its own copy of the disease,** so editing or deleting it on the admin page can't change a game that is open. If it is deleted, the game is saved without a disease.
+- **The waiting room shows the disease,** because the second player could not see what the host chose.
+- **Not done:** the Lab still offers only the presets. That is Ivo's module; `Diseases` can be used there as it is. *(Active)*
+
 ### 2026-12-27 — Daily challenge on the leaderboard
 Built by Konstantin.
 - **Why:** on the normal leaderboard the browser picks the seed, so somebody can try many games and submit only an easy outbreak. In the daily challenge everybody gets the same disease, city, difficulty (normal) and seed, so only the decisions count.
@@ -67,7 +76,7 @@ Built by Konstantin, following the plan in CLAUDE.md.
 ### 2026-12-23 — Admin panel: roles, diseases, regions and activity (FR-16, FR-17, FR-18)
 Built by Konstantin.
 - **Roles (FR-17):** `PATCH /api/users/:id/role`. Admins can't change their own role, so there is always one admin. **`RolesGuard` now reads the current role from the users table** instead of trusting the role in the JWT: tokens last 7 days, and an admin whose role was taken away would otherwise keep it that long. One extra lookup, only on admin routes.
-- **Diseases and regions (FR-16):** `/api/admin/pathogens` and `/api/admin/regions`, each with a store (PostgreSQL or memory) and contract tests. The engine's presets and the 20 cities are listed but **read-only**: the API writes them again on every start, and the game and the Lab rely on them. Rows an admin adds (pathogen slug `custom-…`, region without slug) can be edited and deleted, and the start-up sync never touches them. The public `GET /api/pathogens` is unchanged, so the Lab and the game still use only the presets; offering admin diseases in the Lab would be a change in Ivo's module.
+- **Diseases and regions (FR-16):** `/api/admin/pathogens` and `/api/admin/regions`, each with a store (PostgreSQL or memory) and contract tests. The engine's presets and the 20 cities are listed but **read-only**: the API writes them again on every start, and the game and the Lab rely on them. Rows an admin adds (pathogen slug `custom-…`, region without slug) can be edited and deleted, and the start-up sync never touches them. The public `GET /api/pathogens` was unchanged then, so the Lab and the game used only the presets (the games offer the added ones since 2026-12-27); offering admin diseases in the Lab would be a change in Ivo's module.
 - **Activity (FR-18):** `GET /api/admin/activity` counts users (and admins), saved scenarios, server runs, games and achievements, and how many of each were added in the last 7 days. It is built from the stores, so it works with PostgreSQL and in memory alike.
 - On the page, diseases and regions are two small components with typed reactive forms; the admin page only puts them together.
 - **Browser tests:** the logged-in accessibility checks now get their accounts from `e2e/global-setup.ts`, made once before the tests. Each worker making its own went over the register rate limit on computers with many cores. The check also found that `.badge-good` was just under 4.5:1 in the light theme; it is a little darker there now (`styles.css`). *(Active)*
