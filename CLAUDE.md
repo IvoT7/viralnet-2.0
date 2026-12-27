@@ -58,7 +58,7 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
+│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
@@ -114,7 +114,7 @@ viralnet/
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
 │   (data/covid/ next to src/: OWID snapshot for Macedonia, CC BY 4.0, + README on how to refresh it)
 ├── packages/engine/                @viralnet/engine (shared by web AND server)
-│   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, fit (β from real data), *.spec.ts
+│   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, versus, audience, daily, fit (β from real data), *.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
 ├── docs/                           specification.md, decisions.md, screenshots/
@@ -145,7 +145,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, browser (Playwright) 99. Never lower it; add tests with new logic.
+Current test count: engine 56, server 109 unit + 28 API + 33 database, web 75, browser (Playwright) 104. Never lower it; add tests with new logic.
 
 ---
 
@@ -279,7 +279,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 2 — MVP complete**
 - ✅ Lab: PDF export (FR-07), done Dec 2026.
-- ✅ **Command: leaderboard saved on the server (FR-10)**, built by Konstantin on 2026-12-23. The browser sends only the setup, the seed and the moves; the server replays the game with `replayGame` (engine) and saves its own score in `leaderboard_entries`. `POST /api/leaderboard` (logged in, rate limited), `GET /api/leaderboard?difficulty=&limit=` (each player's best game). End screen: "Submit to leaderboard" with your rank; page `/leaderboard` with tabs per difficulty and your own row highlighted. Why a separate table and what is left (daily challenge): `docs/decisions.md`, 2026-12-23.
+- ✅ **Command: leaderboard saved on the server (FR-10)**, built by Konstantin on 2026-12-23. The browser sends only the setup, the seed and the moves; the server replays the game with `replayGame` (engine) and saves its own score in `leaderboard_entries`. `POST /api/leaderboard` (logged in, rate limited), `GET /api/leaderboard?difficulty=&limit=` (each player's best game). End screen: "Submit to leaderboard" with your rank; page `/leaderboard` with tabs per difficulty and your own row highlighted. Why a separate table and more: `docs/decisions.md`, 2026-12-23. ✅ **Daily challenge** (Konstantin, 2026-12-27): the same game for everybody, worked out from the date by the engine's `daily.ts`; `GET /api/leaderboard/daily?date=`, `/leaderboard?daily=`. If you change `daily.ts`, the pathogens or the cities, the challenges of all days change.
 - ✅ **Command: real vaccine escape (FR-09 follow-up)**, built by Konstantin on 2026-12-23. `StepModifiers.vaccineEfficacy`: vaccination reaches the same share of people, but only that share of them become immune (`world.ts`). When the escape variant appears, about half of the vaccinated (`V`) move from R back to S, and the news says how many (`maybeMutate`, event `count`). Epidemics without an escape variant are exactly the same as before (no extra random draws). See `docs/decisions.md`, 2026-12-23.
 - ✅ Official 2021 census populations for the 20 cities (FR-08), Konstantin, 2026-12-26. Possible next step: the other municipalities.
 - ✅ Light/dark theme toggle (NFR-03), Dec 2026, on every page including the Command Center (2026-12-23).
