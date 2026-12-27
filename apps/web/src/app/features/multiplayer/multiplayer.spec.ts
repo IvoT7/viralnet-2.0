@@ -1,6 +1,8 @@
 import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
+import { API_URL } from '../../core/api/api-url';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { MapView3d } from '../command/map-view';
@@ -37,6 +39,7 @@ class FakeVersus {
 function runningState(): RoomState {
   return {
     code: 'ABCDE',
+    disease: { mk: 'COVID-19', en: 'COVID-19' },
     status: 'running',
     setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' },
     hostSide: 'ministry',
@@ -68,7 +71,7 @@ function runningState(): RoomState {
 function setup(loggedIn = true) {
   const fake = new FakeVersus();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Auth, useValue: { isLoggedIn: signal(loggedIn), user: signal(null) } }],
+    providers: [provideRouter([]), provideHttpClient(), { provide: API_URL, useValue: '' }, { provide: Auth, useValue: { isLoggedIn: signal(loggedIn), user: signal(null) } }],
   });
   TestBed.overrideComponent(Multiplayer, {
     remove: { imports: [MapView3d], providers: [VersusService] },

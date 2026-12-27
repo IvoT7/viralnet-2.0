@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CITIES, createWorld, type Difficulty, type GameEvent, getPathogen, PATHOGENS, POLICIES, VACCINE_DAY } from '@viralnet/engine';
+import { CITIES, createWorld, type Difficulty, type GameEvent, getPathogen, POLICIES, VACCINE_DAY } from '@viralnet/engine';
+import { Diseases } from '../../core/api/diseases';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
@@ -21,7 +22,7 @@ import { errorKey } from './error-key';
   selector: 'vn-audience-host',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, MapView3d, QrCode],
-  providers: [AudienceService],
+  providers: [Diseases, AudienceService],
   templateUrl: './audience-host.html',
   styleUrl: './audience-host.css',
 })
@@ -33,7 +34,7 @@ export class AudienceHost {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly pathogens = PATHOGENS;
+  protected readonly diseases = inject(Diseases);
   protected readonly cities = [...CITIES].sort((a, b) => b.population - a.population);
   protected readonly difficulties: Difficulty[] = ['easy', 'normal', 'hard'];
   protected readonly icons = POLICY_ICONS;

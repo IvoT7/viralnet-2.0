@@ -4,6 +4,7 @@ import {
   createGame,
   dailyCost,
   type Difficulty,
+  type DiseaseParams,
   type GameEvent,
   type GameMove,
   type GameScore,
@@ -18,6 +19,7 @@ import {
   togglePolicy,
   type ToggleResult,
 } from '@viralnet/engine';
+import { isBuiltIn } from '../../core/api/diseases';
 import type { GameSubmission } from './leaderboard-api';
 
 export type Speed = 0 | 1 | 2 | 4;
@@ -53,6 +55,8 @@ export class GameService {
   readonly news = signal<NewsItem[]>([]);
   readonly score = signal<GameScore | null>(null);
   readonly setup = signal<GameSetup | null>(null);
+  /** Only the built-in diseases count for the leaderboard: they are the same for everybody and never change. */
+  readonly ranked = computed(() => isBuiltIn(this.setup()?.pathogenId ?? ''));
 
   readonly snapshot = computed(() => {
     this.tick();
@@ -90,12 +94,15 @@ export class GameService {
     inject(DestroyRef).onDestroy(() => this.stopClock());
   }
 
-  /** The daily challenge gives a seed, so everybody gets the same outbreak; other games get a random one. */
-  start(setup: GameSetup, seed = Math.floor(Math.random() * 1_000_000)): void {
+  /**
+   * The daily challenge gives a seed, so everybody gets the same outbreak; other games get a random one.
+   * A disease an admin added is not in the engine, so the caller passes it.
+   */
+  start(setup: GameSetup, seed = Math.floor(Math.random() * 1_000_000), disease: DiseaseParams = getPathogen(setup.pathogenId)): void {
     this.stopClock();
     this.setup.set(setup);
     this.game = createGame({
-      disease: getPathogen(setup.pathogenId),
+      disease,
       originCityId: setup.originCityId,
       difficulty: setup.difficulty,
       seed,
@@ -136,11 +143,11 @@ export class GameService {
     return result;
   }
 
-  /** What the leaderboard needs from a finished game; null while it is still running. */
+  /** What the leaderboard needs from a finished game; null while it is still running or when it doesn't count. */
   submission(): GameSubmission | null {
     const g = this.game;
     const setup = this.setup();
-    if (!g || !setup || g.status !== 'over') return null;
+    if (!g || !setup || g.status !== 'over' || !this.ranked()) return null;
     return { ...setup, seed: g.config.seed, moves: [...this.moves] };
   }
 

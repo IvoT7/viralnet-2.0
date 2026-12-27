@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import type { CityState, Difficulty, GameEvent, MutationKind, PolicyId, Side, VersusScore } from '@viralnet/engine';
+import type { CityState, Difficulty, GameEvent, LocalizedText, MutationKind, PolicyId, Side, VersusScore } from '@viralnet/engine';
 import type { Socket } from 'socket.io-client';
 import { API_URL } from '../../core/api/api-url';
 import { ask, openGameSocket } from '../../core/api/game-socket';
@@ -30,6 +30,7 @@ export interface RoomState {
   code: string;
   status: 'lobby' | 'running' | 'finished';
   setup: RoomSetup;
+  disease: LocalizedText;
   hostSide: Side | null;
   seats: Record<Side, { name: string; connected: boolean } | null>;
   spectators: number;

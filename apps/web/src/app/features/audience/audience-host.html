@@ -23,7 +23,7 @@
             <label class="field">
               <span class="field-row">{{ 'cmd.chooseDisease' | t }}</span>
               <select class="select" formControlName="pathogenId">
-                @for (p of pathogens; track p.id) {
+                @for (p of diseases.all(); track p.id) {
                   <option [value]="p.id">{{ p.name | loc }}</option>
                 }
               </select>

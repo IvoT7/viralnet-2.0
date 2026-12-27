@@ -224,13 +224,16 @@
 
         <h2 class="panel-title section-title">{{ 'cmd.chooseDisease' | t }}</h2>
         <div class="choice-grid">
-          @for (p of pathogens; track p.id) {
+          @for (p of diseases.all(); track p.id) {
             <button type="button" class="choice" [class.on]="pathogenId() === p.id" (click)="pathogenId.set(p.id)">
               <span class="choice-name">{{ p.name | loc }}</span>
               <span class="choice-sub mono">R₀ {{ p.r0 | num: 'dec1' }} · IFR {{ p.ifr | num: 'pct' }}</span>
             </button>
           }
         </div>
+        @if (!isBuiltIn(pathogenId())) {
+          <p class="muted small custom-note" role="status">{{ 'cmd.customDisease' | t }}</p>
+        }
 
         <div class="setup-row">
           <label class="field">
@@ -307,7 +310,9 @@
 
         @if (leaderboard.enabled) {
           <div class="end-board" aria-live="polite">
-            @if (!auth.isLoggedIn()) {
+            @if (!game.ranked()) {
+              <p class="muted small">{{ 'cmd.customDisease' | t }}</p>
+            } @else if (!auth.isLoggedIn()) {
               <p class="muted small">
                 {{ 'lead.loginHint' | t }}
                 <a routerLink="/login" [queryParams]="{ returnUrl: '/command' }">{{ 'nav.login' | t }}</a>

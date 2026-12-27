@@ -25,7 +25,7 @@
             <label class="field">
               <span class="field-row">{{ 'cmd.chooseDisease' | t }}</span>
               <select class="select" [value]="pathogenId()" (change)="pathogenId.set($any($event.target).value)">
-                @for (p of pathogens; track p.id) {
+                @for (p of diseases.all(); track p.id) {
                   <option [value]="p.id">{{ p.name | loc }}</option>
                 }
               </select>
@@ -94,6 +94,9 @@
         <p class="panel-title">{{ 'mp.inviteCode' | t }}</p>
         <p class="room-code mono">{{ s.code }}</p>
         <button type="button" class="btn btn-sm" (click)="copyLink(s.code)">{{ 'mp.copyLink' | t }}</button>
+        @if (s.disease; as name) {
+          <p>{{ 'mp.disease' | t: { name: (name | loc) } }}</p>
+        }
         <ul class="seats">
           @for (side of sides; track side) {
             <li class="seat" [attr.data-side]="side">
