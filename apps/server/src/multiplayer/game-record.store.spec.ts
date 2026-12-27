@@ -1,17 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { describeGameRecordStore } from '../../test/game-record-store.contract.js';
 import { createPrismaClient } from '../database/prisma.js';
+import { InMemoryUserStore } from '../users/user.store.js';
 import { createGameRecordStore } from './game-record-store.provider.js';
 import { InMemoryGameRecordStore } from './game-record.store.js';
 import { audienceDayMs, versusDayMs } from './multiplayer.module.js';
 
-describeGameRecordStore('In-memory', () => new InMemoryGameRecordStore(), async () => randomUUID());
+const names = new Map<string, string>();
+describeGameRecordStore(
+  'In-memory',
+  () => new InMemoryGameRecordStore(async (id) => names.get(id) ?? ''),
+  async (displayName) => {
+    const id = randomUUID();
+    names.set(id, displayName);
+    return id;
+  },
+);
 
 describe('multiplayer settings', () => {
   it('uses PostgreSQL when there is a database and memory otherwise', async () => {
-    expect(createGameRecordStore(null).kind).toBe('memory');
+    expect(createGameRecordStore(null, new InMemoryUserStore()).kind).toBe('memory');
     const prisma = createPrismaClient('postgresql://user:pass@localhost:5433/db');
-    expect(createGameRecordStore(prisma).kind).toBe('postgres');
+    expect(createGameRecordStore(prisma, new InMemoryUserStore()).kind).toBe('postgres');
     await prisma.$disconnect();
   });
 

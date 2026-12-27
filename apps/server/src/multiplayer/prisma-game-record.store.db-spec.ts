@@ -19,9 +19,9 @@ afterAll(async () => {
 describeGameRecordStore(
   'PostgreSQL',
   () => new PrismaGameRecordStore(prisma),
-  async () => {
+  async (displayName) => {
     const user = await prisma.user.create({
-      data: { email: `test-${randomUUID()}@viralnet.test`, displayName: 'Test', passwordHash: 'x' },
+      data: { email: `test-${randomUUID()}@viralnet.test`, displayName, passwordHash: 'x' },
     });
     testUsers.push(user.id);
     return user.id;

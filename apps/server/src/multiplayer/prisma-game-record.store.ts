@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../database/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { GameMode, GameRecord, GameRecordStore } from './game-record.store.js';
+import { type GameMode, type GameRecord, type GameRecordStore, mostVoters, type PlayedGame } from './game-record.store.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,6 +56,38 @@ export class PrismaGameRecordStore implements GameRecordStore {
       events: row.events.map((e) => ({ day: e.day, action: e.action })),
       createdAt: row.createdAt.toISOString(),
     };
+  }
+
+  async listByUser(userId: string): Promise<PlayedGame[]> {
+    if (!UUID.test(userId)) return [];
+    const rows = await this.prisma.gameSession.findMany({
+      where: { status: 'finished', players: { some: { userId } } },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        pathogen: { select: { slug: true } },
+        players: { include: { user: { select: { displayName: true } } } },
+        // Only the vote counts of audience games, not every move of a versus game.
+        events: { where: { action: { path: ['type'], equals: 'count' } }, select: { action: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      mode: row.mode as GameMode,
+      pathogen: row.pathogen?.slug ?? null,
+      createdAt: row.createdAt.toISOString(),
+      players: row.players.map((p) => ({
+        userId: p.userId,
+        displayName: p.user.displayName,
+        side: p.side as 'ministry' | 'virus',
+        score: p.score,
+      })),
+      voters: mostVoters(row.events.map((e) => e.action)),
+    }));
+  }
+
+  async finishedDates(): Promise<string[]> {
+    const rows = await this.prisma.gameSession.findMany({ where: { status: 'finished' }, select: { createdAt: true } });
+    return rows.map((r) => r.createdAt.toISOString());
   }
 
   async delete(sessionId: string): Promise<void> {
