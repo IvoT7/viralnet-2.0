@@ -56,7 +56,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
 **Virus vs Ministry** (`/multiplayer`) — two players in real time
-- One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map, or on mutations it chooses
+- One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map or in a list, or on mutations it chooses
 - The server runs the game with the same engine and checks every move, over Socket.IO, so nobody can cheat
 - Rooms with a 5-letter invite code or link; anyone with the code can watch, even without an account; a list of every move; the winner and both scores at the end
 

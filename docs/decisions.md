@@ -17,6 +17,9 @@ Built by Konstantin. It comes after version 1.0.
 - **Fixed on the way:** a logged-in player could be told to log in when they created a multiplayer room right after connecting to a slow database. Both gateways now wait for the login check before they answer.
 - **Not done:** a test with real phones in a real room. *(Active)*
 
+### 2026-12-27 — The Virus can be played without the map
+Built by Konstantin. The Virus could only choose a city by clicking the 3D map, so nobody could play it with a keyboard or a screen reader. There is now a list of cities next to the map, and both always show the same city. The winner moved to the top of the page, because it was easy to miss at the bottom. A browser test plays a whole game with two players, the Virus only with a keyboard, and checks the running game and the result with axe. This closes the gap listed under version 1.0. *(Active)*
+
 ### 2026-12-26 — Version 1.0
 - **What is in it:** the Command Center, Simulation Lab, real data, Virus vs Ministry multiplayer, accounts with a profile, leaderboard and admin. The footer says "Version 1.0" instead of "Demo version 0.1".
 - **What is not in it:** audience mode, all 80 municipalities on the map and accessibility checks of a running multiplayer game.

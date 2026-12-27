@@ -58,7 +58,7 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
+│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
@@ -145,7 +145,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, browser (Playwright) 98. Never lower it; add tests with new logic.
+Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, browser (Playwright) 99. Never lower it; add tests with new logic.
 
 ---
 
@@ -192,7 +192,7 @@ Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, b
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby, audience mode (form; the big screen and phones in `audience.e2e.ts`) and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby, audience mode (form; the big screen and phones in `audience.e2e.ts`, a running Virus vs Ministry game in `multiplayer.e2e.ts`) and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
@@ -240,7 +240,7 @@ Current test count: engine 51, server 104 unit + 27 API + 32 database, web 73, b
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
 | FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, achievements, each with this week (Konstantin, 2026-12-23) |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center in game too: axe + keyboard tests in CI, Dec 2026; a running multiplayer game is not checked), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center, multiplayer and audience mode in game too: axe + keyboard tests in CI, Dec 2026), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 
 ---
 
