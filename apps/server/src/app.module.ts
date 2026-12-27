@@ -4,7 +4,6 @@ import { AchievementsController } from './achievements/achievements.controller.j
 import { AchievementsService } from './achievements/achievements.service.js';
 import { ActivityService } from './admin/activity.service.js';
 import { AdminController } from './admin/admin.controller.js';
-import { pathogenStoreProvider } from './admin/pathogen-store.provider.js';
 import { PathogensAdminService } from './admin/pathogens-admin.service.js';
 import { regionStoreProvider } from './admin/region-store.provider.js';
 import { RegionsAdminService } from './admin/regions-admin.service.js';
@@ -14,7 +13,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { LeaderboardModule } from './leaderboard/leaderboard.module.js';
 import { MultiplayerModule } from './multiplayer/multiplayer.module.js';
-import { PathogensController } from './pathogens/pathogens.controller.js';
+import { PathogensModule } from './pathogens/pathogens.module.js';
 import { RegionsSync } from './regions/regions-sync.js';
 import { scenarioStoreProvider } from './scenarios/scenario-store.provider.js';
 import { ScenariosController } from './scenarios/scenarios.controller.js';
@@ -25,8 +24,8 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
  * memory. Database model: apps/server/prisma/schema.prisma (from docs/specification.md, section 7).
  */
 @Module({
-  imports: [DatabaseModule, AuthModule, CovidModule, LeaderboardModule, MultiplayerModule],
-  controllers: [HealthController, PathogensController, ScenariosController, AchievementsController, AdminController],
+  imports: [DatabaseModule, AuthModule, CovidModule, LeaderboardModule, MultiplayerModule, PathogensModule],
+  controllers: [HealthController, ScenariosController, AchievementsController, AdminController],
   // Achievements and the admin overview live here because they read the scenarios too
   // (and the games, exported by LeaderboardModule and MultiplayerModule).
   providers: [
@@ -37,7 +36,6 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
     achievementStoreProvider,
     ActivityService,
     PathogensAdminService,
-    pathogenStoreProvider,
     RegionsAdminService,
     regionStoreProvider,
   ],

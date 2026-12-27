@@ -17,7 +17,7 @@ describe('createPathogenStore', () => {
 });
 
 describe('PathogensAdminService (FR-16)', () => {
-  const disease = { name: 'Zombie flu', beta: 0.6, incubationDays: 3, mortalityRate: 0.05 };
+  const disease = { name: 'Zombie flu', beta: 0.6, incubationDays: 3, infectiousDays: 5, mortalityRate: 0.05 };
 
   it('adds a disease with its own slug, and refuses a name that is taken', async () => {
     const service = new PathogensAdminService(new InMemoryPathogenStore());
@@ -48,6 +48,7 @@ describe('PathogensAdminService (FR-16)', () => {
     expect(() => parsePathogen({ ...disease, beta: 0 })).toThrow('beta');
     expect(() => parsePathogen({ ...disease, beta: '0.5' })).toThrow('beta');
     expect(() => parsePathogen({ ...disease, incubationDays: 100 })).toThrow('incubationDays');
+    expect(() => parsePathogen({ ...disease, infectiousDays: 0 })).toThrow('infectiousDays');
     expect(() => parsePathogen({ ...disease, mortalityRate: 1.5 })).toThrow('mortalityRate');
   });
 });

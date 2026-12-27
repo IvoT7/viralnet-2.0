@@ -47,6 +47,8 @@ model Pathogen {
   name           String
   beta           Float
   incubationDays Float  @map("incubation_days")
+  /// Days a person stays infectious. With beta it gives R0; 7 for diseases added before this column existed.
+  infectiousDays Float  @default(7) @map("infectious_days")
   mortalityRate  Float  @map("mortality_rate")
 
   scenarios    Scenario[]
