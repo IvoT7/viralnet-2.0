@@ -1,5 +1,6 @@
 import { InMemoryAchievementStore } from '../achievements/achievement.store.js';
 import { InMemoryLeaderboardStore } from '../leaderboard/leaderboard.store.js';
+import { InMemoryGameRecordStore } from '../multiplayer/game-record.store.js';
 import { InMemoryScenarioStore } from '../scenarios/scenario.store.js';
 import { InMemoryUserStore } from '../users/user.store.js';
 import { ActivityService } from './activity.service.js';
@@ -18,7 +19,8 @@ describe('ActivityService (admin overview, FR-18)', () => {
     const scenarios = new InMemoryScenarioStore();
     const games = new InMemoryLeaderboardStore(async () => 'Tester');
     const achievements = new InMemoryAchievementStore();
-    const service = new ActivityService(users, scenarios, games, achievements);
+    const multiplayer = new InMemoryGameRecordStore();
+    const service = new ActivityService(users, scenarios, games, achievements, multiplayer);
 
     const ana = await users.insert({ email: 'ana@x.test', displayName: 'Ana', passwordHash: 'h', role: 'admin' });
     await users.insert({ email: 'boris@x.test', displayName: 'Boris', passwordHash: 'h', role: 'user' });
@@ -41,12 +43,18 @@ describe('ActivityService (admin overview, FR-18)', () => {
     });
     await achievements.award(ana.id, ['first_game']);
 
+    const audience = await multiplayer.start('covid19', [{ userId: ana.id, side: 'ministry' }], 'audience');
+    await multiplayer.finish(audience, [{ userId: ana.id, score: 700 }]);
+    // Still running, so not counted.
+    await multiplayer.start('covid19', [{ userId: ana.id, side: 'ministry' }], 'audience');
+
     const now = await service.overview();
     expect(now).toEqual({
       users: { total: 2, lastWeek: 2, admins: 1 },
       scenarios: { total: 1, lastWeek: 1 },
       runs: { total: 2, lastWeek: 2 },
       games: { total: 1, lastWeek: 1 },
+      multiplayer: { total: 1, lastWeek: 1 },
       achievements: { total: 1 },
     });
 

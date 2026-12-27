@@ -28,7 +28,7 @@ import { ScenariosService } from './scenarios/scenarios.service.js';
   imports: [DatabaseModule, AuthModule, CovidModule, LeaderboardModule, MultiplayerModule],
   controllers: [HealthController, PathogensController, ScenariosController, AchievementsController, AdminController],
   // Achievements and the admin overview live here because they read the scenarios too
-  // (and the games, exported by LeaderboardModule).
+  // (and the games, exported by LeaderboardModule and MultiplayerModule).
   providers: [
     ScenariosService,
     scenarioStoreProvider,
