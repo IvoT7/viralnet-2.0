@@ -105,7 +105,7 @@
       @if (selectedCityInfo(); as c) {
         <button type="button" class="back" (click)="game.select(null)">{{ 'cmd.backToNation' | t }}</button>
         <h2 class="detail-title">{{ c.city.name | loc }}</h2>
-        <p class="faint small">{{ 'cmd.population' | t }}: <span class="mono">{{ c.city.population | num }}</span></p>
+        <p class="faint small">{{ 'cmd.populationCensus' | t }}: <span class="mono">{{ c.city.population | num }}</span></p>
         <div class="detail-grid">
           <div><span class="hud-label"><span class="dot" [style.background]="colors.S"></span>{{ 'state.S' | t }}</span><b class="mono">{{ c.state.S | num: 'compact' }}</b></div>
           <div><span class="hud-label"><span class="dot" [style.background]="colors.E"></span>{{ 'state.E' | t }}</span><b class="mono">{{ c.state.E | num }}</b></div>

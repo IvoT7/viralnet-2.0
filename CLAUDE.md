@@ -142,7 +142,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 79. Never lower it; add tests with new logic.
+Current test count: engine 45, server 92 unit + 25 API + 31 database, web 66, browser (Playwright) 79. Never lower it; add tests with new logic.
 
 ---
 
@@ -225,7 +225,7 @@ Current test count: engine 44, server 92 unit + 25 API + 31 database, web 66, br
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
 | FR-06 | M2 Lab | Compare up to 3 scenarios | ✅ |
 | FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
-| FR-08 | M3 Command | Map by municipality with real population and links | 🟡 20 largest cities, approximate populations |
+| FR-08 | M3 Command | Map by municipality with real population and links | ✅ 20 cities with official 2021 census populations, 76% of the country (Konstantin, 2026-12-26); travel links are estimated from size and distance; the other municipalities are not on the map |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
 | FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ✅ 5-letter code + invite link `/multiplayer?code=` (Konstantin, 2026-12-23) |
@@ -278,7 +278,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - ✅ Lab: PDF export (FR-07), done Dec 2026.
 - ✅ **Command: leaderboard saved on the server (FR-10)**, built by Konstantin on 2026-12-23. The browser sends only the setup, the seed and the moves; the server replays the game with `replayGame` (engine) and saves its own score in `leaderboard_entries`. `POST /api/leaderboard` (logged in, rate limited), `GET /api/leaderboard?difficulty=&limit=` (each player's best game). End screen: "Submit to leaderboard" with your rank; page `/leaderboard` with tabs per difficulty and your own row highlighted. Why a separate table and what is left (daily challenge): `docs/decisions.md`, 2026-12-23.
 - ✅ **Command: real vaccine escape (FR-09 follow-up)**, built by Konstantin on 2026-12-23. `StepModifiers.vaccineEfficacy`: vaccination reaches the same share of people, but only that share of them become immune (`world.ts`). When the escape variant appears, about half of the vaccinated (`V`) move from R back to S, and the news says how many (`maybeMutate`, event `count`). Epidemics without an escape variant are exactly the same as before (no extra random draws). See `docs/decisions.md`, 2026-12-23.
-- Replace approximate populations with official State Statistical Office data; consider all 80 municipalities (FR-08).
+- ✅ Official 2021 census populations for the 20 cities (FR-08), Konstantin, 2026-12-26. Possible next step: the other municipalities.
 - ✅ Light/dark theme toggle (NFR-03), Dec 2026, on every page including the Command Center (2026-12-23).
 - ✅ **Command: light theme (NFR-03)**, built by Konstantin on 2026-12-23. `command.css` uses the theme tokens, the map takes its colours from `MAP_COLORS`, the charts and grade colours follow the theme, and `ColorScheme.forceDark` is gone (the sun/moon button shows on `/command` too). See `docs/decisions.md`, 2026-12-23.
 
@@ -292,7 +292,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 5 — finish**
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026); Konstantin can add `/command` (in game), `/profile` and `/admin` to `e2e/a11y.e2e.ts`.
-- ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` are from 14 Dec, retake them when the Command Center is final.
+- ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` were retaken on 2026-12-26 and `multiplayer.png` was added (Konstantin).
 - Suggested last step, when everything for version 1.0 is merged: change `footer.demo` in `dictionary.ts` from "Demo version 0.1" and create the GitHub Release `v1.0.0` (a label only; it deploys nothing).
 - No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
@@ -300,7 +300,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 ## 10. Known gaps and open questions
 - **Dates (Ivo, 2026-12-22):** the course has given no deadline and there is no presentation. Ivo's own goal is to have the project finished by **Wednesday 2026-12-23, in the evening**. The approved specification (§10) still mentions a live demo and a presentation at the end.
-- City populations are rounded approximations (2021 census); disease parameters are illustrative.
+- City populations are the official 2021 census numbers; travel between cities is a gravity model, not measured data; disease parameters are illustrative.
 - The spec planned Angular Material + Tailwind, NgRx SignalStore and Transloco; the demo uses custom CSS, signal services and its own i18n. Adopt those only if they clearly help (see `docs/decisions.md`).
 
 ---
