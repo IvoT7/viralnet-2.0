@@ -48,5 +48,16 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   await expect(ministry.getByRole('heading', { name: /wins/ })).toBeInViewport();
   await checkBothThemes(ministry);
   await expectNoAxeProblems(virus);
+
+  // The game is on both profiles, once as a win and once as a loss.
+  await ministry.goto('/profile');
+  await virus.goto('/profile');
+  const lines = await Promise.all([
+    ministry.getByText(/^(Won|Lost) against Admin/).innerText(),
+    virus.getByText(/^(Won|Lost) against Host/).innerText(),
+  ]);
+  expect(lines.map((l) => l.split(' ')[0]).sort()).toEqual(['Lost', 'Won']);
+  await checkBothThemes(ministry);
+  await expectNoSidewaysScroll(virus);
   await context.close();
 });

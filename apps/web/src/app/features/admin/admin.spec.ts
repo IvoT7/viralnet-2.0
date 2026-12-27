@@ -29,6 +29,7 @@ const activity: Activity = {
   scenarios: { total: 40, lastWeek: 5 },
   runs: { total: 1234, lastWeek: 50 },
   games: { total: 9, lastWeek: 9 },
+  multiplayer: { total: 23, lastWeek: 6 },
   achievements: { total: 17 },
 };
 
@@ -88,12 +89,13 @@ describe('Admin page (/admin): users and roles', () => {
     http.expectOne(`${API}/admin/activity`).flush(activity);
     await settle(fixture);
     const tiles = el.querySelectorAll('.kpi');
-    expect(tiles).toHaveLength(5);
+    expect(tiles).toHaveLength(6);
     expect(tiles[0].textContent).toContain('12');
     expect(tiles[0].textContent).toContain('+3 this week');
     expect(tiles[0].textContent).toContain('2 admins');
     expect(tiles[2].textContent).toContain('1,234');
-    expect(tiles[4].textContent).toContain('17');
+    expect(tiles[4].textContent).toContain('23');
+    expect(tiles[5].textContent).toContain('17');
     http.verify();
   });
 });

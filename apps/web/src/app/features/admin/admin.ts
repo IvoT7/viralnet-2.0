@@ -20,6 +20,7 @@ export interface Activity {
   scenarios: Count;
   runs: Count;
   games: Count;
+  multiplayer: Count;
   achievements: { total: number };
 }
 
@@ -48,6 +49,7 @@ export class Admin {
       { key: 'admin.kpiScenarios', ...a.scenarios },
       { key: 'admin.kpiRuns', ...a.runs },
       { key: 'admin.kpiGames', ...a.games },
+      { key: 'admin.kpiMultiplayer', ...a.multiplayer },
       { key: 'admin.kpiAchievements', total: a.achievements.total, lastWeek: null },
     ];
   }

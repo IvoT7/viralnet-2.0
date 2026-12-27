@@ -119,6 +119,55 @@
 
     <section class="panel panel-pad">
       <div class="section-head">
+        <h2 class="panel-title">{{ 'profile.multiplayer' | t }}</h2>
+        <a class="btn btn-sm" routerLink="/multiplayer">{{ 'nav.multiplayer' | t }}</a>
+      </div>
+      @if (played.error()) {
+        <p class="muted">{{ 'saved.offline' | t }}</p>
+      } @else if (played.isLoading() && !played.hasValue()) {
+        <p class="muted">{{ 'profile.loading' | t }}</p>
+      } @else {
+        <ul class="list">
+          @for (g of played.value(); track g.id) {
+            <li class="game">
+              <span class="game-grade" aria-hidden="true">{{ g.mode === 'audience' ? '📱' : g.side === 'virus' ? '🦠' : '🏛️' }}</span>
+              <span class="game-body">
+                @if (g.mode === 'audience') {
+                  <span class="name">{{ 'aud.title' | t }}</span>
+                } @else {
+                  <span class="name">
+                    <span [class.won]="g.won" [class.lost]="!g.won">{{ (g.won ? 'profile.won' : 'profile.lost') | t }}</span>
+                    {{ 'profile.against' | t: { name: g.opponent ?? ('profile.gone' | t) } }}
+                  </span>
+                }
+                <span class="meta mono">
+                  {{ g.createdAt | date: 'dd.MM.yyyy HH:mm' }}
+                  @if (g.pathogen; as p) {
+                    · {{ pathogenName(p) | loc }}
+                  }
+                  @if (g.mode === 'versus') {
+                    · {{ 'mp.side.' + g.side | t }}
+                  } @else {
+                    · {{ 'profile.voters' | t: { count: g.voters ?? 0 } }}
+                  }
+                </span>
+              </span>
+              <span class="game-saved mono">
+                <b>{{ g.score | num }}</b>
+                <span class="meta">{{ 'end.score' | t }}</span>
+              </span>
+            </li>
+          } @empty {
+            <li class="empty muted">
+              {{ 'profile.noMultiplayer' | t }} <a routerLink="/multiplayer">{{ 'nav.multiplayer' | t }}</a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel panel-pad">
+      <div class="section-head">
         <h2 class="panel-title">{{ 'profile.achievements' | t }}</h2>
         @if (achievements.hasValue() && achievements.value().length) {
           <span class="badge badge-muted mono">{{ earnedCount() }} / {{ achievements.value().length }}</span>
