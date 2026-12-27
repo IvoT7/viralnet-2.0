@@ -89,7 +89,7 @@ viralnet/
 │               │                   leaderboard-api.ts (submit a game, list URL)
 │               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
-│               ├── profile/        profile: saved scenarios + their server runs, your games, achievements (httpResource);
+│               ├── profile/        profile: saved scenarios + their server runs, your games (alone and multiplayer), achievements (httpResource);
 │               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
 │               ├── multiplayer/    /multiplayer: Virus vs Ministry lobby, waiting room, live game (multiplayer.ts),
 │               │                   versus.service.ts (component-provided: the Socket.IO connection as signals)
@@ -106,9 +106,9 @@ viralnet/
 │             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
 │             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
-│             achievements/ (FR-02: 8 rules from games + saved scenarios, AchievementStore: Prisma or in-memory),
+│             achievements/ (FR-02: 10 rules from games, multiplayer games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             admin/ (M6: GET /admin/activity, PathogenStore + RegionStore CRUD under /admin/…, engine rows read-only),
-│             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables;
+│             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables, GET /multiplayer/mine;
 │                          audience mode: AudienceGateway on /audience + AudienceManager; socket-common.ts is shared by both gateways),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
@@ -145,7 +145,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 109 unit + 28 API + 33 database, web 75, browser (Playwright) 104. Never lower it; add tests with new logic.
+Current test count: engine 56, server 116 unit + 28 API + 34 database, web 76, browser (Playwright) 104. Never lower it; add tests with new logic.
 
 ---
 
@@ -222,7 +222,7 @@ Current test count: engine 56, server 109 unit + 28 API + 33 database, web 75, b
 | ID | Module | Requirement | Status |
 | --- | --- | --- | --- |
 | FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
-| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 8 achievements (Konstantin, 2026-12-23) |
+| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 10 achievements (Konstantin, 2026-12-23), multiplayer games (2026-12-27) |
 | FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
@@ -238,7 +238,7 @@ Current test count: engine 56, server 109 unit + 28 API + 33 database, web 75, b
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ✅ add/edit/delete your own; engine presets and cities are read-only (Konstantin, 2026-12-23) |
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
-| FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, achievements, each with this week (Konstantin, 2026-12-23) |
+| FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, multiplayer games, achievements, each with this week (Konstantin, 2026-12-23) |
 
 Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center, multiplayer and audience mode in game too: axe + keyboard tests in CI, Dec 2026), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
 

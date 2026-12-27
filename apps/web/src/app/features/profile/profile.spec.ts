@@ -73,6 +73,7 @@ describe('Profile page (/profile)', () => {
         createdAt: '2026-12-22T10:00:00.000Z',
       },
     ]);
+    http.expectOne(`${API}/multiplayer/mine`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain('My games');
@@ -113,6 +114,7 @@ describe('Profile page (/profile)', () => {
     await settle(fixture);
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/multiplayer/mine`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain("You haven't submitted a game yet");
@@ -124,6 +126,7 @@ describe('Profile page (/profile)', () => {
     await settle(fixture);
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/multiplayer/mine`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([
       { id: 'first_game', earned: true, earnedAt: '2026-12-23T09:00:00.000Z', isNew: false },
       { id: 'grade_s', earned: false, earnedAt: null, isNew: false },
@@ -136,6 +139,29 @@ describe('Profile page (/profile)', () => {
     expect(cards[0].textContent).toContain('23.12.2026');
     expect(cards[1].textContent).toContain('locked');
     expect(el.textContent).toContain('1 / 2');
+    http.verify();
+  });
+
+  it('lists your multiplayer games with the result, the opponent and the voters', async () => {
+    const { fixture, http, el } = setup();
+    await settle(fixture);
+    http.expectOne(`${API}/scenarios/mine`).flush([]);
+    http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/achievements/mine`).flush([]);
+    const game = { pathogen: 'covid19', createdAt: '2026-12-27T10:00:00.000Z', side: 'ministry', voters: null, opponent: null };
+    http.expectOne(`${API}/multiplayer/mine`).flush([
+      { ...game, id: 'a', mode: 'audience', score: 700, won: null, voters: 28 },
+      { ...game, id: 'b', mode: 'versus', score: 640, won: true, opponent: 'Ivo' },
+      { ...game, id: 'c', mode: 'versus', side: 'virus', score: 360, won: false },
+    ]);
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('.game')].map((r) => r.textContent!.replace(/\s+/g, ' '));
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('Audience mode');
+    expect(rows[0]).toContain('most voters: 28');
+    expect(rows[1]).toContain('Won against Ivo');
+    expect(rows[2]).toContain('Lost against a deleted player');
+    expect(rows[2]).toContain('Virus');
     http.verify();
   });
 });

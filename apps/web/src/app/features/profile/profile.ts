@@ -22,7 +22,23 @@ export interface ScenarioRunRecord {
   createdAt: string;
 }
 
-/** /profile (authGuard): who you are, your games, the scenarios you saved and their server runs (FR-02). */
+/** One finished multiplayer game, as GET /api/multiplayer/mine returns it (apps/server/src/multiplayer/played-games.ts). */
+export interface PlayedGame {
+  id: string;
+  mode: 'versus' | 'audience';
+  pathogen: string | null;
+  createdAt: string;
+  side: 'ministry' | 'virus';
+  score: number;
+  /** null in audience mode. */
+  won: boolean | null;
+  /** The other player's name; null in audience mode or when that account is gone. */
+  opponent: string | null;
+  /** Audience mode: the most people who voted in one count. */
+  voters: number | null;
+}
+
+/** /profile (authGuard): who you are, your games (alone and with others), the scenarios you saved and their server runs (FR-02). */
 @Component({
   selector: 'vn-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +67,9 @@ export class Profile {
 
   /** Your Command Center games, newest first. */
   protected readonly games = httpResource<LeaderboardEntry[]>(() => `${this.apiUrl}/leaderboard/mine`, { defaultValue: [] });
+
+  /** Your finished Virus vs Ministry and audience games, newest first. */
+  protected readonly played = httpResource<PlayedGame[]>(() => `${this.apiUrl}/multiplayer/mine`, { defaultValue: [] });
 
   /** The scenario whose server runs are open; only that one is loaded. */
   protected readonly openRuns = signal<string | null>(null);

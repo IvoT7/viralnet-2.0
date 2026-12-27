@@ -12,7 +12,9 @@ export type AchievementId =
   | 'lives_1000'
   | 'all_diseases'
   | 'first_scenario'
-  | 'five_scenarios';
+  | 'five_scenarios'
+  | 'versus_win'
+  | 'full_room';
 
 export interface AchievementStatus {
   id: AchievementId;
@@ -31,6 +33,8 @@ export const ACHIEVEMENT_ICONS: Record<AchievementId, string> = {
   all_diseases: '🦠',
   first_scenario: '🧪',
   five_scenarios: '📚',
+  versus_win: '⚔️',
+  full_room: '📱',
 };
 
 /** GET /api/achievements/mine: works out, saves and returns your achievements (FR-02). */

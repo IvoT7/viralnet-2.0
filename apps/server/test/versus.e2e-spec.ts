@@ -58,7 +58,8 @@ describe('Virus vs Ministry over Socket.IO (e2e)', () => {
     });
 
   it('plays a whole game: lobby, moves, spectators and the result', async () => {
-    const ana = await connect(await register('ana@versus.test', 'Ана'));
+    const anaToken = await register('ana@versus.test', 'Ана');
+    const ana = await connect(anaToken);
     const boris = await connect(await register('boris@versus.test', 'Борис'));
     const guest = await connect();
 
@@ -90,6 +91,18 @@ describe('Virus vs Ministry over Socket.IO (e2e)', () => {
     expect(end.result!.ministry + end.result!.virus).toBe(1000);
     expect(end.history.map((h) => `${h.name}:${h.action.type}`)).toEqual(['Борис:outbreak', 'Ана:policy']);
     expect(end.spectators).toBe(1);
+
+    // The game is on the profile of its players.
+    const mine = await request(app.getHttpServer()).get('/api/multiplayer/mine').set('Authorization', `Bearer ${anaToken}`).expect(200);
+    expect(mine.body).toHaveLength(1);
+    expect(mine.body[0]).toMatchObject({
+      mode: 'versus',
+      side: 'ministry',
+      opponent: 'Борис',
+      score: end.result!.ministry,
+      won: end.result!.winner === 'ministry',
+    });
+    await request(app.getHttpServer()).get('/api/multiplayer/mine').expect(401);
   }, 30_000);
 
   it('tells you when a room does not exist', async () => {

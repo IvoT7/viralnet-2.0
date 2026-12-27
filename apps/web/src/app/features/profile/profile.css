@@ -159,6 +159,12 @@
 .game-grade[data-grade='F'] {
   color: var(--bad-text);
 }
+.won {
+  color: var(--good);
+}
+.lost {
+  color: var(--bad-text);
+}
 .game-body {
   flex: 1;
   min-width: 0;

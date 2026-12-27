@@ -6,6 +6,14 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-27 — Multiplayer games on the profile
+Built by Konstantin.
+- **`GET /api/multiplayer/mine`** reads the games that were already saved in `game_sessions`, `game_players` and `game_events`, so old games show up too and the database did not change. The profile shows the result and the opponent for Virus vs Ministry, and the most voters in one count for audience mode.
+- **Audience games are only on the host's profile,** because the mayors play without an account.
+- **Only finished games count.** A game that was stopped by a server restart stays "running" in the table and is not shown.
+- **Two new achievements:** win a Virus vs Ministry game, and host an audience game with at least 10 voters. They appear on the profile, not as a message at the end of the game, because the server saves the result a moment after it shows it.
+- **The admin overview** has a tile for multiplayer games. *(Active)*
+
 ### 2026-12-27 — Daily challenge on the leaderboard
 Built by Konstantin.
 - **Why:** on the normal leaderboard the browser picks the seed, so somebody can try many games and submit only an easy outbreak. In the daily challenge everybody gets the same disease, city, difficulty (normal) and seed, so only the decisions count.
@@ -47,7 +55,7 @@ Built by Konstantin.
 - **Socket.IO, namespace `/versus`,** with Nest's own gateway packages. The JWT goes in the handshake; playing needs a login, watching does not. The socket accepts the same websites as the REST API (checked when it connects, so `CORS_ORIGINS` from `.env` works locally) and at most 20 messages per 5 s per socket.
 - **Rooms live in memory.** A game is two minutes and the API runs as one instance, so a database or Redis for live rooms isn't needed now. A restart ends running games. Every game is still saved in the tables that were already in the schema: `game_sessions` (mode `versus`), `game_players` (side, final score), `game_events` (one row per move).
 - **Lobby:** a logged-in player creates a room with a 5-letter code (letters that can't be confused, no I or O) and picks a side; the other player joins with the code or `/multiplayer?code=…`; the creator starts. A player who loses the connection gets their seat back by joining again.
-- **Not done:** audience mode (Phase 3, QR + voting from phones; built on 2026-12-27, see above) and a versus history on the profile. *(Active)*
+- **Not done:** audience mode (Phase 3, QR + voting from phones; built on 2026-12-27, see above) and a versus history on the profile (also built on 2026-12-27). *(Active)*
 
 ### 2026-12-23 — The escape variant really takes vaccine protection away (FR-09)
 Built by Konstantin, following the plan in CLAUDE.md.

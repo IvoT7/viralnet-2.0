@@ -1,11 +1,16 @@
 import { PATHOGENS } from '@viralnet/engine';
 import type { LeaderboardEntry } from '../leaderboard/leaderboard.store.js';
+import type { PlayedGameView } from '../multiplayer/played-games.js';
 
-/** What the rules look at: the player's submitted games and how many scenarios they saved. */
+/** What the rules look at: the player's submitted games, saved scenarios and multiplayer games. */
 export interface PlayerStats {
   games: Pick<LeaderboardEntry, 'difficulty' | 'pathogen' | 'grade' | 'livesSaved' | 'endReason'>[];
   scenarios: number;
+  multiplayer: Pick<PlayedGameView, 'won' | 'voters'>[];
 }
+
+/** How many people have to vote in an audience game for "full_room". */
+export const FULL_ROOM = 10;
 
 export type AchievementId =
   | 'first_game'
@@ -15,7 +20,9 @@ export type AchievementId =
   | 'lives_1000'
   | 'all_diseases'
   | 'first_scenario'
-  | 'five_scenarios';
+  | 'five_scenarios'
+  | 'versus_win'
+  | 'full_room';
 
 /**
  * Achievements on the profile (FR-02). The rules live here; the names are kept in the
@@ -31,6 +38,8 @@ export const ACHIEVEMENTS: readonly { id: AchievementId; earned: (s: PlayerStats
   { id: 'all_diseases', earned: (s) => PATHOGENS.every((p) => s.games.some((g) => g.pathogen === p.id)) },
   { id: 'first_scenario', earned: (s) => s.scenarios >= 1 },
   { id: 'five_scenarios', earned: (s) => s.scenarios >= 5 },
+  { id: 'versus_win', earned: (s) => s.multiplayer.some((g) => g.won === true) },
+  { id: 'full_room', earned: (s) => s.multiplayer.some((g) => (g.voters ?? 0) >= FULL_ROOM) },
 ];
 
 export const ACHIEVEMENT_IDS: readonly AchievementId[] = ACHIEVEMENTS.map((a) => a.id);

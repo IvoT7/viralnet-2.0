@@ -3,6 +3,7 @@ import { AudienceGateway } from './audience.gateway.js';
 import { AudienceManager } from './audience.js';
 import { GAME_RECORD_STORE, type GameRecordStore } from './game-record.store.js';
 import { gameRecordStoreProvider } from './game-record-store.provider.js';
+import { MultiplayerController } from './multiplayer.controller.js';
 import { RoomManager } from './rooms.js';
 import { VersusGateway } from './versus.gateway.js';
 
@@ -23,6 +24,9 @@ export function audienceDayMs(env: NodeJS.ProcessEnv = process.env): number {
 
 /** M4 Multiplayer: Virus vs Ministry (FR-11–13) and audience mode (Konstantin). */
 @Module({
+  controllers: [MultiplayerController],
+  // Achievements and the admin overview read the games too.
+  exports: [GAME_RECORD_STORE],
   providers: [
     gameRecordStoreProvider,
     { provide: RoomManager, inject: [GAME_RECORD_STORE], useFactory: (store: GameRecordStore) => new RoomManager(store, versusDayMs()) },
