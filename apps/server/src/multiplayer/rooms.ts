@@ -24,6 +24,7 @@ import {
 } from '@viralnet/engine';
 import { randomInt } from 'node:crypto';
 import type { GameRecordStore } from './game-record.store.js';
+import { newCode } from './room-code.js';
 
 /** Who is playing: from the JWT, with the name from the users table. */
 export interface RoomUser {
@@ -141,7 +142,6 @@ export interface RoomState {
   result: VersusScore | null;
 }
 
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const MAX_ROOMS = 100;
 const HISTORY_SHOWN = 50;
 /** Lobbies and finished games are removed after this much quiet time. */
@@ -173,9 +173,7 @@ export class RoomManager {
     const parsed = parseSetup(setup);
     const seat = parseSide(side);
     if (this.rooms.size >= MAX_ROOMS) throw new RoomError('too_many_rooms');
-    let code = '';
-    do code = Array.from({ length: 5 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join('');
-    while (this.rooms.has(code));
+    const code = newCode((c) => this.rooms.has(c));
     const room: Room = {
       code,
       setup: parsed,
