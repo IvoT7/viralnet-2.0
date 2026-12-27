@@ -33,5 +33,20 @@ export function describeGameRecordStore(name: string, makeStore: () => GameRecor
       expect(await store.find(id)).toBeNull();
       expect(await store.find('not-an-id')).toBeNull();
     });
+
+    it('saves an audience game with only its host', async () => {
+      const store = makeStore();
+      const host = await makeUser();
+      const id = await store.start('covid19', [{ userId: host, side: 'ministry' }], 'audience');
+      await store.addEvent(id, 10, { type: 'count', voters: 12, on: ['masks'] });
+      await store.finish(id, [{ userId: host, score: 700 }]);
+      expect(await store.find(id)).toMatchObject({
+        mode: 'audience',
+        status: 'finished',
+        players: [{ userId: host, side: 'ministry', score: 700 }],
+        events: [{ day: 10, action: { type: 'count', voters: 12, on: ['masks'] } }],
+      });
+      await store.delete(id);
+    });
   });
 }

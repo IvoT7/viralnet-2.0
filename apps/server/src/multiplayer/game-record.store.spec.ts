@@ -3,7 +3,7 @@ import { describeGameRecordStore } from '../../test/game-record-store.contract.j
 import { createPrismaClient } from '../database/prisma.js';
 import { createGameRecordStore } from './game-record-store.provider.js';
 import { InMemoryGameRecordStore } from './game-record.store.js';
-import { versusDayMs } from './multiplayer.module.js';
+import { audienceDayMs, versusDayMs } from './multiplayer.module.js';
 
 describeGameRecordStore('In-memory', () => new InMemoryGameRecordStore(), async () => randomUUID());
 
@@ -19,5 +19,7 @@ describe('multiplayer settings', () => {
     expect(versusDayMs({})).toBe(700);
     expect(versusDayMs({ VERSUS_DAY_MS: '5' })).toBe(5);
     expect(versusDayMs({ VERSUS_DAY_MS: 'fast' })).toBe(700);
+    expect(audienceDayMs({})).toBe(1000);
+    expect(audienceDayMs({ AUDIENCE_DAY_MS: '20' })).toBe(20);
   });
 });
