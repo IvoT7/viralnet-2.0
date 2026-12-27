@@ -6,6 +6,15 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-27 — Account settings
+Built by Konstantin. Until now nobody could change their name or password, or delete their account.
+- **`/profile/settings`** has three forms: the name, the password, and deleting the account. The last two ask for the current password, so nobody can do it on a computer you left open.
+- **A new password logs out all other devices.** Tokens last 7 days, so changing the password did not help when somebody else had one. `users.token_version` goes up with every new password, and a token with an older version stops working. Tokens from before this count as version 0, so nobody is logged out by the update.
+- **The server now looks the account up on every request with a login** (one lookup by id). A deleted account is out at once too, and `RolesGuard` uses the same answer instead of its own lookup.
+- **Deleting an account** also deletes its games, scores and achievements. Saved scenarios stay without an owner, because other people may have the link. In a multiplayer game the other player keeps the game against "a deleted player". The only admin can't delete their account.
+- **Not done:** changing the email, and "forgot password". Both need the server to send emails.
+- **Browser tests:** games there last longer now (about 45 and 20 seconds). A Virus vs Ministry game had ended on a slow GitHub computer before the checks of the running game were done. *(Active)*
+
 ### 2026-12-27 — Version 1.1
 - **What is new since 1.0:** audience mode, the daily challenge, multiplayer games on the profile with two new achievements, and a Virus side that can be played with a keyboard.
 - **Why a new version:** 1.0 was already released without them. The footer and the root `package.json` say 1.1.
