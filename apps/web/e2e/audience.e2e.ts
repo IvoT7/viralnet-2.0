@@ -4,7 +4,7 @@ import { expect, expectNoSidewaysScroll, test, type Page } from './fixtures';
 
 /**
  * Audience mode with real pages: a big screen and phones, each in its own browser context (so each
- * phone has its own storage, like in a real room). A day lasts 50 ms here (AUDIENCE_DAY_MS).
+ * phone has its own storage, like in a real room). A day lasts 100 ms here (AUDIENCE_DAY_MS).
  * One after another, because a host has one room at a time.
  */
 test.describe.configure({ mode: 'serial' });

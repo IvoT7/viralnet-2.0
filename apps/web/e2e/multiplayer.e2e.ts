@@ -1,7 +1,7 @@
 import { checkBothThemes, expectNoAxeProblems } from './axe';
 import { expect, expectNoSidewaysScroll, test, type Page } from './fixtures';
 
-/** Virus vs Ministry with two real pages. A day lasts 100 ms here (VERSUS_DAY_MS). */
+/** Virus vs Ministry with two real pages. A day lasts 250 ms here (VERSUS_DAY_MS). */
 async function openAs(page: Page, token: string, address: string): Promise<void> {
   await page.addInitScript((t) => {
     localStorage.setItem('viralnet.token', t);
@@ -44,7 +44,7 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   await expect(ministry.locator('.result')).toHaveCount(0);
 
   await virus.locator('.history').scrollIntoViewIfNeeded();
-  await expect(virus.getByRole('heading', { name: /wins/ })).toBeInViewport({ timeout: 40_000 });
+  await expect(virus.getByRole('heading', { name: /wins/ })).toBeInViewport({ timeout: 70_000 });
   await expect(ministry.getByRole('heading', { name: /wins/ })).toBeInViewport();
   await checkBothThemes(ministry);
   await expectNoAxeProblems(virus);

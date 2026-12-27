@@ -8,7 +8,7 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  *    all WCAG problems by itself (contrast, names of buttons/links/fields, ARIA, headings, landmarks).
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
- * Pages: home, Lab, real data, login, register, leaderboard, profile, admin, the multiplayer lobby and
+ * Pages: home, Lab, real data, login, register, leaderboard, profile, account settings, admin, the multiplayer lobby and
  * waiting room, audience mode (the form; the rest is in audience.e2e.ts), and the Command Center: start screen, in game (whole country and one city) and end report.
  */
 /** Accounts made once by e2e/global-setup.ts: a player with one game, and an admin. */
@@ -142,6 +142,15 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await page.goto('/profile');
       await expect(page.locator('.ach.earned').first()).toBeVisible();
       await expect(page.getByText('My games')).toBeVisible();
+    },
+  },
+  {
+    name: 'account settings with field errors',
+    open: async (page) => {
+      await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
+      await page.goto('/profile/settings');
+      await page.getByRole('button', { name: 'Change password' }).click();
+      await expect(page.getByText('At least 8 characters')).toBeVisible();
     },
   },
   {
