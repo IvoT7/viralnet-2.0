@@ -105,7 +105,7 @@
 <section class="section container">
   <div class="audience panel" vnReveal>
     <div class="audience-text">
-      <span class="badge badge-warn">{{ 'audience.badge' | t }}</span>
+      <span class="badge badge-good">{{ 'audience.badge' | t }}</span>
       <h2>{{ 'audience.title' | t }}</h2>
       <p class="muted">{{ 'audience.text' | t }}</p>
       <ol class="audience-steps">
@@ -113,12 +113,13 @@
         <li><span class="mono">2</span>{{ 'audience.step2' | t }}</li>
         <li><span class="mono">3</span>{{ 'audience.step3' | t }}</li>
       </ol>
+      <a class="btn btn-primary audience-open" routerLink="/audience">{{ 'audience.open' | t }}</a>
     </div>
     <div class="audience-visual" aria-hidden="true">
       <div class="phone theme-dark">
         <div class="phone-notch"></div>
         <p class="phone-title">{{ 'audience.phoneTitle' | t }}</p>
-        <p class="phone-city">Битола · <span class="mono">85 000</span></p>
+        <p class="phone-city">Битола · <span class="mono">85 164</span></p>
         <div class="phone-vote phone-vote-on">😷 {{ 'policy.masks' | t }} <span class="mono">64%</span></div>
         <div class="phone-vote">🏫 {{ 'policy.schools' | t }} <span class="mono">22%</span></div>
         <div class="phone-vote">🔒 {{ 'policy.lockdown' | t }} <span class="mono">14%</span></div>

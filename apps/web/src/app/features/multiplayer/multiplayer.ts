@@ -20,6 +20,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
 import { MapView3d } from '../command/map-view';
+import { newsText } from '../command/news-text';
 import { POLICY_ICONS, VARIANT_ICONS } from '../command/policy-icons';
 import { type Ack, type HistoryEntry, VersusService, type VersusMove } from './versus.service';
 
@@ -161,16 +162,7 @@ export class Multiplayer {
   }
 
   protected newsText(e: GameEvent): string {
-    const city = e.cityId ? CITIES.find((c) => c.id === e.cityId) : undefined;
-    const lost = e.type === 'mutation' && e.variant === 'escape' && (e.count ?? 0) > 0;
-    const key = e.type !== 'mutation' ? `news.${e.type}` : lost ? 'news.mutation.escapeLost' : `news.mutation.${e.variant}`;
-    return this.i18n.t(key, {
-      city: city ? this.i18n.pick(city.name) : '',
-      name: e.value !== undefined ? this.i18n.t(`variant.name.${e.value}`) : '',
-      policy: e.policyId ? this.i18n.t(`policy.${e.policyId}`) : '',
-      value: e.value !== undefined ? this.i18n.format(e.value) : '',
-      count: e.count !== undefined ? this.i18n.format(e.count) : '',
-    });
+    return newsText(this.i18n, e);
   }
 
   private async run(action: () => Promise<Ack>): Promise<void> {

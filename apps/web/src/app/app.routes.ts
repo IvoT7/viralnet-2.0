@@ -29,6 +29,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/multiplayer/multiplayer').then((m) => m.Multiplayer),
   },
   {
+    path: 'audience',
+    title: 'title.audience',
+    loadComponent: () => import('./features/audience/audience-host').then((m) => m.AudienceHost),
+  },
+  {
+    path: 'audience/:code',
+    title: 'title.audience',
+    loadComponent: () => import('./features/audience/audience-phone').then((m) => m.AudiencePhone),
+  },
+  {
     path: 'leaderboard',
     title: 'title.leaderboard',
     loadComponent: () => import('./features/leaderboard/leaderboard').then((m) => m.Leaderboard),

@@ -1,0 +1,101 @@
+<div class="phone-page container">
+  @switch (step()) {
+    @case ('looking') {
+      <h1>{{ 'aud.title' | t }}</h1>
+      <p class="muted" role="status">{{ 'aud.connecting' | t }}</p>
+    }
+    @case ('missing') {
+      <h1>{{ 'aud.title' | t }}</h1>
+      <p class="panel panel-pad" role="alert">{{ problem() | t }}</p>
+      <a class="btn" routerLink="/audience">{{ 'aud.typeCode' | t }}</a>
+    }
+    @case ('choose') {
+      <h1>{{ 'audience.phoneTitle' | t }}</h1>
+      <p class="muted">{{ 'aud.chooseHint' | t }}</p>
+      <form class="panel panel-pad" [formGroup]="form" (ngSubmit)="join()">
+        <label class="field">
+          <span class="field-row">{{ 'aud.yourCity' | t }}</span>
+          <select class="select" formControlName="cityId">
+            @for (c of cities(); track c.id) {
+              <option [value]="c.id">{{ c.name | loc }} ({{ c.population | num }})</option>
+            }
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary btn-lg wide" [disabled]="busy()">{{ 'aud.join' | t }}</button>
+      </form>
+    }
+    @case ('playing') {
+      <p class="eyebrow">{{ 'audience.phoneTitle' | t }}</p>
+      @if (city(); as c) {
+        <h1>{{ c.name | loc }}</h1>
+      }
+
+      @if (room.closed()) {
+        <p class="panel panel-pad" role="alert">{{ 'aud.closed' | t }}</p>
+      } @else if (!room.connected()) {
+        <p class="panel panel-pad" role="status">{{ 'aud.reconnecting' | t }}</p>
+      }
+
+      @if (state(); as s) {
+        @if (myRank(); as r) {
+          <section class="panel panel-pad result" role="status">
+            <h2>{{ 'aud.myRank' | t: { rank: r.rank, total: cityCount } }}</h2>
+            <p>{{ 'aud.infectedShare' | t: { share: (r.infectedShare | num: 'pct') } }} · {{ 'end.deaths' | t }}: {{ r.deaths | num }}</p>
+            @if (s.result; as result) {
+              <p class="muted">{{ 'aud.countryScore' | t: { grade: result.score.grade, score: result.score.score } }}</p>
+            }
+          </section>
+        } @else if (!room.closed()) {
+          @if (s.game; as g) {
+            <section class="panel stats" [attr.aria-label]="'mp.status' | t">
+              @if (cityNow(); as now) {
+                <div>
+                  <span class="label">{{ 'cmd.infected' | t }}</span><b class="mono bad">{{ now.infected | num }}</b>
+                </div>
+                <div>
+                  <span class="label">🏥 {{ 'cmd.hospitals' | t }}</span>
+                  <b class="mono" [class.bad]="now.overloaded">{{ now.load | num: 'pct' }}</b>
+                </div>
+              }
+              <div>
+                <span class="label">💰 {{ 'cmd.budget' | t }}</span><b class="mono">{{ g.budget | num }}</b>
+              </div>
+              <div>
+                <span class="label">🤝 {{ 'cmd.trust' | t }}</span><b class="mono">{{ g.trust | num }}%</b>
+              </div>
+            </section>
+            @if (s.nextCount !== null) {
+              <p class="next">{{ 'cmd.day' | t }} {{ g.day }} · {{ 'aud.nextCount' | t: { days: s.nextCount - g.day } }}</p>
+            }
+          } @else {
+            <p class="panel panel-pad" role="status">{{ 'aud.waitStart' | t }}</p>
+          }
+
+          <h2 class="question">{{ 'aud.question' | t }}</h2>
+          <div class="votes">
+            @for (p of rows(); track p.id) {
+              <button type="button" class="vote" [attr.aria-pressed]="p.mine" (click)="toggle(p.id)">
+                <span class="icon" aria-hidden="true">{{ p.mine ? '✓' : icons[p.id] }}</span>
+                <span class="body">
+                  <span class="name">{{ 'policy.' + p.id | t }}</span>
+                  <span class="desc">{{ 'policy.' + p.id + '.desc' | t }} · <span class="cost">💰 {{ p.costPerDay }}{{ 'cmd.perDay' | t }}</span></span>
+                </span>
+                <span class="right mono">
+                  {{ p.share * 100 | num }}%
+                  @if (p.on) {
+                    <span class="badge badge-good">{{ 'aud.on' | t }}</span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+          @if (ballot() === null) {
+            <button type="button" class="btn wide" (click)="vote([])">{{ 'aud.none' | t }}</button>
+          } @else {
+            <p class="muted small" role="status">{{ 'aud.saved' | t }}</p>
+          }
+        }
+      }
+    }
+  }
+</div>

@@ -1,7 +1,8 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { CityState, Difficulty, GameEvent, MutationKind, PolicyId, Side, VersusScore } from '@viralnet/engine';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { API_URL } from '../../core/api/api-url';
+import { ask, openGameSocket } from '../../core/api/game-socket';
 import { Auth } from '../../core/auth/auth';
 
 export interface RoomSetup {
@@ -84,17 +85,9 @@ export class VersusService {
     inject(DestroyRef).onDestroy(() => this.disconnect());
   }
 
-  /** The API's address without /api, where Socket.IO listens. */
-  private get origin(): string {
-    return this.apiUrl.replace(/\/api\/?$/, '');
-  }
-
   private connect(): Socket {
     if (this.socket) return this.socket;
-    const socket = io(`${this.origin}/versus`, {
-      auth: { token: this.auth.token() ?? undefined },
-      transports: ['websocket', 'polling'],
-    });
+    const socket = openGameSocket(this.apiUrl, 'versus', this.auth.token());
     socket.on('connect', () => this.connected.set(true));
     socket.on('disconnect', () => this.connected.set(false));
     socket.on('state', (state: RoomState) => {
@@ -109,10 +102,7 @@ export class VersusService {
   }
 
   private send(event: string, body?: unknown): Promise<Ack> {
-    const socket = this.connect();
-    return (body === undefined ? socket.timeout(15_000).emitWithAck(event) : socket.timeout(15_000).emitWithAck(event, body)).catch(
-      () => ({ ok: false, error: 'server' }) as Ack,
-    );
+    return ask<Extract<Ack, { ok: true }>>(this.connect(), event, body);
   }
 
   async create(setup: RoomSetup, side: Side): Promise<Ack> {

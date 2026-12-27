@@ -3,6 +3,9 @@
     <p class="eyebrow">{{ 'mp.eyebrow' | t }}</p>
     <h1>{{ 'mode.multi.title' | t }}</h1>
     <p class="muted">{{ 'mp.sub' | t }}</p>
+    @if (versus.enabled && !state()) {
+      <p>{{ 'mp.audienceHint' | t }} <a routerLink="/audience">{{ 'aud.title' | t }}</a></p>
+    }
   </header>
 
   @if (!versus.enabled) {
