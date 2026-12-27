@@ -3,7 +3,7 @@ import type { JwtService } from '@nestjs/jwt';
 import type { Pathogen } from '@viralnet/engine';
 import type { Socket } from 'socket.io';
 import { type PathogenStore, playablePathogens } from '../admin/pathogen.store.js';
-import type { JwtPayload } from '../auth/auth-user.js';
+import { accountOf } from '../auth/session.js';
 import { corsOrigins } from '../http-setup.js';
 import type { UserStore } from '../users/user.store.js';
 import { RoomError, type RoomUser } from './rooms.js';
@@ -55,11 +55,10 @@ async function loadUser(client: Socket, jwt: JwtService, users: UserStore): Prom
   const token = (client.handshake.auth as { token?: unknown } | undefined)?.token;
   if (typeof token !== 'string' || !token) return undefined;
   try {
-    const payload = await jwt.verifyAsync<JwtPayload>(token);
-    const user = await users.findById(payload.sub);
+    const user = await accountOf(token, jwt, users);
     return user ? { id: user.id, displayName: user.displayName } : undefined;
   } catch {
-    // An old or broken token: the socket can still do what a guest can.
+    // The database didn't answer: the socket can still do what a guest can.
     return undefined;
   }
 }

@@ -67,7 +67,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - The big screen shows the map, the votes and the news live; each phone shows its own city, and at the end its place among the 20 cities
 - A phone that locks its screen or reloads comes back as the same mayor with the same votes
 
-**Accounts & profile** (`/profile`): register and log in; the profile shows your saved scenarios with the server's runs of each one, your Command Center games, your multiplayer games (result, opponent, number of voters), and 10 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
+**Accounts & profile** (`/profile`): register and log in, change your name or password, or delete the account (`/profile/settings`); the profile shows your saved scenarios with the server's runs of each one, your Command Center games, your multiplayer games (result, opponent, number of voters), and 10 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
 **Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games alone and with others, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
 
@@ -156,6 +156,9 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | POST | `/api/auth/register` | `{ email, password, displayName }` → `{ token, user }` (rate limited) |
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` (rate limited) |
 | GET | `/api/auth/me` | The logged-in user (needs `Authorization: Bearer <token>`) |
+| PATCH | `/api/auth/me` | Change your name: `{ displayName }` |
+| POST | `/api/auth/password` | `{ current, password }` → `{ token, user }`; logs out all other devices (rate limited) |
+| DELETE | `/api/auth/me` | Delete your account: `{ password }` (rate limited; the only admin can't) |
 | GET | `/api/users` | All users, **admin only** |
 | PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
 | GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, Command Center games, multiplayer games and achievements, each with how many were added this week |
@@ -225,7 +228,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | Theming with signals + CSS custom properties (`<html data-theme>`) | `core/color-scheme.ts` (light/dark, saved in localStorage), tokens in `styles.css` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
 | Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
-| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts` (`passwordsMatch`) |
+| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts`, `features/profile/settings.ts` (`passwordsMatch` in `core/auth/password.ts`) |
 | Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` (also reads its value out to screen readers with `aria-valuetext`) |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |

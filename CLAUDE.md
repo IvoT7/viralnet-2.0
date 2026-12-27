@@ -69,7 +69,7 @@ viralnet/
 │       ├── styles.css              design tokens + shared UI classes (buttons, panels, kpi, sliders, seg…)
 │       └── app/
 │           ├── app.ts/html/css     shell: top nav, footer (hidden on /command), toasts
-│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'multiplayer', 'audience', 'audience/:code', 'leaderboard', 'login', 'register', 'profile' (authGuard), 'admin' (adminGuard)
+│           ├── app.routes.ts       lazy loadComponent routes: '', 'lab', 'command', 'data', 'multiplayer', 'audience', 'audience/:code', 'leaderboard', 'login', 'register', 'profile' + 'profile/settings' (authGuard), 'admin' (adminGuard)
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
@@ -91,6 +91,7 @@ viralnet/
 │               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
 │               ├── profile/        profile: saved scenarios + their server runs, your games (alone and multiplayer), achievements (httpResource);
+│               │                   settings.ts = /profile/settings: name, password, delete the account;
 │               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
 │               ├── multiplayer/    /multiplayer: Virus vs Ministry lobby, waiting room, live game (multiplayer.ts),
 │               │                   versus.service.ts (component-provided: the Socket.IO connection as signals)
@@ -104,7 +105,7 @@ viralnet/
 │   ├── .env.example                 copy to .env: DATABASE_URL, PORT
 │   └── src/  main.ts, http-setup.ts (/api prefix, CORS_ORIGINS, TRUST_PROXY), client-ip.ts (CLIENT_IP_HEADER), app.module.ts, health/, pathogens/,
 │             database/ (DatabaseModule: one shared PrismaClient or null → in-memory stores),
-│             auth/ (register/login/me, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
+│             auth/ (register/login/me, account settings, session.ts checks a token, JWT guards, RolesGuard + @Roles, @CurrentUser), users/ (UserStore, admin list),
 │             scenarios/ (service + validation, ScenarioStore: Prisma or in-memory, owners),
 │             leaderboard/ (FR-10: replays submitted games with the engine, LeaderboardStore: Prisma or in-memory),
 │             achievements/ (FR-02: 10 rules from games, multiplayer games + saved scenarios, AchievementStore: Prisma or in-memory),
@@ -146,7 +147,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 117 unit + 29 API + 35 database, web 80, browser (Playwright) 105. Never lower it; add tests with new logic.
+Current test count: engine 56, server 121 unit + 32 API + 38 database, web 84, browser (Playwright) 110. Never lower it; add tests with new logic.
 
 ---
 
@@ -182,7 +183,7 @@ Current test count: engine 56, server 117 unit + 29 API + 35 database, web 80, b
 - **API port is 3001** (not 3000, which is taken on Ivo's laptop): `PORT=3001` in `apps/server/.env`, default in `main.ts`, and `apiUrl` in `environment.development.ts`.
 - The server's settings file is **`apps/server/.env`** (copy of `apps/server/.env.example`), not a `.env` in the repo root.
 - **Local database port is 5433** (`docker-compose.yml` maps `5433:5432`). Ivo runs another PostgreSQL on **5432** on his laptop that must **never be touched**: never point anything local at port 5432. Only CI uses 5432 (its own service container).
-- Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')` (checks the role the account has **now** in the users table, not the one in the token, so a role change counts at once), `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side (stateless JWT). Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
+- Auth: `JwtAuthGuard` (must be logged in), `OptionalJwtGuard` (guests allowed, `user` set if a token is sent), `RolesGuard` + `@Roles('admin')` (checks the role the account has **now** in the users table, not the one in the token, so a role change counts at once), `@CurrentUser()`. Env: `JWT_SECRET` (required in production), `ADMIN_EMAILS` (comma-separated, those emails become admins on register). Logout is client-side. Every request with a token looks the account up (`accountOf` in `session.ts`): a token stops working when the account is deleted or its password changes (`users.token_version`, `v` in the JWT). Answer a wrong password with 403, not 401, on routes that need a login: the website logs out on a 401. Scenarios with an owner can be deleted only by the owner or an admin; guest scenarios by anyone with the link. `GET /api/scenarios` (all) is admin-only.
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
 - On start the API fills reference data: `pathogens` from the engine presets, `regions` + `region_links` from the engine cities (`regions/`), and `covid_daily` from `apps/server/data/covid/` when the table has no rows for the country (`covid/`). No manual seeding is needed on Render/Neon.
 - In Claude's cloud sandbox `prisma migrate dev` refuses to run (non-interactive). Create a migration with `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` into a new `prisma/migrations/<timestamp>_<name>/migration.sql`, then `prisma migrate deploy`.
@@ -193,7 +194,7 @@ Current test count: engine 56, server 117 unit + 29 API + 35 database, web 80, b
 - Component CSS budget: warning 12 kB, error 24 kB.
 - **Loading speed** (Dec 2026): pages must not jump while they load (`e2e/loading.e2e.ts`, layout shift below 0.1). The footer waits for the first page (`showFooter` in `app.ts`), and a page that waits for data keeps the room free (`.loading` on `/data`). Import ECharts only through `shared/echarts.ts` (lazy `import()` in `vn-chart`), never directly, or it ends up in the page's first download again.
 - Must work at **390 px wide** (phones), with keyboard, and with `prefers-reduced-motion`.
-- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby, audience mode (form; the big screen and phones in `audience.e2e.ts`, a running Virus vs Ministry game in `multiplayer.e2e.ts`) and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
+- **Accessibility (WCAG 2.2 AA)** is checked by `apps/web/e2e/a11y.e2e.ts`: axe-core on home, Lab, /data, login, register, leaderboard, profile, account settings, admin, multiplayer lobby, audience mode (form; the big screen and phones in `audience.e2e.ts`, a running Virus vs Ministry game in `multiplayer.e2e.ts`) and the Command Center (start screen, in game, end report), in both themes, at 1280 and 390 px, plus keyboard tests. The logged-in pages use accounts that `e2e/global-setup.ts` makes once before the tests (register is rate limited; `ADMIN_EMAILS` for the test API is in `playwright.config.ts`). Keep it at zero problems; add a new page to its `PAGES` list. Rules that came out of the pass (Dec 2026): every control has a name that contains its visible text (axe `label-content-name-mismatch`), so prefer visible text + `.sr-only` over an `aria-label` that repeats it; hide things on phones with the `.sr-only` rules, not `display:none`, when they are a link's only name (the logo); a group of choices with `role="radio"` gets a roving `tabindex` and arrow keys (Lab disease picker); sliders (`vn-slider`) set `aria-valuetext` to the shown value; charts (`vn-chart`) have `role="img"` + a label and no animation with reduced motion; text on a part that stays dark needs `.theme-dark` so its colours pass contrast in the light theme.
 - **"Skip to content"** calls `skipToContent()` in `app.ts` (focuses `<main tabindex="-1">`). Never use a plain `href="#id"` link for in-page jumps: `<base href="/">` turns it into `/#id`, which opens the home page.
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
@@ -222,7 +223,7 @@ Current test count: engine 56, server 117 unit + 29 API + 35 database, web 80, b
 
 | ID | Module | Requirement | Status |
 | --- | --- | --- | --- |
-| FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over |
+| FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over; account settings: change name and password, delete the account (Konstantin, 2026-12-27) |
 | FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 10 achievements (Konstantin, 2026-12-23), multiplayer games (2026-12-27) |
 | FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |

@@ -11,9 +11,11 @@ describe('toPublicUser', () => {
       displayName: 'A',
       passwordHash: 'secret',
       role: 'user',
+      tokenVersion: 3,
       createdAt: 'now',
     });
     expect(user).not.toHaveProperty('passwordHash');
+    expect(user).not.toHaveProperty('tokenVersion');
     expect(JSON.stringify(user)).not.toContain('secret');
   });
 });

@@ -13,6 +13,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: Role;
+  /** The account's `tokenVersion` when the token was made. */
+  v?: number;
 }
 
 export type RequestWithUser = { headers: Record<string, string | string[] | undefined>; user?: AuthUser };

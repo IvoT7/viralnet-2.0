@@ -1,5 +1,6 @@
 import { FormControl, FormGroup } from '@angular/forms';
-import { authErrorKey, passwordsMatch } from './auth-page';
+import { passwordsMatch } from '../../core/auth/password';
+import { authErrorKey } from './auth-page';
 
 describe('Login / register helpers', () => {
   it('checks that both passwords match', () => {

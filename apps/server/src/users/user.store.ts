@@ -8,11 +8,13 @@ export interface StoredUser {
   displayName: string;
   passwordHash: string;
   role: Role;
+  /** Goes up when the password changes, so older tokens stop working. */
+  tokenVersion: number;
   createdAt: string;
 }
 
 /** What the API ever sends about a user: never the password hash. */
-export type PublicUser = Omit<StoredUser, 'passwordHash'>;
+export type PublicUser = Omit<StoredUser, 'passwordHash' | 'tokenVersion'>;
 
 export interface NewUser {
   email: string;
@@ -32,11 +34,16 @@ export interface UserStore {
   list(): Promise<StoredUser[]>;
   /** Changes a user's role (FR-17); null when there is no such user. */
   setRole(id: string, role: Role): Promise<StoredUser | null>;
+  rename(id: string, displayName: string): Promise<StoredUser | null>;
+  /** Saves the new hash and raises `tokenVersion`, which logs out every device. */
+  setPassword(id: string, passwordHash: string): Promise<StoredUser | null>;
+  /** PostgreSQL also deletes the user's games, scores and achievements, and keeps the scenarios without an owner. */
+  delete(id: string): Promise<void>;
 }
 
 export const USER_STORE = Symbol('USER_STORE');
 
-export function toPublicUser({ passwordHash: _hash, ...user }: StoredUser): PublicUser {
+export function toPublicUser({ passwordHash: _hash, tokenVersion: _version, ...user }: StoredUser): PublicUser {
   return user;
 }
 
@@ -54,7 +61,7 @@ export class InMemoryUserStore implements UserStore {
 
   async insert(data: NewUser): Promise<StoredUser> {
     if (await this.findByEmail(data.email)) throw new Error('Unique constraint: email');
-    const user: StoredUser = { id: randomUUID(), ...data, createdAt: new Date().toISOString() };
+    const user: StoredUser = { id: randomUUID(), ...data, tokenVersion: 0, createdAt: new Date().toISOString() };
     this.users.set(user.id, user);
     return user;
   }
@@ -68,5 +75,24 @@ export class InMemoryUserStore implements UserStore {
     if (!user) return null;
     user.role = role;
     return user;
+  }
+
+  async rename(id: string, displayName: string): Promise<StoredUser | null> {
+    const user = this.users.get(id);
+    if (!user) return null;
+    user.displayName = displayName;
+    return user;
+  }
+
+  async setPassword(id: string, passwordHash: string): Promise<StoredUser | null> {
+    const user = this.users.get(id);
+    if (!user) return null;
+    user.passwordHash = passwordHash;
+    user.tokenVersion += 1;
+    return user;
+  }
+
+  async delete(id: string): Promise<void> {
+    this.users.delete(id);
   }
 }

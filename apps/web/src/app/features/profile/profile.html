@@ -17,6 +17,7 @@
         @if (auth.isAdmin()) {
           <a class="btn btn-sm" routerLink="/admin">{{ 'admin.title' | t }}</a>
         }
+        <a class="btn btn-sm" routerLink="/profile/settings">{{ 'title.settings' | t }}</a>
         <button type="button" class="btn btn-sm" (click)="logout()">{{ 'auth.logout' | t }}</button>
       </div>
     </header>

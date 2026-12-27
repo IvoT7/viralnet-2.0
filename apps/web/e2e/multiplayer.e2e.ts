@@ -1,7 +1,7 @@
 import { checkBothThemes, expectNoAxeProblems } from './axe';
 import { expect, expectNoSidewaysScroll, test, type Page } from './fixtures';
 
-/** Virus vs Ministry with two real pages. A day lasts 100 ms here (VERSUS_DAY_MS). */
+/** Virus vs Ministry with two real pages. A day lasts 250 ms here (VERSUS_DAY_MS). */
 async function openAs(page: Page, token: string, address: string): Promise<void> {
   await page.addInitScript((t) => {
     localStorage.setItem('viralnet.token', t);
@@ -26,7 +26,8 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   // No map needed: choose the city in the list and press Enter on the outbreak.
   const target = virus.getByLabel('Target city');
   await target.focus();
-  await virus.keyboard.type('Ohrid');
+  // One letter is enough. With the whole word, a slow browser forgets the first letters and "r" picks Radovish.
+  await virus.keyboard.press('o');
   await expect(target).toHaveValue('ohrid');
   const outbreak = virus.getByRole('button', { name: /Outbreak/ });
   await expect(outbreak).toBeEnabled();
@@ -44,17 +45,17 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   await expect(ministry.locator('.result')).toHaveCount(0);
 
   await virus.locator('.history').scrollIntoViewIfNeeded();
-  await expect(virus.getByRole('heading', { name: /wins/ })).toBeInViewport({ timeout: 40_000 });
+  await expect(virus.getByRole('heading', { name: /wins/ })).toBeInViewport({ timeout: 70_000 });
   await expect(ministry.getByRole('heading', { name: /wins/ })).toBeInViewport();
   await checkBothThemes(ministry);
   await expectNoAxeProblems(virus);
 
-  // The game is on both profiles, once as a win and once as a loss.
+  // The game is on both profiles (newest first), once as a win and once as a loss.
   await ministry.goto('/profile');
   await virus.goto('/profile');
   const lines = await Promise.all([
-    ministry.getByText(/^(Won|Lost) against Admin/).innerText(),
-    virus.getByText(/^(Won|Lost) against Host/).innerText(),
+    ministry.getByText(/^(Won|Lost) against Admin/).first().innerText(),
+    virus.getByText(/^(Won|Lost) against Host/).first().innerText(),
   ]);
   expect(lines.map((l) => l.split(' ')[0]).sort()).toEqual(['Lost', 'Won']);
   await checkBothThemes(ministry);

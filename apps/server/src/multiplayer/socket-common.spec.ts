@@ -12,7 +12,7 @@ const makeClient = () => ({ connected: true, data: {}, handshake: { auth: { toke
 function slowUsers() {
   let reply = () => undefined as void;
   const users = {
-    findById: () => new Promise((resolve) => (reply = () => resolve({ id: 'u1', displayName: 'Ana' }))),
+    findById: () => new Promise((resolve) => (reply = () => resolve({ id: 'u1', displayName: 'Ana', tokenVersion: 0 }))),
   } as unknown as UserStore;
   return { users, reply: () => reply() };
 }

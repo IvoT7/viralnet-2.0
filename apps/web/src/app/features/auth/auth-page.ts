@@ -1,23 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import {
-  type AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  type ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
+import { passwordsMatch } from '../../core/auth/password';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
-
-/** Cross-field validator: "repeat password" must match (register only). */
-export function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const { password, confirm } = group.value as { password: string; confirm: string };
-  return confirm && password !== confirm ? { mismatch: true } : null;
-}
 
 /** HTTP error → dictionary key with a message the user understands. */
 export function authErrorKey(status: number | undefined, mode: 'login' | 'register'): string {
