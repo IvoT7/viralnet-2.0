@@ -142,8 +142,8 @@
                 }
                 <span class="meta mono">
                   {{ g.createdAt | date: 'dd.MM.yyyy HH:mm' }}
-                  @if (g.pathogen; as p) {
-                    · {{ pathogenName(p) | loc }}
+                  @if (diseases.find(g.pathogen ?? ''); as p) {
+                    · {{ p.name | loc }}
                   }
                   @if (g.mode === 'versus') {
                     · {{ 'mp.side.' + g.side | t }}

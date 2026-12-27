@@ -10,9 +10,10 @@ import {
   type GameEvent,
   type GameScore,
   type GameState,
-  getPathogen,
   isVoteDay,
   nationalTotals,
+  type Pathogen,
+  PATHOGENS,
   POLICIES,
   type PolicyId,
   rankCities,
@@ -37,6 +38,7 @@ interface Mayor {
 interface AudienceRoom {
   code: string;
   setup: RoomSetup;
+  disease: Pathogen;
   hostId: string;
   status: 'lobby' | 'running' | 'finished';
   mayors: Map<string, Mayor>;
@@ -111,14 +113,14 @@ export class AudienceManager {
   }
 
   /** Opens a room. A host has one room at a time: a new one closes the old one. */
-  create(host: RoomUser, setup: unknown): string {
-    const parsed = parseSetup(setup);
+  create(host: RoomUser, setup: unknown, pathogens: readonly Pathogen[] = PATHOGENS): string {
+    const parsed = parseSetup(setup, pathogens);
     for (const room of this.rooms.values()) if (room.hostId === host.id) this.remove(room);
     if (this.rooms.size >= MAX_AUDIENCE_ROOMS) throw new RoomError('too_many_rooms');
     const code = newCode((c) => this.rooms.has(c));
     this.rooms.set(code, {
       code,
-      setup: parsed,
+      ...parsed,
       hostId: host.id,
       status: 'lobby',
       mayors: new Map(),
@@ -192,7 +194,7 @@ export class AudienceManager {
     if (room.status !== 'lobby') throw new RoomError('running');
     if (connected(room).length === 0) throw new RoomError('not_ready');
     room.game = createGame({
-      disease: getPathogen(room.setup.pathogenId),
+      disease: room.disease,
       originCityId: room.setup.originCityId,
       difficulty: room.setup.difficulty,
       seed: randomInt(1_000_000),

@@ -10,10 +10,10 @@ import {
   type Difficulty,
   getPathogen,
   type GameEvent,
-  PATHOGENS,
   POLICIES,
   type PolicyDef,
 } from '@viralnet/engine';
+import { Diseases, isBuiltIn } from '../../core/api/diseases';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
@@ -38,7 +38,7 @@ const GOOD_NEWS = new Set(['vaccine_ready', 'peak_passed', 'hospitals_recovered'
   selector: 'vn-command',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, MapView3d, Chart, CountUpDirective],
-  providers: [GameService],
+  providers: [GameService, Diseases],
   templateUrl: './command.html',
   styleUrl: './command.css',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -57,7 +57,8 @@ export class Command {
   protected readonly submitResult = signal<SubmitResult | null>(null);
   protected readonly submitError = signal('lead.errFailed');
 
-  protected readonly pathogens = PATHOGENS;
+  protected readonly diseases = inject(Diseases);
+  protected readonly isBuiltIn = isBuiltIn;
   protected readonly cities = [...CITIES].sort((a, b) => b.population - a.population);
   protected readonly policies = POLICIES;
   protected readonly icons = POLICY_ICONS;
@@ -141,7 +142,9 @@ export class Command {
 
   protected start(): void {
     this.resetSubmit();
-    this.game.start({ pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() });
+    const pathogenId = this.pathogenId();
+    const setup = { pathogenId, originCityId: this.originId(), difficulty: this.difficulty() };
+    this.game.start(setup, undefined, this.diseases.find(pathogenId));
   }
 
   protected startDaily(): void {

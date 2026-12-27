@@ -9,12 +9,12 @@ import {
   MUTATION_RULES,
   MUTATIONS,
   type MutationKind,
-  PATHOGENS,
   POLICIES,
   type PolicyDef,
   type Side,
   VIRUS_RULES,
 } from '@viralnet/engine';
+import { Diseases } from '../../core/api/diseases';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
@@ -32,7 +32,7 @@ import { type Ack, type HistoryEntry, VersusService, type VersusMove } from './v
   selector: 'vn-multiplayer',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, MapView3d],
-  providers: [VersusService],
+  providers: [Diseases, VersusService],
   templateUrl: './multiplayer.html',
   styleUrl: './multiplayer.css',
 })
@@ -45,7 +45,7 @@ export class Multiplayer {
   /** ?code= from an invite link. */
   readonly code = input<string>();
 
-  protected readonly pathogens = PATHOGENS;
+  protected readonly diseases = inject(Diseases);
   protected readonly cities = [...CITIES].sort((a, b) => b.population - a.population);
   protected readonly policies = POLICIES;
   protected readonly icons = POLICY_ICONS;

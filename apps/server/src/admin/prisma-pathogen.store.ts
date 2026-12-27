@@ -38,6 +38,7 @@ function toRow(row: Pathogen): PathogenRow {
     name: row.name,
     beta: row.beta,
     incubationDays: row.incubationDays,
+    infectiousDays: row.infectiousDays,
     mortalityRate: row.mortalityRate,
     preset: PRESET_SLUGS.has(row.slug),
   };

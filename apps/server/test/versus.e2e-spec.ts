@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
+import { PATHOGEN_STORE, type PathogenStore } from './../src/admin/pathogen.store.js';
 import { AppModule } from './../src/app.module.js';
 import { configureHttp } from './../src/http-setup.js';
 import type { RoomState } from './../src/multiplayer/rooms.js';
@@ -108,5 +109,19 @@ describe('Virus vs Ministry over Socket.IO (e2e)', () => {
   it('tells you when a room does not exist', async () => {
     const guest = await connect();
     expect(await guest.emitWithAck('watch', { code: 'ZZZZZ' })).toEqual({ ok: false, error: 'not_found' });
+  });
+
+  it('opens a room with a disease an admin added', async () => {
+    const diseases = app.get<PathogenStore>(PATHOGEN_STORE);
+    const zombie = await diseases.create('custom-zombie', { name: 'Zombie flu', beta: 0.6, incubationDays: 3, infectiousDays: 5, mortalityRate: 0.05 });
+    const vesna = await connect(await register('vesna@versus.test', 'Весна'));
+    const setup = { pathogenId: 'custom-zombie', originCityId: 'skopje', difficulty: 'normal' };
+
+    const state = waitFor(vesna, () => true);
+    expect(await vesna.emitWithAck('create', { setup, side: 'virus' })).toMatchObject({ ok: true, side: 'virus' });
+    expect((await state).disease).toEqual({ mk: 'Zombie flu', en: 'Zombie flu' });
+
+    await diseases.delete(zombie.id);
+    expect(await vesna.emitWithAck('create', { setup, side: 'virus' })).toEqual({ ok: false, error: 'bad_request' });
   });
 });

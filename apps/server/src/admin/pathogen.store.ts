@@ -1,4 +1,4 @@
-import { PATHOGENS } from '@viralnet/engine';
+import { type Pathogen, PATHOGENS } from '@viralnet/engine';
 
 /** A row of table `pathogens`, as the admin page sees it (FR-16). */
 export interface PathogenRow {
@@ -8,13 +8,15 @@ export interface PathogenRow {
   /** Transmission rate per day (β). */
   beta: number;
   incubationDays: number;
+  /** Days a person stays infectious; R₀ = β × this. */
+  infectiousDays: number;
   /** Share of infected people who die (IFR), 0–1. */
   mortalityRate: number;
   /** True for the engine's presets: they are reset on every start, so they can't be changed here. */
   preset: boolean;
 }
 
-export type PathogenInput = Pick<PathogenRow, 'name' | 'beta' | 'incubationDays' | 'mortalityRate'>;
+export type PathogenInput = Pick<PathogenRow, 'name' | 'beta' | 'incubationDays' | 'infectiousDays' | 'mortalityRate'>;
 
 /** Pathogens for the admin page: PostgreSQL (`pathogens`) or memory, like the other stores. */
 export interface PathogenStore {
@@ -38,9 +40,31 @@ export function presetRows(): Omit<PathogenRow, 'id'>[] {
     name: p.name.en,
     beta: p.r0 / p.infectiousDays,
     incubationDays: p.incubationDays,
+    infectiousDays: p.infectiousDays,
     mortalityRate: p.ifr,
     preset: true,
   }));
+}
+
+/**
+ * Every disease the games can use, in the engine's format: the presets as they are in the engine
+ * (with a name in both languages), then the ones admins added.
+ */
+export async function playablePathogens(store: PathogenStore): Promise<Pathogen[]> {
+  const added = (await store.list()).filter((row) => !row.preset);
+  return [
+    ...PATHOGENS,
+    ...added.map((row) => ({
+      id: row.slug,
+      name: { mk: row.name, en: row.name },
+      // Admins don't write one.
+      description: { mk: '', en: '' },
+      r0: row.beta * row.infectiousDays,
+      incubationDays: row.incubationDays,
+      infectiousDays: row.infectiousDays,
+      ifr: row.mortalityRate,
+    })),
+  ];
 }
 
 export class InMemoryPathogenStore implements PathogenStore {

@@ -83,6 +83,7 @@ export async function syncPathogens(prisma: PrismaClient): Promise<void> {
       name: p.name.en,
       beta: p.r0 / p.infectiousDays,
       incubationDays: p.incubationDays,
+      infectiousDays: p.infectiousDays,
       mortalityRate: p.ifr,
     };
     await prisma.pathogen.upsert({ where: { slug: p.id }, create: { slug: p.id, ...data }, update: data });

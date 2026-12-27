@@ -11,9 +11,10 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
+import { PATHOGEN_STORE, type PathogenStore } from '../admin/pathogen.store.js';
 import { USER_STORE, type UserStore } from '../users/user.store.js';
 import { RoomManager, type RoomUser } from './rooms.js';
-import { type Ack, answer, codeOf, gatewayCors, greet, needUser, roomOf, type SocketData } from './socket-common.js';
+import { type Ack, answer, codeOf, gatewayCors, greet, needUser, pathogensFor, roomOf, type SocketData } from './socket-common.js';
 
 /**
  * Virus vs Ministry over Socket.IO (FR-11–13), namespace /versus.
@@ -33,6 +34,7 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     private readonly rooms: RoomManager,
     private readonly jwt: JwtService,
     @Inject(USER_STORE) private readonly users: UserStore,
+    @Inject(PATHOGEN_STORE) private readonly pathogens: PathogenStore,
   ) {}
 
   afterInit(): void {
@@ -57,9 +59,10 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @SubscribeMessage('create')
   create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown; side?: unknown }): Promise<Ack> {
-    return this.handle(client, (user) => {
-      const code = this.rooms.create(needUser(user), body?.setup, body?.side);
-      return this.enter(client, code, { side: this.rooms.sideOf(code, user!.id) });
+    return this.handle(client, async (user) => {
+      const host = needUser(user);
+      const code = this.rooms.create(host, body?.setup, body?.side, await pathogensFor(client, this.pathogens));
+      return this.enter(client, code, { side: this.rooms.sideOf(code, host.id) });
     });
   }
 
@@ -121,7 +124,7 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     return { ok: true, code, ...extra };
   }
 
-  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack): Promise<Ack> {
+  private handle(client: Socket, run: (user: RoomUser | undefined) => Ack | Promise<Ack>): Promise<Ack> {
     return answer(client, this.logger, run);
   }
 }

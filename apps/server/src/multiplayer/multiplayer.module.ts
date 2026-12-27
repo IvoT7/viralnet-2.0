@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PathogensModule } from '../pathogens/pathogens.module.js';
 import { AudienceGateway } from './audience.gateway.js';
 import { AudienceManager } from './audience.js';
 import { GAME_RECORD_STORE, type GameRecordStore } from './game-record.store.js';
@@ -24,6 +25,8 @@ export function audienceDayMs(env: NodeJS.ProcessEnv = process.env): number {
 
 /** M4 Multiplayer: Virus vs Ministry (FR-11–13) and audience mode (Konstantin). */
 @Module({
+  // The hosts can also pick a disease an admin added.
+  imports: [PathogensModule],
   controllers: [MultiplayerController],
   // Achievements and the admin overview read the games too.
   exports: [GAME_RECORD_STORE],

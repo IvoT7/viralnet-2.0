@@ -8,6 +8,8 @@
 }
 .table-wrap {
   overflow-x: auto;
+  /* Keeps the .sr-only texts inside, or they stretch the page. */
+  position: relative;
 }
 table {
   width: 100%;

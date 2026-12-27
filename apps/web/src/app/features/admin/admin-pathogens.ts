@@ -1,5 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { API_URL } from '../../core/api/api-url';
 import { I18n } from '../../core/i18n/i18n';
@@ -13,6 +14,7 @@ export interface PathogenRow {
   name: string;
   beta: number;
   incubationDays: number;
+  infectiousDays: number;
   mortalityRate: number;
   preset: boolean;
 }
@@ -43,9 +45,14 @@ export class AdminPathogens {
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
     beta: [0.4, [Validators.required, Validators.min(0.01), Validators.max(10)]],
     incubationDays: [5, [Validators.required, Validators.min(0.5), Validators.max(60)]],
+    infectiousDays: [7, [Validators.required, Validators.min(1), Validators.max(60)]],
     /** Shown in percent; the API stores a share (0–1). */
     mortalityPercent: [1, [Validators.required, Validators.min(0), Validators.max(100)]],
   });
+
+  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  /** Shown while typing, because players know R₀ and not β. */
+  protected readonly r0 = computed(() => (this.values().beta ?? 0) * (this.values().infectiousDays ?? 0));
 
   protected invalid(name: keyof typeof this.form.controls): boolean {
     const control = this.form.controls[name];
@@ -58,6 +65,7 @@ export class AdminPathogens {
       name: row.name,
       beta: row.beta,
       incubationDays: row.incubationDays,
+      infectiousDays: row.infectiousDays,
       mortalityPercent: Math.round(row.mortalityRate * 10000) / 100,
     });
   }
@@ -72,8 +80,8 @@ export class AdminPathogens {
       this.form.markAllAsTouched();
       return;
     }
-    const { name, beta, incubationDays, mortalityPercent } = this.form.getRawValue();
-    const body = { name: name.trim(), beta, incubationDays, mortalityRate: mortalityPercent / 100 };
+    const { name, beta, incubationDays, infectiousDays, mortalityPercent } = this.form.getRawValue();
+    const body = { name: name.trim(), beta, incubationDays, infectiousDays, mortalityRate: mortalityPercent / 100 };
     const editing = this.editing();
     const request = editing
       ? this.http.patch<PathogenRow>(`${this.apiUrl}/admin/pathogens/${editing.id}`, body)

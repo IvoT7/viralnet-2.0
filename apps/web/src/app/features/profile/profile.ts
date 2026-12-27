@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { CITIES, type EnsembleResult, PATHOGENS } from '@viralnet/engine';
 import { API_URL } from '../../core/api/api-url';
+import { Diseases } from '../../core/api/diseases';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
@@ -45,6 +46,7 @@ export interface PlayedGame {
   imports: [RouterLink, TranslatePipe, DatePipe, LocalizedPipe, NumberPipe],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
+  providers: [Diseases],
 })
 export class Profile {
   protected readonly auth = inject(Auth);
@@ -67,6 +69,9 @@ export class Profile {
 
   /** Your Command Center games, newest first. */
   protected readonly games = httpResource<LeaderboardEntry[]>(() => `${this.apiUrl}/leaderboard/mine`, { defaultValue: [] });
+
+  /** The names of the diseases in multiplayer games, which can also be ones an admin added. */
+  protected readonly diseases = inject(Diseases);
 
   /** Your finished Virus vs Ministry and audience games, newest first. */
   protected readonly played = httpResource<PlayedGame[]>(() => `${this.apiUrl}/multiplayer/mine`, { defaultValue: [] });

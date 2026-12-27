@@ -25,6 +25,17 @@ describe('GameService', () => {
     expect(game.submission()?.moves).toEqual([{ day: 0, policyId: 'masks' }]);
   });
 
+  it('plays a disease an admin added, but not for the leaderboard', () => {
+    expect(game.ranked()).toBe(true);
+    const disease = { ...getPathogen('covid19'), r0: 9 };
+    game.start({ pathogenId: 'custom-1', originCityId: 'skopje', difficulty: 'normal' }, 7, disease);
+    game.setSpeed(0);
+    finish();
+    expect(game.score()).not.toBeNull();
+    expect(game.ranked()).toBe(false);
+    expect(game.submission()).toBeNull();
+  });
+
   it('sends what the server needs to get the same score', () => {
     game.toggle('masks');
     game.toggle('testing');

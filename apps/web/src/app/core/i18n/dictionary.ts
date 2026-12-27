@@ -492,8 +492,8 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'admin.admins': { mk: 'администратори: {count}', en: '{count} admins' },
   'admin.pathogens': { mk: 'Болести', en: 'Diseases' },
   'admin.presetHint': {
-    mk: 'Готовите болести доаѓаат од моделот и се враќаат при секое стартување на серверот, па не може да се менуваат. Додај своја.',
-    en: 'Presets come from the model and are written again every time the server starts, so they cannot be changed. Add your own.',
+    mk: 'Готовите болести доаѓаат од моделот и се враќаат при секое стартување на серверот, па не може да се менуваат. Додај своја: играчите ја добиваат во Командната сала, Multiplayer и режимот за публика.',
+    en: 'Presets come from the model and are written again every time the server starts, so they cannot be changed. Add your own: players get it in the Command Center, Multiplayer and audience mode.',
   },
   'admin.preset': { mk: 'готова', en: 'preset' },
   'admin.name': { mk: 'Име', en: 'Name' },
@@ -504,6 +504,8 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'admin.addPathogen': { mk: 'Додај болест', en: 'Add a disease' },
   'admin.beta': { mk: 'β (пренос дневно)', en: 'β (transmission per day)' },
   'admin.incubationDays': { mk: 'Инкубација (дена)', en: 'Incubation (days)' },
+  'admin.infectiousDays': { mk: 'Период на заразност (дена)', en: 'Infectious period (days)' },
+  'admin.r0': { mk: 'R₀ = β × период на заразност = {r0}', en: 'R₀ = β × infectious period = {r0}' },
   'admin.ifrPercent': { mk: 'Смртност IFR (%)', en: 'Fatality rate IFR (%)' },
   'admin.vRange': { mk: 'Број од {min} до {max}', en: 'A number from {min} to {max}' },
   'admin.saved': { mk: 'Зачувано: {name}', en: 'Saved: {name}' },
@@ -573,6 +575,10 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'cmd.setupSub': {
     mk: 'Вие сте Министерството за здравство. Нов вирус штотуку се појави. Имате 180 дена, ограничен буџет и јавност која не сака забрани. Спасете што повеќе животи.',
     en: 'You are the Ministry of Health. A new virus has just appeared. You have 180 days, a limited budget and a public that hates restrictions. Save as many lives as you can.',
+  },
+  'cmd.customDisease': {
+    mk: 'Оваа болест ја додал администратор. Игрите со неа не одат на ранг-листата.',
+    en: 'An admin added this disease. Games with it do not go on the leaderboard.',
   },
   'cmd.chooseDisease': { mk: 'Болест', en: 'Disease' },
   'cmd.chooseOrigin': { mk: 'Каде почнува?', en: 'Where does it start?' },
@@ -755,6 +761,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'mp.join': { mk: 'Играј', en: 'Play' },
   'mp.watch': { mk: 'Гледај', en: 'Watch' },
   'mp.watchHint': { mk: 'Секој со кодот може да гледа, и без најава.', en: 'Anyone with the code can watch, even without logging in.' },
+  'mp.disease': { mk: 'Болест: {name}', en: 'Disease: {name}' },
   'mp.inviteCode': { mk: 'Код за покана', en: 'Invite code' },
   'mp.copyLink': { mk: 'Копирај линк', en: 'Copy link' },
   'mp.linkCopied': { mk: 'Линкот е копиран', en: 'Link copied' },

@@ -159,9 +159,9 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/users` | All users, **admin only** |
 | PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
 | GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, Command Center games, multiplayer games and achievements, each with how many were added this week |
-| GET / POST | `/api/admin/pathogens` | Diseases in the database, **admin only**; add one with `{ name, beta, incubationDays, mortalityRate }` |
+| GET / POST | `/api/admin/pathogens` | Diseases in the database, **admin only**; add one with `{ name, beta, incubationDays, infectiousDays, mortalityRate }` |
 | PATCH / DELETE | `/api/admin/pathogens/:id` | Change or delete a disease an admin added, **admin only** (the engine presets can't be changed) |
-| GET | `/api/pathogens` | Disease presets (from the shared engine) |
+| GET | `/api/pathogens` | Diseases the games offer: the presets from the shared engine, then the ones admins added |
 | GET | `/api/pathogens/:id` | One disease |
 | GET | `/api/scenarios` | All scenarios, **admin only** |
 | GET | `/api/scenarios/mine` | The logged-in user's scenarios |

@@ -74,6 +74,7 @@ describe('Profile page (/profile)', () => {
       },
     ]);
     http.expectOne(`${API}/multiplayer/mine`).flush([]);
+    http.expectOne(`${API}/pathogens`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain('My games');
@@ -115,6 +116,7 @@ describe('Profile page (/profile)', () => {
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
     http.expectOne(`${API}/multiplayer/mine`).flush([]);
+    http.expectOne(`${API}/pathogens`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([]);
     await settle(fixture);
     expect(el.textContent).toContain("You haven't submitted a game yet");
@@ -127,6 +129,7 @@ describe('Profile page (/profile)', () => {
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
     http.expectOne(`${API}/multiplayer/mine`).flush([]);
+    http.expectOne(`${API}/pathogens`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([
       { id: 'first_game', earned: true, earnedAt: '2026-12-23T09:00:00.000Z', isNew: false },
       { id: 'grade_s', earned: false, earnedAt: null, isNew: false },
@@ -147,6 +150,7 @@ describe('Profile page (/profile)', () => {
     await settle(fixture);
     http.expectOne(`${API}/scenarios/mine`).flush([]);
     http.expectOne(`${API}/leaderboard/mine`).flush([]);
+    http.expectOne(`${API}/pathogens`).flush([]);
     http.expectOne(`${API}/achievements/mine`).flush([]);
     const game = { pathogen: 'covid19', createdAt: '2026-12-27T10:00:00.000Z', side: 'ministry', voters: null, opponent: null };
     http.expectOne(`${API}/multiplayer/mine`).flush([

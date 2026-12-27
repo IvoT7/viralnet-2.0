@@ -59,6 +59,7 @@ export function parsePathogen(body: unknown): PathogenInput {
     name,
     beta: inRange(b['beta'], 'beta', 0.01, 10),
     incubationDays: inRange(b['incubationDays'], 'incubationDays', 0.5, 60),
+    infectiousDays: inRange(b['infectiousDays'], 'infectiousDays', 1, 60),
     mortalityRate: inRange(b['mortalityRate'], 'mortalityRate', 0, 1),
   };
 }

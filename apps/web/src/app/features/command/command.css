@@ -431,6 +431,9 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+.custom-note {
+  margin: 10px 0 0;
+}
 .choice {
   display: grid;
   gap: 2px;

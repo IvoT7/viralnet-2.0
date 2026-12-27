@@ -186,10 +186,15 @@ describe('Auth + ownership (e2e)', () => {
     const covid = list.body.find((p: { slug: string }) => p.slug === 'covid19');
     expect(covid.preset).toBe(true);
 
-    const disease = { name: 'Test plague', beta: 0.4, incubationDays: 5, mortalityRate: 0.03 };
+    const disease = { name: 'Test plague', beta: 0.4, incubationDays: 5, infectiousDays: 10, mortalityRate: 0.03 };
     await api(user).post(disease).expect(403);
     const added = await api(admin).post(disease).expect(201);
     await api(admin).post(disease).expect(409);
+
+    // Everybody can play with it: it is in the public list, with R₀ = β × infectious days.
+    const url = `/api/pathogens/${added.body.slug}`;
+    const playable = await request(app.getHttpServer()).get(url).expect(200);
+    expect(playable.body).toMatchObject({ name: { mk: 'Test plague', en: 'Test plague' }, r0: 4, infectiousDays: 10, ifr: 0.03 });
     await api(admin).post({ ...disease, name: 'Bad', beta: -1 }).expect(400);
     await api(admin).patch(added.body.id, { ...disease, mortalityRate: 0.2 }).expect(200);
     await api(admin).patch(covid.id, disease).expect(400);
@@ -197,6 +202,7 @@ describe('Auth + ownership (e2e)', () => {
     await api(admin).delete('abc').expect(400);
     await api(admin).delete(added.body.id).expect(204);
     await api(admin).delete(added.body.id).expect(404);
+    await request(app.getHttpServer()).get(url).expect(404);
   });
 
   it('lets admins add, change and delete regions, but not the engine cities (FR-16)', async () => {

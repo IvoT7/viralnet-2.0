@@ -58,7 +58,7 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
+│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
@@ -73,6 +73,7 @@ viralnet/
 │           ├── app.config.ts       router (view transitions, input binding), HttpClient, TitleStrategy
 │           ├── core/
 │           │   ├── api/api-url.ts  API_URL InjectionToken (from src/environments/: Render URL in production, localhost:3001 in dev, '' = server features hidden)
+│           │   ├── api/diseases.ts Diseases (component-provided): engine presets + the ones admins added, for the games
 │           │   ├── auth/           Auth service (signals, JWT in localStorage), authInterceptor, authGuard/adminGuard/guestGuard
 │           │   ├── i18n/           I18n service (signals), dictionary.ts (ALL text, mk+en), pipes t/loc/num, title strategy
 │           │   ├── theme.ts        state colours (S/E/I/R/D/V), intervention colours, CHART_COLORS and MAP_COLORS per theme, helpers
@@ -145,7 +146,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 116 unit + 28 API + 34 database, web 76, browser (Playwright) 104. Never lower it; add tests with new logic.
+Current test count: engine 56, server 117 unit + 29 API + 35 database, web 80, browser (Playwright) 105. Never lower it; add tests with new logic.
 
 ---
 
@@ -236,7 +237,7 @@ Current test count: engine 56, server 116 unit + 28 API + 34 database, web 76, b
 | FR-13 | M4 Multi | Spectators and move history | ✅ watch with the code (guests too), move history, saved in `game_events` (Konstantin, 2026-12-23) |
 | FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
-| FR-16 | M6 Admin | CRUD pathogens and regions | ✅ add/edit/delete your own; engine presets and cities are read-only (Konstantin, 2026-12-23) |
+| FR-16 | M6 Admin | CRUD pathogens and regions | ✅ add/edit/delete your own; engine presets and cities are read-only (Konstantin, 2026-12-23); the games offer the added diseases, but not for the leaderboard (2026-12-27) |
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
 | FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, multiplayer games, achievements, each with this week (Konstantin, 2026-12-23) |
 
@@ -291,7 +292,7 @@ Each person builds **both frontend and backend** of their modules, so each can b
 
 **Phase 4 — real data + admin**
 - ✅ Import OWID COVID-19 data for Macedonia into `covid_daily`; estimate β; chart simulation vs reality (FR-14–15), Dec 2026. The β method is the growth-rate fit described in `docs/decisions.md` (2026-12-21); if the earlier data-science notebook used another method, compare them before the presentation. ✅ Also done (Dec 2026): deaths vs the model's deaths (IFR slider) and an "already immune" share for later waves (suggested from the cases reported before the wave). Possible next step: more countries.
-- ✅ Admin panel: pathogens, regions, users, activity (FR-16–18), Konstantin, 2026-12-23. Possible next step: let the Lab offer the diseases admins added.
+- ✅ Admin panel: pathogens, regions, users, activity (FR-16–18), Konstantin, 2026-12-23. ✅ The Command Center, multiplayer and audience mode offer the diseases admins added (2026-12-27, `core/api/diseases.ts`). Possible next step: the same in the Lab (Ivo).
 
 **Phase 5 — finish**
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026), and on Konstantin's pages, with the Command Center in game and its end report (2026-12-26).
