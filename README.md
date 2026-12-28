@@ -31,6 +31,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 ## What works
 
 **Command Center** (`/command`) — the game
+- The first game starts with a short **guide** in five steps; the clock waits while you read, and the "?" button opens it again
 - 3D map of Macedonia (deck.gl / WebGL2) with 20 cities; column height = active infections, colour = % infected
 - Travellers move between cities along the busiest routes (gravity model); red dots carry the virus
 - 9 measures with a daily cost and an effect on public trust; low trust makes people follow rules less
@@ -69,9 +70,9 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - The big screen shows the map, the votes and the news live; each phone shows its own city, and at the end its place among the 20 cities
 - A phone that locks its screen or reloads comes back as the same mayor with the same votes
 
-**Accounts & profile** (`/profile`): register and log in, change your name or password, or delete the account (`/profile/settings`); the profile shows your saved scenarios with the server's runs of each one, your Command Center games, your multiplayer games (result, opponent, number of voters), and 10 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
+**Accounts & profile** (`/profile`): register and log in, change your name or password, or delete the account (`/profile/settings`); the profile shows your saved scenarios with the server's runs of each one, your Command Center games with statistics (average and best score, the score of each game, the best one per disease), your multiplayer games (result, opponent, number of voters), and 10 achievements (first game, outbreak stopped, an S, 1,000 lives saved, every disease played…)
 
-**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games alone and with others, achievements), change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
+**Administration** (`/admin`, admins only): activity overview (users, scenarios, server runs, games alone and with others, achievements) with new users and games per day for the last 30 days, change user roles, and add, edit or delete diseases and regions (the engine's own are read-only)
 
 **Everywhere:** Macedonian / English switch without reload, light / dark theme, responsive down to phones, keyboard friendly, reduced-motion support. Checked for **WCAG 2.2 AA** with axe-core on every push (both themes, computer and phone).
 
@@ -163,7 +164,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | DELETE | `/api/auth/me` | Delete your account: `{ password }` (rate limited; the only admin can't) |
 | GET | `/api/users` | All users, **admin only** |
 | PATCH | `/api/users/:id/role` | `{ role: 'user' \| 'admin' }`, **admin only**; not your own role. Counts at once (the server checks the current role, not the one in the token) |
-| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, Command Center games, multiplayer games and achievements, each with how many were added this week |
+| GET | `/api/admin/activity` | Activity overview, **admin only**: users (and admins), saved scenarios, server runs, Command Center games, multiplayer games and achievements, each with how many were added this week; `days` has the new users and games of each of the last 30 days |
 | GET / POST | `/api/admin/pathogens` | Diseases in the database, **admin only**; add one with `{ name, beta, incubationDays, infectiousDays, mortalityRate }` |
 | PATCH / DELETE | `/api/admin/pathogens/:id` | Change or delete a disease an admin added, **admin only** (the engine presets can't be changed) |
 | GET | `/api/pathogens` | Diseases the games offer: the presets from the shared engine, then the ones admins added |
@@ -237,7 +238,8 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |
 | HttpClient | map geometry in `map-view.ts`; REST calls in `features/lab/scenario-api.ts` |
 | `InjectionToken` + environment files (`fileReplacements`) | `core/api/api-url.ts`, `src/environments/` (API URL per build) |
-| Component communication with `input()` / `output()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls) |
+| Component communication with `input()` / `output()` / `model()` | `vn-saved-scenarios` (presentational) ↔ `lab.ts` (does the HTTP calls); two-way `[(target)]` between the guide (`features/command/guide.ts`) and the Command Center, which marks the part the guide explains |
+| `afterRenderEffect()` | `command.ts` scrolls to the part the guide explains, after the page has marked it |
 | `viewChild()` signal queries | `lab.ts` reads the `vn-chart` components to put the charts in the PDF; `app.ts` focuses `<main>` for "Skip to content" |
 | Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`); ECharts after the page's text is on screen (`shared/chart.ts` → `shared/echarts.ts`) |
 | RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves, `forkJoin` + `toObservable` (the Lab's server check waits for the server run **and** the Web Worker, `lab.ts`) |
