@@ -1,3 +1,4 @@
+import { dailyDate, dayBefore } from '@viralnet/engine';
 import { InMemoryAchievementStore } from '../achievements/achievement.store.js';
 import { InMemoryLeaderboardStore } from '../leaderboard/leaderboard.store.js';
 import { InMemoryGameRecordStore } from '../multiplayer/game-record.store.js';
@@ -48,7 +49,7 @@ describe('ActivityService (admin overview, FR-18)', () => {
     // Still running, so not counted.
     await multiplayer.start('covid19', [{ userId: ana.id, side: 'ministry' }], 'audience');
 
-    const now = await service.overview();
+    const { days, ...now } = await service.overview();
     expect(now).toEqual({
       users: { total: 2, lastWeek: 2, admins: 1 },
       scenarios: { total: 1, lastWeek: 1 },
@@ -58,9 +59,17 @@ describe('ActivityService (admin overview, FR-18)', () => {
       achievements: { total: 1 },
     });
 
+    // The chart: 30 days, today last, the quiet days with zeros.
+    expect(days).toHaveLength(30);
+    expect(days[29]).toEqual({ date: dailyDate(new Date()), users: 2, games: 1, multiplayer: 1 });
+    expect(days[28]).toEqual({ date: dayBefore(days[29].date), users: 0, games: 0, multiplayer: 0 });
+
     // Eight days later nothing is from "this week" any more.
     const later = await service.overview(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
     expect(later.users).toEqual({ total: 2, lastWeek: 0, admins: 1 });
     expect(later.games.lastWeek).toBe(0);
+    expect(later.days[21]).toMatchObject({ date: days[29].date, users: 2, games: 1 });
+    const muchLater = await service.overview(new Date(Date.now() + 40 * 24 * 60 * 60 * 1000));
+    expect(muchLater.days.every((d) => d.users + d.games + d.multiplayer === 0)).toBe(true);
   });
 });
