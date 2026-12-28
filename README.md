@@ -39,6 +39,8 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Live news ticker, speed controls (Space = pause, 1/2/3 = speed), city details, most-affected ranking
 - End screen with grade S–F and **lives saved compared with doing nothing**
 - **Leaderboard** (`/leaderboard`): submit a finished game when logged in. The browser sends only the moves; the server replays the game with the same engine and saves its own score, so scores can't be faked
+- **Watch a game** from the leaderboard or your profile, day by day on the map (`/command?replay=ID`). Other players' games of today's challenge open tomorrow
+- **Continue your game** after a refresh: the browser remembers the last one
 - **Daily challenge:** one game a day that is the same for everybody (same disease, city and outbreak), with its own list for today and yesterday
 
 **Simulation Lab** (`/lab`)
@@ -177,6 +179,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/leaderboard/mine` | All of your own Command Center games, newest first (logged in) |
 | POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
 | GET | `/api/leaderboard/daily?date=2026-12-27` | The list of the daily challenge for that day (today by default) |
+| GET | `/api/leaderboard/:id` | One game with its moves, to watch it. 403 for other players' games of today's challenge, 410 for a game played with older rules |
 | GET | `/api/multiplayer/mine` | Your finished Virus vs Ministry games (also against the computer) and audience games, newest first (logged in) |
 | GET | `/api/achievements/mine` | Your achievements (logged in): every one, whether you have it and since when, and which ones are new |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
@@ -218,7 +221,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | Signals, `computed`, `effect`, `input()`, `output()` | `game.service.ts`, `lab.ts`, `map-view.ts`, `count-up.directive.ts`, `features/data/data.ts`, `core/color-scheme.ts` |
 | `linkedSignal` (a signal that starts from another one and can then be changed) | `features/leaderboard/leaderboard.ts` (the open list starts from `?daily=`, then follows the tabs) |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
-| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, `/audience/:code`, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts`, `audience-phone.ts` |
+| Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` / `?replay=` links, `/audience/:code`, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts`, `audience-phone.ts`, `command.ts` |
 | WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals), `features/audience/audience.service.ts`; both take their seat back after a lost connection; shared helpers in `core/api/game-socket.ts` |
 | Small reusable component with required inputs | `shared/qr-code.ts` (`vn-qr`: a link as an SVG QR code) |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
@@ -292,7 +295,7 @@ On the free plan the API **sleeps after 15 minutes** without visitors; the next 
 | 4 | Real COVID-19 data for Macedonia + admin panel | ✅ Real data (`/data`), admin panel (`/admin`) |
 | 5 | End-to-end tests, polish | 🔄 Browser tests, accessibility checks and loading speed ✅ |
 
-Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
+Full specification (Macedonian): [docs/specification.md](docs/specification.md) · Decisions: [docs/decisions](docs/decisions) and the older ones in [docs/decisions.md](docs/decisions.md) · Guide for Claude Code: [CLAUDE.md](CLAUDE.md)
 
 ## Team
 

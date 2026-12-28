@@ -55,6 +55,18 @@ export function describeLeaderboardStore(
       expect(entry).not.toHaveProperty('moves');
     });
 
+    it('finds one game with its moves', async () => {
+      const ana = await makeUser('Ana');
+      const moves = [
+        { day: 0, policyId: 'masks' as const },
+        { day: 12, policyId: 'testing' as const },
+      ];
+      const entry = await add(game(ana, 640, { moves }));
+      expect(await store.find(entry.id)).toEqual({ ...entry, moves });
+      expect(await store.find('00000000-0000-4000-8000-000000000000')).toBeNull();
+      expect(await store.find('not-a-game')).toBeNull();
+    });
+
     it("lists each player's best game, best first", async () => {
       const ana = await makeUser('Ana');
       const boris = await makeUser('Boris');

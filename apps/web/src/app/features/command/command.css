@@ -139,6 +139,29 @@
   font-weight: 700;
 }
 
+/* ===== Watching a leaderboard game ===== */
+.replay {
+  position: absolute;
+  left: 328px;
+  right: 328px;
+  bottom: 84px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 14px;
+}
+.replay-who {
+  margin: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.replay input {
+  order: 1;
+  flex: 1 0 100%;
+}
+
 /* ===== Side panels ===== */
 .policies,
 .details {
@@ -230,6 +253,9 @@
 .policy:hover {
   border-color: var(--border-strong);
   background: var(--hover);
+}
+.policy[aria-disabled] {
+  cursor: default;
 }
 .policy.on {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
@@ -599,6 +625,10 @@
   .details {
     width: 260px;
   }
+  .replay {
+    left: 288px;
+    right: 288px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -617,6 +647,7 @@
     order: 1;
   }
   .hud,
+  .replay,
   .policies,
   .details,
   .ticker {

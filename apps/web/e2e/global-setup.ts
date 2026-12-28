@@ -17,18 +17,26 @@ async function account(email: string, displayName: string): Promise<string> {
   return ((await res.json()) as { token: string }).token;
 }
 
+/** Puts one finished game on the leaderboard, with masks on from the first day. */
+async function playGame(token: string): Promise<void> {
+  await fetch(`${API}/leaderboard`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ pathogenId: 'influenza', originCityId: 'skopje', difficulty: 'normal', seed: 7, moves: [{ day: 0, policyId: 'masks' }] }),
+  });
+}
+
 export default async function globalSetup(): Promise<void> {
   const player = await account('a11y-player@viralnet.test', 'Axe');
   // One game on the leaderboard, so the leaderboard, profile and admin pages have something to show.
-  await fetch(`${API}/leaderboard`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${player}` },
-    body: JSON.stringify({ pathogenId: 'influenza', originCityId: 'skopje', difficulty: 'normal', seed: 7, moves: [{ day: 0, policyId: 'masks' }] }),
-  });
+  await playGame(player);
   // ADMIN_EMAILS in playwright.config.ts makes this one an admin.
   const admin = await account('a11y-admin@viralnet.test', 'Admin');
   // Opens the audience mode rooms; its own account, because a host has one room at a time.
-  process.env['E2E_HOST_TOKEN'] = await account('a11y-host@viralnet.test', 'Host');
+  const host = await account('a11y-host@viralnet.test', 'Host');
+  // The game the replay tests watch. Not the player's: that one also plays today's challenge, which others can't watch.
+  await playGame(host);
+  process.env['E2E_HOST_TOKEN'] = host;
   process.env['E2E_PLAYER_TOKEN'] = player;
   process.env['E2E_ADMIN_TOKEN'] = admin;
 }

@@ -9,7 +9,7 @@ import { expect, test, waitForLabResult, type Page } from './fixtures';
  * 2. Keyboard tests cover what axe cannot see: the skip link, the disease choice, sliders, measures.
  *
  * Pages: home, Lab, real data, login, register, leaderboard, profile, account settings, admin, the multiplayer lobby and
- * waiting room, audience mode (the form; the rest is in audience.e2e.ts), and the Command Center: start screen, in game (whole country and one city) and end report.
+ * waiting room, audience mode (the form; the rest is in audience.e2e.ts), and the Command Center: start screen, in game (whole country and one city), watching a game, and end report.
  */
 /** Accounts made once by e2e/global-setup.ts: a player with one game, and an admin. */
 const playerToken = () => process.env['E2E_PLAYER_TOKEN']!;
@@ -117,6 +117,17 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await expect(page.locator('.grade')).toBeVisible({ timeout: 60_000 });
       // The grade grows in and the numbers count up for 1.4 s.
       await page.waitForTimeout(1_600);
+    },
+  },
+  {
+    name: 'Command Center, watching a leaderboard game',
+    open: async (page) => {
+      test.slow();
+      await page.goto('/leaderboard');
+      await page.getByRole('link', { name: 'Watch : Host' }).click();
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await page.getByRole('slider', { name: 'Day' }).fill('90');
+      await expect(page.locator('.hud-day-value')).toContainText('90');
     },
   },
   {

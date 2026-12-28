@@ -29,8 +29,10 @@ function playedScore(list: GameMove[]) {
 
 describe('LeaderboardService', () => {
   let service: LeaderboardService;
+  let store: InMemoryLeaderboardStore;
   beforeEach(() => {
-    service = new LeaderboardService(new InMemoryLeaderboardStore(async () => 'Tester'));
+    store = new InMemoryLeaderboardStore(async () => 'Tester');
+    service = new LeaderboardService(store);
   });
 
   it('replays the game and saves the same score the player saw', async () => {
@@ -47,6 +49,14 @@ describe('LeaderboardService', () => {
     const changed = await service.submit({ ...setup, moves: moves.slice(0, 1) }, randomUUID());
     expect(changed.entry.score).toBe(playedScore(moves.slice(0, 1)).score);
     expect(changed.entry.score).not.toBe(honest.entry.score);
+  });
+
+  it('refuses to show a game that plays out differently with the rules of today', async () => {
+    const { entry } = await service.submit({ ...setup, moves }, randomUUID());
+    expect(await service.replay(entry.id)).toEqual({ ...entry, moves });
+    const { id: _id, displayName: _name, createdAt: _date, ...same } = entry;
+    const old = await store.insert({ ...same, score: entry.score - 1, moves });
+    await expect(service.replay(old.id)).rejects.toThrow('older rules');
   });
 
   it('ignores any score sent by the browser', async () => {

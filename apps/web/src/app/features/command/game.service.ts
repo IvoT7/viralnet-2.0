@@ -4,7 +4,6 @@ import {
   createGame,
   dailyCost,
   type Difficulty,
-  type DiseaseParams,
   type GameEvent,
   type GameMove,
   type GameScore,
@@ -12,6 +11,7 @@ import {
   getPathogen,
   isUnlocked,
   nationalTotals,
+  type Pathogen,
   POLICIES,
   type PolicyId,
   scoreGame,
@@ -20,7 +20,8 @@ import {
   type ToggleResult,
 } from '@viralnet/engine';
 import { isBuiltIn } from '../../core/api/diseases';
-import type { GameSubmission } from './leaderboard-api';
+import type { GameReplay, GameSubmission } from './leaderboard-api';
+import { readSavedGame, type SavedGame, writeSavedGame } from './saved-game';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -44,9 +45,12 @@ const MS_PER_DAY: Record<Exclude<Speed, 0>, number> = { 1: 700, 2: 340, 4: 140 }
 export class GameService {
   private game: GameState | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private disease: Pathogen | null = null;
   private newsId = 0;
   /** Every accepted toggle, in order: with the setup and seed, enough to replay the game. */
   private moves: GameMove[] = [];
+  /** Moves that still have to be made by themselves: a game being watched, or continued after a refresh. */
+  private planned: readonly GameMove[] = [];
 
   readonly phase = signal<'setup' | 'playing' | 'over'>('setup');
   readonly speed = signal<Speed>(1);
@@ -55,6 +59,10 @@ export class GameService {
   readonly news = signal<NewsItem[]>([]);
   readonly score = signal<GameScore | null>(null);
   readonly setup = signal<GameSetup | null>(null);
+  /** The leaderboard game being watched; null when you play yourself. */
+  readonly watching = signal<GameReplay | null>(null);
+  /** Your last game from this browser, which can be continued. */
+  readonly saved = signal<SavedGame | null>(readSavedGame());
   /** Only the built-in diseases count for the leaderboard: they are the same for everybody and never change. */
   readonly ranked = computed(() => isBuiltIn(this.setup()?.pathogenId ?? ''));
 
@@ -98,9 +106,59 @@ export class GameService {
    * The daily challenge gives a seed, so everybody gets the same outbreak; other games get a random one.
    * A disease an admin added is not in the engine, so the caller passes it.
    */
-  start(setup: GameSetup, seed = Math.floor(Math.random() * 1_000_000), disease: DiseaseParams = getPathogen(setup.pathogenId)): void {
+  start(setup: GameSetup, seed = Math.floor(Math.random() * 1_000_000), disease: Pathogen = getPathogen(setup.pathogenId)): void {
+    this.watching.set(null);
+    this.build(setup, seed, disease, []);
+    this.selectedCityId.set(null);
+    this.speed.set(1);
+    this.save();
+    this.schedule();
+  }
+
+  /** Plays the saved game again up to the day it stopped and goes on from there. False when that is not possible. */
+  continueSaved(): boolean {
+    const saved = this.saved();
+    if (!saved) return false;
+    this.watching.set(null);
+    try {
+      this.build(saved.setup, saved.seed, saved.disease, saved.moves);
+    } catch {
+      return this.dropSaved();
+    }
+    this.advanceTo(saved.day);
+    // The rules changed since then, so this would be a different game.
+    if (this.planned.length > 0 || this.game?.world.day !== saved.day) return this.dropSaved();
+    this.selectedCityId.set(null);
+    this.speed.set(1);
+    this.schedule();
+    return true;
+  }
+
+  /** Shows a leaderboard game from its first day. Your own saved game stays as it is. */
+  watch(replay: GameReplay): void {
+    this.watching.set(replay);
+    this.selectedCityId.set(null);
+    this.speed.set(1);
+    this.seek(0);
+  }
+
+  /** Jumps to a day of the game being watched. Going back means playing it again from the start. */
+  seek(day: number): void {
+    const replay = this.watching();
+    if (!replay) return;
+    if (!this.game || day <= this.game.world.day) {
+      const { pathogen: pathogenId, originCityId, difficulty, seed, moves } = replay;
+      this.build({ pathogenId, originCityId, difficulty }, seed, getPathogen(pathogenId), moves);
+    }
+    this.advanceTo(day);
+    this.schedule();
+  }
+
+  /** A new game on its first day, with moves that will be made on their own days. */
+  private build(setup: GameSetup, seed: number, disease: Pathogen, planned: readonly GameMove[]): void {
     this.stopClock();
     this.setup.set(setup);
+    this.disease = disease;
     this.game = createGame({
       disease,
       originCityId: setup.originCityId,
@@ -109,17 +167,21 @@ export class GameService {
     });
     this.newsId = 0;
     this.moves = [];
+    this.planned = planned;
     this.news.set(this.game.log.map((e) => ({ ...e, id: this.newsId++ })));
     this.score.set(null);
-    this.selectedCityId.set(null);
     this.phase.set('playing');
-    this.speed.set(1);
+    this.makePlanned();
     this.bump();
-    this.schedule();
   }
 
+  /** Leaves the end report or the game being watched. A finished game of your own is not kept any longer. */
   backToSetup(): void {
     this.stopClock();
+    if (!this.watching() && this.phase() === 'over') this.dropSaved();
+    this.watching.set(null);
+    this.game = null;
+    this.bump();
     this.phase.set('setup');
   }
 
@@ -133,11 +195,12 @@ export class GameService {
   }
 
   toggle(id: PolicyId): ToggleResult | null {
-    if (!this.game) return null;
+    if (!this.game || this.watching()) return null;
     const result = togglePolicy(this.game, id);
     if (result.ok) {
       this.moves.push({ day: this.game.world.day, policyId: id });
       this.pushNews([result.event]);
+      this.save();
     }
     this.bump();
     return result;
@@ -147,7 +210,7 @@ export class GameService {
   submission(): GameSubmission | null {
     const g = this.game;
     const setup = this.setup();
-    if (!g || !setup || g.status !== 'over' || !this.ranked()) return null;
+    if (!g || !setup || g.status !== 'over' || this.watching() || !this.ranked()) return null;
     return { ...setup, seed: g.config.seed, moves: [...this.moves] };
   }
 
@@ -169,14 +232,59 @@ export class GameService {
     const g = this.game;
     if (!g || g.status !== 'running') return;
     if (typeof document !== 'undefined' && document.hidden) return;
-    const events = stepGame(g);
-    this.pushNews(events);
+    this.advanceTo(g.world.day + 1);
+    this.save();
+  }
+
+  /** Simulates days, making the planned moves on the way, until this day or the end of the game. */
+  private advanceTo(day: number): void {
+    const g = this.game;
+    if (!g) return;
+    while (g.status === 'running' && g.world.day < day) {
+      this.pushNews(stepGame(g));
+      this.makePlanned();
+    }
     if (g.endReason !== null) {
       this.score.set(scoreGame(g));
       this.phase.set('over');
       this.stopClock();
     }
     this.bump();
+  }
+
+  private makePlanned(): void {
+    const g = this.game;
+    while (g?.status === 'running' && this.planned[0]?.day === g.world.day) {
+      const result = togglePolicy(g, this.planned[0].policyId);
+      if (!result.ok) return;
+      this.moves.push(this.planned[0]);
+      this.planned = this.planned.slice(1);
+      this.pushNews([result.event]);
+    }
+  }
+
+  private save(): void {
+    const setup = this.setup();
+    if (!this.game || !setup || !this.disease || this.watching()) return;
+    const saved = { setup, seed: this.game.config.seed, moves: [...this.moves], day: this.game.world.day, disease: this.disease };
+    writeSavedGame(saved);
+    this.saved.set(saved);
+  }
+
+  /** Removes the saved copy, for example once the score is on the leaderboard. */
+  forgetSaved(): void {
+    writeSavedGame(null);
+    this.saved.set(null);
+  }
+
+  /** Always false, so `continueSaved` can return it. */
+  private dropSaved(): false {
+    this.forgetSaved();
+    this.stopClock();
+    this.phase.set('setup');
+    this.game = null;
+    this.bump();
+    return false;
   }
 
   private pushNews(events: GameEvent[]): void {

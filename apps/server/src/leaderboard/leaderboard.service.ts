@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, GoneException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CITIES,
   type DailyChallenge,
@@ -16,7 +16,7 @@ import {
   replayGame,
   scoreGame,
 } from '@viralnet/engine';
-import { LEADERBOARD_STORE, type LeaderboardEntry, type LeaderboardStore, type SameGame } from './leaderboard.store.js';
+import { type GameReplay, LEADERBOARD_STORE, type LeaderboardEntry, type LeaderboardStore, type SameGame } from './leaderboard.store.js';
 
 export type { LeaderboardEntry } from './leaderboard.store.js';
 
@@ -112,6 +112,24 @@ export class LeaderboardService {
     return this.store.top(challenge.difficulty, 100, sameGame(challenge));
   }
 
+  /**
+   * One game with its moves, to watch it. The daily challenge of today stays closed for other
+   * players, because anybody could copy the best game. A game from before the rules or the numbers
+   * changed plays out differently now, so it is refused instead of shown wrong.
+   */
+  async replay(id: string, userId?: string): Promise<GameReplay> {
+    const game = await this.store.find(id);
+    if (!game) throw new NotFoundException('There is no such game');
+    const setup = { pathogenId: game.pathogen, originCityId: game.originCityId, difficulty: game.difficulty, seed: game.seed };
+    if (game.userId !== userId && isGameOf(dailyChallenge(dailyDate(new Date())), setup)) {
+      throw new ForbiddenException("Games of today's challenge can be watched from tomorrow");
+    }
+    if (!PATHOGENS.some((p) => p.id === game.pathogen) || !CITIES.some((c) => c.id === game.originCityId)) throw tooOld();
+    const again = replayGame({ ...setup, disease: getPathogen(game.pathogen) }, game.moves);
+    if (!again.ok || scoreGame(again.game).score !== game.score || again.game.world.day !== game.days) throw tooOld();
+    return game;
+  }
+
   /** All games of one player, newest first: the history on the profile. */
   mine(userId: string): Promise<LeaderboardEntry[]> {
     return this.store.listByUser(userId);
@@ -130,7 +148,11 @@ function sameGame(c: DailyChallenge): SameGame {
   return { pathogen: c.pathogenId, originCityId: c.originCityId, seed: c.seed };
 }
 
-function isGameOf(c: DailyChallenge, game: Submission): boolean {
+function tooOld(): GoneException {
+  return new GoneException('This game was played with older rules and can not be shown any more');
+}
+
+function isGameOf(c: DailyChallenge, game: Omit<Submission, 'moves'>): boolean {
   return (
     c.seed === game.seed &&
     c.pathogenId === game.pathogenId &&

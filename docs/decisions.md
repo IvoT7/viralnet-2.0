@@ -1,20 +1,19 @@
 # Decisions
 
-Every important decision about ViralNet 2.0, newest first. Add a row whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
+**New decisions don't go here any more.** Since 28 December 2026 every decision is its own file in [`docs/decisions/`](decisions), so two pull requests never write in the same place. This file keeps the older ones.
+
+Every important decision about ViralNet 2.0 until then, newest first. Add a file to `docs/decisions/` whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
 
 Format: **date — decision.** Why. *(Status)*
 
 ---
 
-### 2026-12-28 — Virus vs Ministry against the computer
-Built by Konstantin. The game needed two people with accounts, so somebody who opened the site alone could not try it.
-- **The computer plays by the same rules.** It runs on the server (`multiplayer/computer.ts`), sees the same game as a person and sends its moves through the same checks. It follows simple rules, with no AI service behind it.
-- **No account needed.** A guest's game is not saved and ends when they leave. Guests can use at most 40 of the 100 rooms, so they can't lock out the others.
-- **The difficulty means how hard it is for you.** The computer decides every 12, 6 or 2 days, and the Virus mutates sooner on a harder level. When you play the Virus, "hard" gives the Ministry the big budget and "easy" the small one. The numbers come from simulated games between different ways of playing.
-- **Games against the computer are on the profile, but don't count for the achievement** "win a Virus vs Ministry game".
-- **Changed for everybody: when the government falls, the Virus wins.** The Ministry could switch everything on, lose all trust around day 48 and win every time with about 619 points, because the game ended early with few deaths. It gets half of its score now.
-- **Known limit:** with measles and Disease X the Ministry can almost never win. The form says so. Changing it would mean changing the diseases or the measures for all modes.
-- **A lost connection:** players with an account and spectators come back into the game by themselves. *(Active)*
+### 2026-12-28 — Watching a leaderboard game, and continuing your own
+Built by Konstantin.
+- **Every game on the leaderboard can be watched** on the map, day by day, with pause, speed and a slider to jump to any day (`/command?replay=ID`, a link that can be shared). Nothing changed in the database: the seed and the moves were already saved, and the browser plays the game again with the engine.
+- **Other players' games of today's challenge can be watched from tomorrow.** Otherwise anybody could copy the best game of the day. In ordinary games every player gets another outbreak.
+- **A game from before a rule change is not shown.** The same moves would give another result now, so the server first plays the game itself and answers 410 when the score is different. This happens to old games whenever the engine, the diseases or the populations change.
+- **A game in the Command Center survives a refresh.** The browser saves the setup, the seed, the moves and the day, and plays them again. A finished game waits too, so somebody who has to log in first can still submit it. It is only in that browser, and only the last game is kept. *(Active)*
 
 ### 2026-12-28 — The website moves from Netlify to Render, next to the API
 - **Why:** Netlify's free plan gives 300 credits a month and every live update costs 15, so about 20 updates. We merged 21 pull requests in 10 days, the credits ran out on 27 December, and the live site stayed on PR 20 while `master` was at PR 23. New credits come only in the middle of January.

@@ -31,7 +31,12 @@
         <p class="challenge">
           <b>{{ 'daily.title' | t }}, {{ c.date | date: 'dd.MM.yyyy' }}:</b>
           {{ pathogenName(c.pathogenId) | loc }} · {{ cityName(c.originCityId) | loc }}.
-          <span class="muted">{{ 'daily.text' | t }}</span>
+          <span class="muted">
+            {{ 'daily.text' | t }}
+            @if (c.date === today) {
+              {{ 'replay.fromTomorrow' | t }}
+            }
+          </span>
         </p>
       }
 
@@ -53,6 +58,7 @@
               <th scope="col" class="num hide-sm">{{ 'end.deaths' | t }}</th>
               <th scope="col" class="hide-sm">{{ 'lead.game' | t }}</th>
               <th scope="col" class="hide-sm">{{ 'lead.date' | t }}</th>
+              <th scope="col"><span class="sr-only">{{ 'replay.title' | t }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +78,11 @@
                 <td class="num mono hide-sm">{{ e.deaths | num }}</td>
                 <td class="hide-sm">{{ pathogenName(e.pathogen) | loc }} · {{ cityName(e.originCityId) | loc }}</td>
                 <td class="mono hide-sm">{{ e.createdAt | date: 'dd.MM.yyyy' }}</td>
+                <td class="num">
+                  @if (canWatch(e)) {
+                    <a class="btn btn-sm" routerLink="/command" [queryParams]="{ replay: e.id }">{{ 'replay.watch' | t }}<span class="sr-only">: {{ e.displayName }}</span></a>
+                  }
+                </td>
               </tr>
             }
           </tbody>

@@ -104,6 +104,19 @@ describe('Leaderboard page (/leaderboard)', () => {
     http.verify();
   });
 
+  it("has a watch link for every game except other players' games of today's challenge", async () => {
+    const { seed, pathogenId: pathogen, originCityId, difficulty } = dailyChallenge(dailyDate(new Date()));
+    const today = { seed, pathogen, originCityId, difficulty };
+    const { fixture, http, el } = setup();
+    await settle(fixture);
+    http
+      .expectOne((r) => r.url.includes('difficulty=normal'))
+      .flush([entry('a', 'other', 'Ana', 820), { ...entry('b', 'other', 'Boris', 700), ...today }, { ...entry('c', 'me', 'Me', 600), ...today }]);
+    await settle(fixture);
+    const links = [...el.querySelectorAll('tbody a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/command?replay=a', '/command?replay=c']);
+  });
+
   it('asks for nothing when the site has no API', async () => {
     const { fixture, http, el } = setup('');
     await settle(fixture);
