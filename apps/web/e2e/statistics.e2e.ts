@@ -42,10 +42,11 @@ for (const [path, chart, token] of [
     await page.goto(path);
     await expect(page.locator(`${chart} canvas`).first()).toBeVisible();
     // The resize event comes before the charts get their new size, so this sees the moment in between.
-    const overflow = page.evaluate(
-      () => new Promise<number>((resolve) => addEventListener('resize', () => resolve(document.documentElement.scrollWidth - innerWidth), { once: true })),
-    );
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      addEventListener('resize', () => (root.dataset['overflow'] = String(Math.max(0, root.scrollWidth - innerWidth))), { once: true });
+    });
     await page.setViewportSize({ width: 390, height: 844 });
-    expect(await overflow).toBeLessThanOrEqual(0);
+    await expect(page.locator('html')).toHaveAttribute('data-overflow', '0');
   });
 }
