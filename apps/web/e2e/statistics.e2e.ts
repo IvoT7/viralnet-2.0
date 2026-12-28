@@ -25,3 +25,27 @@ test('the admin page shows the last 30 days as charts and as a table', async ({ 
   await expect(today.getByRole('cell').first()).not.toHaveText('0');
   await expectNoSidewaysScroll(page);
 });
+
+for (const [path, chart, token] of [
+  ['/admin', 'vn-activity-charts', 'E2E_ADMIN_TOKEN'],
+  ['/profile', 'vn-profile-stats', 'E2E_PLAYER_TOKEN'],
+] as const) {
+  test(`${path} is never wider than the screen, not even before a chart is drawn again`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await logIn(page, process.env[token]!);
+    // One game is not enough for the chart on the profile.
+    await page.route('**/api/leaderboard/mine', async (route) => {
+      const response = await route.fetch();
+      const [game] = (await response.json()) as { id: string }[];
+      await route.fulfill({ response, json: [game, { ...game, id: 'second' }] });
+    });
+    await page.goto(path);
+    await expect(page.locator(`${chart} canvas`).first()).toBeVisible();
+    // The resize event comes before the charts get their new size, so this sees the moment in between.
+    const overflow = page.evaluate(
+      () => new Promise<number>((resolve) => addEventListener('resize', () => resolve(document.documentElement.scrollWidth - innerWidth), { once: true })),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await overflow).toBeLessThanOrEqual(0);
+  });
+}

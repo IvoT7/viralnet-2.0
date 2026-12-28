@@ -88,7 +88,8 @@ export function gameStats(games: readonly Game[]): GameStats | null {
     }
   `,
   styles: `
-    :host { display: block; margin-bottom: 16px; }
+    /* A chart keeps its old width until it is drawn again; the page must not get wider meanwhile. */
+    :host { display: block; margin-bottom: 16px; overflow-x: clip; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
     .kpi-label, .kpi-sub { white-space: normal; }
     .kpi-sub { color: var(--text-2); }

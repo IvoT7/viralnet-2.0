@@ -118,7 +118,8 @@ export function dayBars(dates: readonly string[], series: readonly DaySeries[], 
     }
   `,
   styles: `
-    :host { display: block; margin-top: 18px; }
+    /* A chart keeps its old width until it is drawn again; the page must not get wider meanwhile. */
+    :host { display: block; margin-top: 18px; overflow-x: clip; }
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
     figure { margin: 0; min-width: 0; }
     figcaption { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
