@@ -567,7 +567,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'pdf.done': { mk: 'PDF извештајот е преземен', en: 'PDF report downloaded' },
   'pdf.failed': { mk: 'PDF извештајот не успеа', en: 'Could not create the PDF report' },
   'pdf.kind': { mk: 'Извештај од лабораторијата', en: 'Simulation Lab report' },
-  'pdf.subtitle': { mk: 'Создадено на {date} · viralnet-mk.netlify.app', en: 'Created on {date} · viralnet-mk.netlify.app' },
+  'pdf.subtitle': { mk: 'Создадено на {date} · viralnet-mk.onrender.com', en: 'Created on {date} · viralnet-mk.onrender.com' },
   'pdf.parameters': { mk: 'Параметри', en: 'Parameters' },
   'pdf.initialInfected': { mk: 'Почетно заразени', en: 'Initially infected' },
   'pdf.dayRange': { mk: 'ден {from} – {to}', en: 'day {from} – {to}' },

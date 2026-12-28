@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { corsOrigins, trustProxyHops } from './http-setup.js';
 
 describe('corsOrigins', () => {
@@ -26,6 +27,31 @@ describe('corsOrigins', () => {
       false,
     );
     expect(matches(origins, 'https://xviralnet-mk.netlify.app')).toBe(false);
+  });
+
+  it('allows the website and its pull request previews on Render, with the value from render.yaml', () => {
+    const yaml = readFileSync(
+      new URL('../../../render.yaml', import.meta.url),
+      'utf8',
+    );
+    const value = /key: CORS_ORIGINS\s+value: (\S+)/.exec(yaml)?.[1];
+    const origins = corsOrigins({ CORS_ORIGINS: value });
+    for (const allowed of [
+      'https://viralnet-mk.onrender.com',
+      'https://viralnet-mk-pr-24.onrender.com',
+      'https://viralnet-mk.netlify.app',
+      'https://deploy-preview-23--viralnet-mk.netlify.app',
+    ]) {
+      expect(matches(origins, allowed)).toBe(true);
+    }
+    for (const refused of [
+      'https://other-site.onrender.com',
+      'https://viralnet-mk-pr-24.evil.example',
+      'https://viralnet-mk-pr-24.evil.onrender.com',
+      'http://viralnet-mk.onrender.com',
+    ]) {
+      expect(matches(origins, refused)).toBe(false);
+    }
   });
 });
 
