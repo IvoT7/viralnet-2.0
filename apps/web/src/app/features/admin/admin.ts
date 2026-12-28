@@ -6,6 +6,7 @@ import { Auth, type Role, type User } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
+import { ActivityCharts, type ActivityDay } from './activity-charts';
 import { AdminPathogens } from './admin-pathogens';
 import { AdminRegions } from './admin-regions';
 
@@ -22,13 +23,15 @@ export interface Activity {
   games: Count;
   multiplayer: Count;
   achievements: { total: number };
+  /** Missing for a few minutes when the website is updated before the API. */
+  days?: ActivityDay[];
 }
 
 /** /admin (adminGuard): M6 Administration. Activity (FR-18), accounts and roles (FR-17), diseases and regions (FR-16). */
 @Component({
   selector: 'vn-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DatePipe, NumberPipe, AdminPathogens, AdminRegions],
+  imports: [TranslatePipe, DatePipe, NumberPipe, ActivityCharts, AdminPathogens, AdminRegions],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })

@@ -11,6 +11,7 @@ import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes'
 import { ToastService } from '../../shared/toast';
 import type { LeaderboardEntry } from '../command/leaderboard-api';
 import { ACHIEVEMENT_ICONS, AchievementsApi, type AchievementStatus } from './achievements-api';
+import { ProfileStats } from './profile-stats';
 import type { SavedScenario } from '../lab/scenario-api';
 import { ScenarioApi } from '../lab/scenario-api';
 
@@ -43,7 +44,7 @@ export interface PlayedGame {
 @Component({
   selector: 'vn-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe, DatePipe, LocalizedPipe, NumberPipe],
+  imports: [RouterLink, TranslatePipe, DatePipe, LocalizedPipe, NumberPipe, ProfileStats],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
   providers: [Diseases],

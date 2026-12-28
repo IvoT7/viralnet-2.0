@@ -152,7 +152,7 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await page.addInitScript((t) => localStorage.setItem('viralnet.token', t), playerToken());
       await page.goto('/profile');
       await expect(page.locator('.ach.earned').first()).toBeVisible();
-      await expect(page.getByText('My games')).toBeVisible();
+      await expect(page.locator('vn-profile-stats .kpi').first()).toBeVisible();
     },
   },
   {
@@ -172,6 +172,7 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await expect(page.locator('.kpi').first()).toBeVisible();
       await expect(page.getByRole('combobox').first()).toBeVisible();
       await expect(page.getByRole('cell', { name: /Skopje/ }).first()).toBeVisible();
+      await page.getByText('The numbers as a table').click();
     },
   },
   {
