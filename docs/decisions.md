@@ -13,6 +13,13 @@ Built by Konstantin.
 - **A game from before a rule change is not shown.** The same moves would give another result now, so the server first plays the game itself and answers 410 when the score is different. This happens to old games whenever the engine, the diseases or the populations change.
 - **A game in the Command Center survives a refresh.** The browser saves the setup, the seed, the moves and the day, and plays them again. A finished game waits too, so somebody who has to log in first can still submit it. It is only in that browser, and only the last game is kept. *(Active)*
 
+### 2026-12-28 — The website moves from Netlify to Render, next to the API
+- **Why:** Netlify's free plan gives 300 credits a month and every live update costs 15, so about 20 updates. We merged 21 pull requests in 10 days, the credits ran out on 27 December, and the live site stayed on PR 20 while `master` was at PR 23. New credits come only in the middle of January.
+- **Choice (Ivo):** a free static site on Ivo's Render account, in the same `render.yaml` as the API. Render has no price per update: the free workspace has 500 build minutes a month, and one build takes a minute or two. The new address is https://viralnet-mk.onrender.com.
+- **Not chosen:** a new Netlify site on Konstantin's account (the same 300 credits, so the same problem again), paying Netlify ($9 a month), and waiting for January.
+- **The website does not sleep.** Only the API does, because the website is static files on Render's CDN.
+- **The old address** https://viralnet-mk.netlify.app stays online and may still call the API, so old links and QR codes keep working, but it can show an older version. *(Active)*
+
 ### 2026-12-27 — Account settings
 Built by Konstantin. Until now nobody could change their name or password, or delete their account.
 - **`/profile/settings`** has three forms: the name, the password, and deleting the account. The last two ask for the current password, so nobody can do it on a computer you left open.
@@ -209,7 +216,7 @@ Claude Code works directly in the repo, runs tests and builds, and fits the bran
 ### 2026-12-17 — No server-side rendering (SSR) for now
 The app runs fully in the browser; nothing needs SSR yet. SSR stays a **future option**, e.g. for link previews when a scenario link is shared. *(Revisit in Phase 2–3 if link previews matter)*
 
-### 2026-12-17 — Host the frontend on Netlify (`viralnet-mk`), without the Angular Runtime plugin
+### 2026-12-17 — Host the frontend on Netlify (`viralnet-mk`), without the Angular Runtime plugin *(replaced 2026-12-28: Render)*
 - Live at https://viralnet-mk.netlify.app, built from `master` on every push.
 - Settings: build `npm run build -w @viralnet/web`, publish `apps/web/dist/web/browser`, package directory `apps/web`.
 - The Netlify **Angular Runtime** plugin was removed: in a monorepo it compares the publish folder relative to `apps/web` with Netlify's path relative to the repo root, so the build always fails. It only adds SSR, which we don't use. The app is still 100% Angular.

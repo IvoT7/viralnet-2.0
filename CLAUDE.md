@@ -27,7 +27,8 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
 ### Live links
-- **Live demo:** https://viralnet-mk.netlify.app (Netlify project `viralnet-mk`, team "IvoT7's team")
+- **Live demo:** https://viralnet-mk.onrender.com (Render static site `viralnet-mk`, Ivo's account, since 2026-12-28)
+- **Old site:** https://viralnet-mk.netlify.app (Netlify project `viralnet-mk`, team "IvoT7's team"): can be behind, see "Hosting / deploy" in §5
 - **Repo:** https://github.com/IvoT7/viralnet-2.0 — default branch **`master`**
 
 ---
@@ -44,7 +45,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | Tests | Vitest everywhere (engine, server, web), Supertest for the API, **Playwright** browser tests + **axe-core** accessibility checks (`apps/web/e2e/`) |
 | Monorepo | **npm workspaces** (no Nx, no pnpm) |
 | CI | GitHub Actions `.github/workflows/ci.yml` (Node 24) |
-| Hosting | **Netlify** (frontend). API on **Render** (free web service, `render.yaml`) + database on **Neon** (free PostgreSQL), both in Frankfurt. |
+| Hosting | **Render** (`render.yaml`): the website as a free static site, the API as a free web service in Frankfurt. Database on **Neon** (free PostgreSQL, Frankfurt). |
 | Auth | JWT (`@nestjs/jwt`, 7 days) + bcrypt (`bcryptjs`, 10 rounds), roles `user`/`admin`, `@nestjs/throttler` on login/register |
 | Real time | **Socket.IO** (`@nestjs/websockets` + `@nestjs/platform-socket.io` on the server, `socket.io-client` in the browser), namespace `/versus` |
 
@@ -61,7 +62,7 @@ viralnet/
 │   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
-│   │   ├── _redirects              Netlify SPA fallback: /*  /index.html  200   (do not delete)
+│   │   ├── _redirects              SPA fallback for the old Netlify site: /*  /index.html  200   (on Render: `routes` in render.yaml)
 │   │   ├── data/mk-region.geo.json Macedonia + neighbours + lakes (Natural Earth, public domain)
 │   │   ├── fonts/                  Inter TTF (OFL) for the PDF report (Cyrillic)
 │   │   └── favicon.svg
@@ -120,7 +121,7 @@ viralnet/
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
 ├── docs/                           specification.md, decisions.md, screenshots/
-├── .github/                        ci.yml, deploy-pages.yml (manual only, Netlify is the host), PR + issue templates, CODEOWNERS
+├── .github/                        ci.yml, deploy-pages.yml (manual only, Render is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
 └── README.md                       overview + "Angular concepts → where we used them" table
 ```
@@ -147,7 +148,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 123 unit + 33 API + 39 database, web 88, browser (Playwright) 117. Never lower it; add tests with new logic.
+Current test count: engine 56, server 124 unit + 33 API + 39 database, web 88, browser (Playwright) 117. Never lower it; add tests with new logic.
 
 ---
 
@@ -187,7 +188,7 @@ Current test count: engine 56, server 123 unit + 33 API + 39 database, web 88, b
 - `.env` is loaded with Node's built-in `process.loadEnvFile()` (no dotenv). Tables are snake_case (`@@map`), fields camelCase.
 - On start the API fills reference data: `pathogens` from the engine presets, `regions` + `region_links` from the engine cities (`regions/`), and `covid_daily` from `apps/server/data/covid/` when the table has no rows for the country (`covid/`). No manual seeding is needed on Render/Neon.
 - In Claude's cloud sandbox `prisma migrate dev` refuses to run (non-interactive). Create a migration with `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` into a new `prisma/migrations/<timestamp>_<name>/migration.sql`, then `prisma migrate deploy`.
-- Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part for Netlify previews) and `TRUST_PROXY` (proxy hops for `req.ip`, for hosts that need it). The login/register rate limit counts per visitor with `clientIp()` (`client-ip.ts`): the header named in `CLIENT_IP_HEADER` (on Render `cf-connecting-ip`, set by Cloudflare, can't be faked), otherwise `req.ip`. **Never rate-limit on `X-Forwarded-For` on Render:** Render and Cloudflare keep whatever the visitor puts there. Verified live (2026-12-21): the 11th wrong login gets 429 even with a faked `X-Forwarded-For`, and a faked `CF-Connecting-IP` gets 403 from Cloudflare. `/api/health` shows `clientIpFrom: "header"` when it works. To test the limit from Claude's cloud sandbox, send all requests over **one** connection (`curl … --next …`): the sandbox gets a new outgoing IP for every new connection.
+- Global HTTP setup lives in `http-setup.ts` (`configureHttp`): `/api` prefix, CORS (localhost always + `CORS_ORIGINS`, comma-separated, `*` = one host-name part (or a piece of it) for preview sites) and `TRUST_PROXY` (proxy hops for `req.ip`, for hosts that need it). The login/register rate limit counts per visitor with `clientIp()` (`client-ip.ts`): the header named in `CLIENT_IP_HEADER` (on Render `cf-connecting-ip`, set by Cloudflare, can't be faked), otherwise `req.ip`. **Never rate-limit on `X-Forwarded-For` on Render:** Render and Cloudflare keep whatever the visitor puts there. Verified live (2026-12-21): the 11th wrong login gets 429 even with a faked `X-Forwarded-For`, and a faked `CF-Connecting-IP` gets 403 from Cloudflare. `/api/health` shows `clientIpFrom: "header"` when it works. To test the limit from Claude's cloud sandbox, send all requests over **one** connection (`curl … --next …`): the sandbox gets a new outgoing IP for every new connection.
 
 ### Design
 - Dark "mission control" look. Use the tokens in `styles.css` (`--panel`, `--border`, `--accent`, `--brand`…) and the state colours from `core/theme.ts` (S blue, E amber, I red, R green, D grey, V purple). Reuse shared classes (`.btn`, `.panel`, `.kpi`, `.seg`, `.badge`) before writing new CSS.
@@ -199,14 +200,13 @@ Current test count: engine 56, server 123 unit + 33 API + 39 database, web 88, b
 - **Light and dark theme** (`core/color-scheme.ts`, Dec 2026). Dark is the default. Never hard-code dark-only colours (`#0a0f17`, `rgba(255,255,255,…)` hovers…) in page CSS: use the tokens (`--hover`, `--subtle`, `--input-bg`, `--track`, `--shadow`, `--bad-text`…), which `:root[data-theme='light']` in `styles.css` swaps. Charts get axis/grid/tooltip colours from `ChartText.colors` (`ColorScheme.chartColors()`), so their `computed` options rebuild when the theme changes. A part that must stay dark gets the class `.theme-dark` (landing hero). The Command Center follows the theme too (2026-12-23): its deck.gl map can't use CSS tokens, so its colours are in `MAP_COLORS` (`core/theme.ts`, one set per theme), read on every frame.
 
 ### Hosting / deploy
-- Netlify builds `npm run build -w @viralnet/web`, publishes `apps/web/dist/web/browser`, package directory `apps/web`.
-- The **Netlify "Angular Runtime" plugin was removed on purpose** (it has a monorepo bug and only adds SSR). Do not re-add it.
+- **Website on Render** (free static site, `render.yaml`, service `viralnet-mk`, since 2026-12-28): deploys `master` when `apps/web`, `packages/engine` or the dependencies change. Build `npm ci --include=dev && npm run build -w @viralnet/web`, publishes `apps/web/dist/web/browser`. The `/*` → `/index.html` rewrite in `routes` keeps deep links (`/lab`, `/command`) working after refresh. It never sleeps. PRs that change the website get a preview link (`viralnet-mk-pr-<number>.onrender.com`).
+- Render's free workspace has **500 build minutes and 5 GB of traffic a month**, shared by the website and the API. If they run out, builds (or the free services) stop until the next month.
+- **Old site on Netlify** (`viralnet-mk.netlify.app`): its free plan has 300 credits a month and one live update costs 15, so it stops publishing after about 20 updates. That happened on 2026-12-27 (stuck on PR 20). Don't rely on it for the newest version. Its settings: build `npm run build -w @viralnet/web`, publish `apps/web/dist/web/browser`, package directory `apps/web`, visibility **Public**, no "Angular Runtime" plugin (it has a monorepo bug and only adds SSR), deep links from `apps/web/public/_redirects`.
 - No server-side rendering for now. It is a **future option** (e.g. for link previews), not needed now.
-- Project visibility on Netlify must be **Public** (new Netlify projects start private).
-- `apps/web/public/_redirects` keeps deep links (`/lab`, `/command`) working after refresh.
 - **API on Render** (free, `render.yaml` Blueprint, service `viralnet-api`, region Frankfurt, deploys `master` when `apps/server`, `packages/engine` or dependencies change). Build `npm ci --include=dev && npm run build:server`, start `npm run start:server` (runs `prisma migrate deploy` first, because Render's pre-deploy command is paid-only). Free instances **sleep after 15 min**; the first request takes ~1 min, so open `/api/health` before a demo.
 - **Database on Neon** (free, Frankfurt), not Render Postgres (free Render databases are deleted after 30 days). Use the **direct** connection string (pooling off) as `DATABASE_URL`: Prisma migrations need a direct connection.
-- Render variables: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (generated by Render), `ADMIN_EMAILS`, `CORS_ORIGINS`, `CLIENT_IP_HEADER=cf-connecting-ip`. Netlify needs none: the API address is `apiUrl` in `apps/web/src/environments/environment.ts`.
+- Render variables: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` (generated by Render), `ADMIN_EMAILS`, `CORS_ORIGINS`, `CLIENT_IP_HEADER=cf-connecting-ip`. The website needs none: the API address is `apiUrl` in `apps/web/src/environments/environment.ts`.
 
 ---
 
@@ -242,7 +242,7 @@ Current test count: engine 56, server 123 unit + 33 API + 39 database, web 88, b
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
 | FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, multiplayer games, achievements, each with this week (Konstantin, 2026-12-23) |
 
-Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center, multiplayer and audience mode in game too: axe + keyboard tests in CI, Dec 2026), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web on Netlify + API on Render).
+Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center, multiplayer and audience mode in game too: axe + keyboard tests in CI, Dec 2026), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web + API on Render).
 
 ---
 
