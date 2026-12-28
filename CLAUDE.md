@@ -59,7 +59,8 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
+│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump),
+│   │                               guide (the first game; other tests start with it already seen), statistics (profile + admin charts)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              SPA fallback for the old Netlify site: /*  /index.html  200   (on Render: `routes` in render.yaml)
@@ -88,17 +89,19 @@ viralnet/
 │               ├── data/           /data real COVID-19 data: data.ts/html/css, covid-model.ts (API types, comparison scenario),
 │               │                   data-charts.ts (ECharts options), waves.ts (preset waves)
 │               ├── command/        command.ts/html/css, game.service.ts (game clock + news + recorded moves; also watches a leaderboard game and continues a saved one), saved-game.ts (localStorage), map-view.ts (deck.gl),
+│               │                   guide.ts (five cards in the first game, `viralnet.guide` in localStorage),
 │               │                   leaderboard-api.ts (submit a game, list URL)
 │               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
 │               ├── profile/        profile: saved scenarios + their server runs, your games (alone and multiplayer), achievements (httpResource);
+│               │                   profile-stats.ts (averages, score of each game, best per disease);
 │               │                   settings.ts = /profile/settings: name, password, delete the account;
 │               │                   achievements-api.ts (also used by the end screen for "new achievement" toasts)
 │               ├── multiplayer/    /multiplayer: Virus vs Ministry lobby, waiting room, live game (multiplayer.ts),
 │               │                   versus.service.ts (component-provided: the Socket.IO connection as signals)
 │               ├── audience/       /audience: big screen (audience-host.ts), /audience/:code: phones (audience-phone.ts, no map, no login),
 │               │                   audience.service.ts (component-provided Socket.IO connection, takes the seat back after a reconnect)
-│               └── admin/          /admin: activity tiles, users + roles (admin.ts), vn-admin-pathogens and
+│               └── admin/          /admin: activity tiles, activity-charts.ts (last 30 days), users + roles (admin.ts), vn-admin-pathogens and
 │                                   vn-admin-regions (table + typed reactive form each, admin-section.css)
 ├── apps/server/                    NestJS API (@viralnet/server)
 │   ├── prisma/schema.prisma         database model (12 tables from spec §7 + leaderboard_entries) + prisma/migrations/
@@ -215,7 +218,7 @@ The number of tests is not written here on purpose: that line caused a merge con
 - Never commit straight to **`master`**. Branch per task: `feat/…`, `fix/…`, `docs/…`, `refactor/…`.
 - Conventional Commits in English: `feat(lab): export results as PDF`, `fix(command): …`.
 - PR → CI green → **the other team member reviews and approves** → Squash and merge. Ivo uses **GitHub Desktop**.
-- **Docs without merge conflicts** (2026-12-28): a decision is a new file `docs/decisions/YYYY-MM-DD-short-name.md`; never add one to `docs/decisions.md`. Change `README.md` and this file only when no other PR is open. Otherwise write what has to change under "Docs to update" in your decision file, and the next docs change takes it over.
+- **Docs without merge conflicts** (2026-12-28): a decision is a new file `docs/decisions/YYYY-MM-DD-short-name.md`; never add one to `docs/decisions.md`. Change `README.md` and this file only when no other PR is open. Otherwise write what has to change under "Docs to update" in your decision file, and the next docs change takes it over and removes that section.
 - Every PR mentions the requirement it implements (`FR-07`) and closes its issue.
 - When you (Claude) finish a task: run `npm test` and `npm run build`, then summarise what changed and give a ready commit message.
 
@@ -226,7 +229,7 @@ The number of tests is not written here on purpose: that line caused a merge con
 | ID | Module | Requirement | Status |
 | --- | --- | --- | --- |
 | FR-01 | M1 Auth | Register/login with email + password (JWT), logout | ✅ built by Claude at Ivo's request (2026-12-18); owner Konstantin reviews and takes over; account settings: change name and password, delete the account (Konstantin, 2026-12-27) |
-| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 10 achievements (Konstantin, 2026-12-23), multiplayer games (2026-12-27) |
+| FR-02 | M1 Auth | Profile: simulation history, saved scenarios, achievements | ✅ saved scenarios with their server runs, your games, 10 achievements (Konstantin, 2026-12-23), multiplayer games (2026-12-27), statistics of your games (2026-12-28) |
 | FR-03 | M2 Lab | Scenario: pathogen (β/R₀, incubation, infectious period, IFR), population, initial infected | ✅ + share already immune at the start (`initialImmune`, Dec 2026) |
 | FR-04 | M2 Lab | Measures on a timeline (masks, distancing, schools, lockdown, vaccination) | ✅ |
 | FR-05 | M2 Lab | Many runs + uncertainty band | ✅ (5–200 runs, Web Worker) |
@@ -242,7 +245,7 @@ The number of tests is not written here on purpose: that line caused a merge con
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
 | FR-16 | M6 Admin | CRUD pathogens and regions | ✅ add/edit/delete your own; engine presets and cities are read-only (Konstantin, 2026-12-23); the games offer the added diseases, but not for the leaderboard (2026-12-27) |
 | FR-17 | M6 Admin | Manage users and roles | ✅ list users, change roles (not your own); the change counts at once (Konstantin, 2026-12-23) |
-| FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, multiplayer games, achievements, each with this week (Konstantin, 2026-12-23) |
+| FR-18 | M6 Admin | Activity overview | ✅ users, scenarios, server runs, games, multiplayer games, achievements, each with this week (Konstantin, 2026-12-23); new users and games per day (2026-12-28) |
 
 Non-functional: simulation in a Web Worker (✅), responsive (✅), MK/EN (✅) + light/dark theme (✅ Dec 2026), keyboard & WCAG AA (✅ on home, Lab, /data, login, register, leaderboard, profile, admin, multiplayer lobby and waiting room, Command Center, multiplayer and audience mode in game too: axe + keyboard tests in CI, Dec 2026), bcrypt + JWT + validation + rate limiting (✅ on auth), TypeScript + Vitest + Playwright + CI (✅ Dec 2026), deployed online (✅ web + API on Render).
 
@@ -301,7 +304,8 @@ Each person builds **both frontend and backend** of their modules, so each can b
 - ✅ Playwright browser tests in CI (Dec 2026). ✅ Accessibility pass on Ivo's and shared pages (Dec 2026), and on Konstantin's pages, with the Command Center in game and its end report (2026-12-26).
 - ✅ Performance pass (Dec 2026): no layout shift, ECharts loaded after the text, `robots.txt`. ✅ README and screenshots of Ivo's and shared pages; `command.png` and `end-screen.png` were retaken on 2026-12-26 and `multiplayer.png` was added (Konstantin).
 - ✅ The footer says "Version 1.0" (`footer.version` in `dictionary.ts`, 2026-12-26). Release `v1.0.0` is on GitHub (2026-12-27).
-- ✅ Version 1.1 (2026-12-27): audience mode, the daily challenge, multiplayer games on the profile. Last step after the merge: create the GitHub Release `v1.1.0` (a label only; it deploys nothing). For a new version change `footer.version` in `dictionary.ts` and `version` in the root `package.json` (then run `npm install`, so the lockfile follows).
+- ✅ Version 1.1 (2026-12-27): audience mode, the daily challenge, multiplayer games on the profile. Release `v1.1.0` is on GitHub.
+- ✅ Version 1.2 (2026-12-28): playing against the computer, watching leaderboard games, the guide, account settings, admin charts, profile statistics, the website on Render. Last step after the merge: create the GitHub Release `v1.2.0` (a label only; it deploys nothing). For a new version change `footer.version` in `dictionary.ts` and `version` in the root `package.json` (then run `npm install`, so the lockfile follows).
 - No presentation is planned (§10). If the professor asks for one: start with the real COVID curve for Macedonia → live demo → audience mode with the whole room → architecture → who built what. Keep a backup video.
 
 ---
