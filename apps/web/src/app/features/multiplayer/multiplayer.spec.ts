@@ -27,8 +27,9 @@ class FakeVersus {
   readonly side = signal<'ministry' | 'virus' | null>(null);
   readonly news = signal([]);
   readonly isHost = signal(false);
+  readonly lost = signal(false);
   readonly calls: [string, unknown][] = [];
-  create = async (setup: unknown, side: unknown) => (this.calls.push(['create', { setup, side }]), { ok: true as const });
+  create = async (setup: unknown, side: unknown, computer: unknown) => (this.calls.push(['create', { setup, side, computer }]), { ok: true as const });
   join = async (code: string) => (this.calls.push(['join', code]), { ok: true as const });
   watch = async (code: string) => (this.calls.push(['watch', code]), { ok: true as const });
   start = async () => ({ ok: true as const });
@@ -44,6 +45,7 @@ function runningState(): RoomState {
     setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' },
     hostSide: 'ministry',
     seats: { ministry: { name: 'Ana', connected: true }, virus: { name: 'Boris', connected: true } },
+    computer: null,
     spectators: 0,
     game: {
       day: 25,
@@ -93,15 +95,49 @@ describe('Virus vs Ministry page (/multiplayer)', () => {
     fixture.detectChanges();
     button(el, 'Create a room').click();
     await fixture.whenStable();
-    expect(fake.calls).toEqual([['create', { setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' }, side: 'virus' }]]);
+    expect(fake.calls).toEqual([['create', { setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' }, side: 'virus', computer: false }]]);
   });
 
-  it('fills in the code from an invite link, and guests can only watch', async () => {
+  it('plays against the computer, also without an account', async () => {
+    const { fixture, fake, el } = setup(false);
+    expect(button(el, 'Create a room')).toBeUndefined();
+    button(el, 'Hard').click();
+    fixture.detectChanges();
+    button(el, 'Play against the computer').click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['create', { setup: { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'hard' }, side: 'ministry', computer: true }]]);
+
+    const state = runningState();
+    state.computer = 'virus';
+    state.seats = { ministry: { name: '', connected: true }, virus: { name: '', connected: true } };
+    state.history = [{ day: 6, side: 'virus', name: '', action: { type: 'outbreak', cityId: 'ohrid' } }];
+    fake.state.set(state);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Ministry · Guest');
+    expect(el.textContent).toContain('Virus · Computer');
+    expect(el.querySelector('.history')?.textContent).toContain('Computer: outbreak in Ohrid');
+  });
+
+  it('lets a player with an account choose the opponent, and warns about the fastest diseases', () => {
+    const { fixture, el } = setup();
+    expect(el.textContent).not.toContain('almost always wins');
+    button(el, 'Computer').click();
+    fixture.detectChanges();
+    expect(button(el, 'Computer').getAttribute('aria-pressed')).toBe('true');
+    expect(button(el, 'Play against the computer')).toBeDefined();
+    const disease = el.querySelector('select')!;
+    disease.value = 'measles';
+    disease.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(el.textContent).toContain('almost always wins');
+  });
+
+  it('fills in the code from an invite link, and guests can watch', async () => {
     const { fixture, fake, el } = setup(false);
     fixture.componentRef.setInput('code', 'abcde');
     fixture.detectChanges();
     expect(el.querySelector<HTMLInputElement>('.code-input')!.value).toBe('ABCDE');
-    expect(button(el, 'Play')).toBeUndefined();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Play')).toBe(false);
     expect(el.textContent).toContain('Log in to play');
     button(el, 'Watch').click();
     await fixture.whenStable();

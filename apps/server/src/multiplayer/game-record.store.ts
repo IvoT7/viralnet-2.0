@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-export type GameMode = 'versus' | 'audience';
+export type GameMode = 'versus' | 'computer' | 'audience';
 
 /**
  * A finished or running multiplayer game as it is kept in the database: `game_sessions` (its mode),
  * `game_players` (side and score) and `game_events` (one row per move, or per vote count).
- * An audience game has one player, its host: the mayors play without an account.
+ * An audience game has one player, its host: the mayors play without an account. A game against the
+ * computer has one player too.
  */
 export interface GameRecord {
   id: string;

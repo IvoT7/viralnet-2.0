@@ -1,6 +1,8 @@
 # Decisions
 
-Every important decision about ViralNet 2.0, newest first. Add a row whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
+**New decisions don't go here any more.** Since 28 December 2026 every decision is its own file in [`docs/decisions/`](decisions), so two pull requests never write in the same place. This file keeps the older ones.
+
+Every important decision about ViralNet 2.0 until then, newest first. Add a file to `docs/decisions/` whenever the team decides something that changes the plan, the stack or the scope — whether it was decided in a meeting, in Claude Code or in the Claude Project chat.
 
 Format: **date — decision.** Why. *(Status)*
 

@@ -1,6 +1,6 @@
-import { getPathogen, VIRUS_RULES } from '@viralnet/engine';
+import { DIFFICULTIES, getPathogen, VIRUS_RULES } from '@viralnet/engine';
 import { InMemoryGameRecordStore } from './game-record.store.js';
-import { parseAction, parseSetup, RoomManager, type RoomState } from './rooms.js';
+import { MAX_GUEST_ROOMS, parseAction, parseSetup, RoomManager, type RoomState } from './rooms.js';
 
 const setup = { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' };
 const ana = { id: 'u-ana', displayName: 'Ana' };
@@ -156,6 +156,50 @@ describe('RoomManager (Virus vs Ministry)', () => {
     rooms.start(code, ana.id);
     expect(updates.at(-1)?.game?.r0).toBe(9);
     rooms.stopAll();
+  });
+
+  it('plays a whole game against the computer and saves it with one player', async () => {
+    const { rooms, store } = setupRooms();
+    const code = rooms.create(ana, setup, 'ministry', undefined, true);
+    expect(rooms.state(code)).toMatchObject({ computer: 'virus', seats: { ministry: { name: 'Ana' }, virus: { name: '', connected: true } } });
+    expect(() => rooms.join(code, boris)).toThrow('full');
+    rooms.start(code, ana.id);
+    await flush();
+    rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' });
+    vi.advanceTimersByTime(DAY_MS * 200);
+    await flush();
+    const state = rooms.state(code);
+    expect(state.status).toBe('finished');
+    expect(state.history.some((h) => h.side === 'virus' && h.action.type === 'mutate')).toBe(true);
+    const record = await store.find(store.ids[0]);
+    expect(record).toMatchObject({ mode: 'computer', status: 'finished', players: [{ userId: ana.id, side: 'ministry', score: state.result!.ministry }] });
+  });
+
+  it('gives the Ministry the hard start when you are the Virus and choose easy', () => {
+    const { rooms } = setupRooms();
+    const code = rooms.create(ana, { ...setup, difficulty: 'easy' }, 'virus', undefined, true);
+    rooms.start(code, ana.id);
+    expect(rooms.state(code).game?.startBudget).toBe(DIFFICULTIES.hard.budget);
+    rooms.stopAll();
+  });
+
+  it('lets a guest play only against the computer, without saving, until they leave', async () => {
+    const { rooms, store } = setupRooms();
+    const guest = { id: 'guest:1', displayName: '', guest: true };
+    expect(() => rooms.create(guest, setup, 'virus')).toThrow('login');
+    const code = rooms.create(guest, setup, 'virus', undefined, true);
+    rooms.start(code, guest.id);
+    await flush();
+    rooms.act(code, guest.id, { type: 'outbreak', cityId: 'ohrid' });
+    vi.advanceTimersByTime(DAY_MS * 5);
+    expect(rooms.state(code).game?.day).toBe(5);
+    expect(store.ids).toEqual([]);
+    rooms.disconnect(code, '1', guest.id);
+    expect(rooms.size).toBe(0);
+
+    for (let i = 0; i < MAX_GUEST_ROOMS; i++) rooms.create({ ...guest, id: `guest:${i}` }, setup, 'virus', undefined, true);
+    expect(() => rooms.create(guest, setup, 'virus', undefined, true)).toThrow('too_many_rooms');
+    expect(rooms.create(ana, setup, 'virus')).toMatch(/^[A-Z]{5}$/);
   });
 
   it('reads only known moves and setups', () => {

@@ -78,7 +78,7 @@ describe('Virus vs Ministry over Socket.IO (e2e)', () => {
     const watching = waitFor(guest, (s) => s.status === 'lobby');
     expect(await guest.emitWithAck('watch', { code })).toMatchObject({ ok: true, side: null });
     expect((await watching).seats).toEqual({ ministry: { name: 'Ана', connected: true }, virus: { name: 'Борис', connected: true } });
-    expect(await guest.emitWithAck('act', { type: 'policy', policyId: 'masks' })).toEqual({ ok: false, error: 'login' });
+    expect(await guest.emitWithAck('act', { type: 'policy', policyId: 'masks' })).toEqual({ ok: false, error: 'not_player' });
 
     expect(await boris.emitWithAck('start')).toEqual({ ok: false, error: 'not_host' });
     const finished = waitFor(guest, (s) => s.status === 'finished');
@@ -104,6 +104,18 @@ describe('Virus vs Ministry over Socket.IO (e2e)', () => {
       won: end.result!.winner === 'ministry',
     });
     await request(app.getHttpServer()).get('/api/multiplayer/mine').expect(401);
+  }, 30_000);
+
+  it('lets a guest play a whole game against the computer', async () => {
+    const guest = await connect();
+    const setup = { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'hard' };
+    const finished = waitFor(guest, (s) => s.status === 'finished');
+    expect(await guest.emitWithAck('create', { setup, side: 'ministry', computer: true })).toMatchObject({ ok: true, side: 'ministry' });
+    expect(await guest.emitWithAck('act', { type: 'policy', policyId: 'masks' })).toEqual({ ok: true });
+    const end = await finished;
+    expect(end).toMatchObject({ computer: 'virus', seats: { ministry: { name: '' }, virus: { name: '' } } });
+    expect(end.history.some((h) => h.side === 'virus')).toBe(true);
+    expect(end.result!.ministry + end.result!.virus).toBe(1000);
   }, 30_000);
 
   it('tells you when a room does not exist', async () => {

@@ -478,6 +478,7 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'profile.won': { mk: 'Победа', en: 'Won' },
   'profile.lost': { mk: 'Пораз', en: 'Lost' },
   'profile.against': { mk: 'против {name}', en: 'against {name}' },
+  'profile.computer': { mk: 'компјутерот', en: 'the computer' },
   'profile.gone': { mk: 'избришан играч', en: 'a deleted player' },
   'profile.voters': { mk: 'најмногу гласачи: {count}', en: 'most voters: {count}' },
   'profile.runs': { mk: 'Извршувања на серверот', en: 'Server runs' },
@@ -773,8 +774,8 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'end.trust': { mk: 'Доверба', en: 'Trust' },
   'mp.eyebrow': { mk: 'Multiplayer · во живо', en: 'Multiplayer · live' },
   'mp.sub': {
-    mk: 'Двајца играчи, една епидемија. Министерството ги брани градовите со мерки, вирусот се шири и мутира. Серверот ја води играта, никој не може да мами.',
-    en: 'Two players, one epidemic. The Ministry protects the cities with measures, the Virus spreads and mutates. The server runs the game, so nobody can cheat.',
+    mk: 'Играј со пријател или против компјутерот. Министерството ги брани градовите со мерки, вирусот се шири и мутира. Серверот ја води играта, никој не може да мами.',
+    en: 'Play with a friend or against the computer. The Ministry protects the cities with measures, the Virus spreads and mutates. The server runs the game, so nobody can cheat.',
   },
   'mp.noServer': {
     mk: 'Multiplayer бара сервер, а оваа верзија нема.',
@@ -782,7 +783,27 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   },
   'mp.audienceHint': { mk: 'Имаш цела сала луѓе?', en: 'Got a whole room of people?' },
   'mp.newGame': { mk: 'Нова игра', en: 'New game' },
-  'mp.loginToPlay': { mk: 'За да играш, најави се.', en: 'Log in to play.' },
+  'mp.loginToPlay': {
+    mk: 'За да играш со други луѓе и да ти се зачуваат игрите, најави се.',
+    en: 'Log in to play with other people and to save your games.',
+  },
+  'mp.opponent': { mk: 'Противник', en: 'Opponent' },
+  'mp.person': { mk: 'Друг играч', en: 'Another player' },
+  'mp.computer': { mk: 'Компјутер', en: 'Computer' },
+  'mp.guest': { mk: 'Гостин', en: 'Guest' },
+  'mp.computerHint': {
+    mk: 'Колку е потешко, толку побрзо и поумно игра компјутерот.',
+    en: 'The harder it is, the faster and smarter the computer plays.',
+  },
+  'mp.tooFast': {
+    mk: 'Оваа болест се шири толку брзо што вирусот скоро секогаш победува.',
+    en: 'This disease spreads so fast that the Virus almost always wins.',
+  },
+  'mp.startComputer': { mk: 'Играј против компјутерот', en: 'Play against the computer' },
+  'mp.lost': {
+    mk: 'Врската се прекина и играта не може да продолжи.',
+    en: 'The connection was lost and the game can not go on.',
+  },
   'mp.yourSide': { mk: 'Твојата страна', en: 'Your side' },
   'mp.side.ministry': { mk: 'Министерство', en: 'Ministry' },
   'mp.side.virus': { mk: 'Вирус', en: 'Virus' },

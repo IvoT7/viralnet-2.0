@@ -15,12 +15,25 @@
     <div class="lobby">
       <section class="panel panel-pad" aria-labelledby="mp-new">
         <h2 id="mp-new" class="panel-title">{{ 'mp.newGame' | t }}</h2>
-        @if (!auth.isLoggedIn()) {
-          <p class="muted">
-            {{ 'mp.loginToPlay' | t }}
-            <a routerLink="/login" [queryParams]="{ returnUrl: '/multiplayer' }">{{ 'nav.login' | t }}</a>
-          </p>
-        } @else {
+          <div class="field">
+            <span class="field-row" id="mp-opponent">{{ 'mp.opponent' | t }}</span>
+            @if (auth.isLoggedIn()) {
+              <div class="seg" role="group" aria-labelledby="mp-opponent">
+                <button type="button" [class.on]="!computer()" [attr.aria-pressed]="!computer()" (click)="chooseOpponent(false)">
+                  {{ 'mp.person' | t }}
+                </button>
+                <button type="button" [class.on]="computer()" [attr.aria-pressed]="computer()" (click)="chooseOpponent(true)">
+                  {{ 'mp.computer' | t }}
+                </button>
+              </div>
+            } @else {
+              <b>{{ 'mp.computer' | t }}</b>
+              <span class="faint-ok small">
+                {{ 'mp.loginToPlay' | t }}
+                <a routerLink="/login" [queryParams]="{ returnUrl: '/multiplayer' }">{{ 'nav.login' | t }}</a>
+              </span>
+            }
+          </div>
           <div class="form-grid">
             <label class="field">
               <span class="field-row">{{ 'cmd.chooseDisease' | t }}</span>
@@ -48,6 +61,9 @@
                 </button>
               }
             </div>
+            @if (computer()) {
+              <span class="faint-ok small">{{ 'mp.computerHint' | t }}</span>
+            }
           </div>
           <div class="field">
             <span class="field-row" id="mp-side">{{ 'mp.yourSide' | t }}</span>
@@ -60,8 +76,12 @@
             </div>
             <span class="faint-ok small">{{ 'mp.sideHint.' + side() | t }}</span>
           </div>
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="create()">{{ 'mp.create' | t }}</button>
-        }
+          @if (tooFast()) {
+            <p class="faint-ok small too-fast" role="status">⚠️ {{ 'mp.tooFast' | t }}</p>
+          }
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="create()">
+            {{ (computer() ? 'mp.startComputer' : 'mp.create') | t }}
+          </button>
       </section>
 
       <section class="panel panel-pad" aria-labelledby="mp-join">
@@ -187,7 +207,7 @@
         <div class="side-panels">
           <section class="panel panel-pad" [class.mine]="myRole() === 'ministry'">
             <h2 class="panel-title">
-              {{ 'mp.side.ministry' | t }} · {{ s.seats.ministry?.name }}
+              {{ 'mp.side.ministry' | t }} · {{ playerName('ministry', s.seats.ministry?.name) }}
               @if (s.seats.ministry && !s.seats.ministry.connected) {
                 <span class="badge badge-muted">{{ 'mp.offline' | t }}</span>
               }
@@ -210,7 +230,7 @@
 
           <section class="panel panel-pad" [class.mine]="myRole() === 'virus'">
             <h2 class="panel-title">
-              {{ 'mp.side.virus' | t }} · {{ s.seats.virus?.name }}
+              {{ 'mp.side.virus' | t }} · {{ playerName('virus', s.seats.virus?.name) }}
               @if (s.seats.virus && !s.seats.virus.connected) {
                 <span class="badge badge-muted">{{ 'mp.offline' | t }}</span>
               }

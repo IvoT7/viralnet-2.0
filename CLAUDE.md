@@ -1,7 +1,7 @@
 # CLAUDE.md — ViralNet 2.0
 
 Read this first in every session. It is the single source of truth for how this project works.
-Important decisions and their reasons are in `docs/decisions.md`; the approved specification is in `docs/specification.md` (Macedonian).
+Important decisions and their reasons are in `docs/decisions/` (one file each, since 2026-12-28) and `docs/decisions.md` (the older ones); the approved specification is in `docs/specification.md` (Macedonian).
 
 ---
 
@@ -22,7 +22,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | --- | --- | --- |
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
-| **Multiplayer "Virus vs Ministry"** (1v1 in real time, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
+| **Multiplayer "Virus vs Ministry"** (1v1 in real time or against the computer, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
 | **Audience mode** (whole classroom joins by QR) | `/audience` | ✅ working (Dec 2026) |
 | **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
@@ -112,6 +112,7 @@ viralnet/
 │             achievements/ (FR-02: 10 rules from games, multiplayer games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             admin/ (M6: GET /admin/activity, PathogenStore + RegionStore CRUD under /admin/…, engine rows read-only),
 │             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables, GET /multiplayer/mine;
+│                          computer.ts = the computer player (guests can play it too, their games are not saved);
 │                          audience mode: AudienceGateway on /audience + AudienceManager; socket-common.ts is shared by both gateways),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
@@ -120,7 +121,7 @@ viralnet/
 │   └── src/  rng, types, pathogens, interventions, seir, ensemble, cities, world, game, versus, audience, daily, fit (β from real data), *.spec.ts
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
-├── docs/                           specification.md, decisions.md, screenshots/
+├── docs/                           specification.md, decisions/ (new decisions, one file each), decisions.md (older ones), screenshots/
 ├── .github/                        ci.yml, deploy-pages.yml (manual only, Render is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
 └── README.md                       overview + "Angular concepts → where we used them" table
@@ -148,7 +149,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 124 unit + 33 API + 39 database, web 88, browser (Playwright) 117. Never lower it; add tests with new logic.
+The number of tests is not written here on purpose: that line caused a merge conflict in almost every PR. The commands above print it. Never remove a test to make a change pass; add tests with new logic.
 
 ---
 
@@ -214,6 +215,7 @@ Current test count: engine 56, server 124 unit + 33 API + 39 database, web 88, b
 - Never commit straight to **`master`**. Branch per task: `feat/…`, `fix/…`, `docs/…`, `refactor/…`.
 - Conventional Commits in English: `feat(lab): export results as PDF`, `fix(command): …`.
 - PR → CI green → **the other team member reviews and approves** → Squash and merge. Ivo uses **GitHub Desktop**.
+- **Docs without merge conflicts** (2026-12-28): a decision is a new file `docs/decisions/YYYY-MM-DD-short-name.md`; never add one to `docs/decisions.md`. Change `README.md` and this file only when no other PR is open. Otherwise write what has to change under "Docs to update" in your decision file, and the next docs change takes it over.
 - Every PR mentions the requirement it implements (`FR-07`) and closes its issue.
 - When you (Claude) finish a task: run `npm test` and `npm run build`, then summarise what changed and give a ready commit message.
 
@@ -234,7 +236,7 @@ Current test count: engine 56, server 124 unit + 33 API + 39 database, web 88, b
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
 | FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game; any game on the list can be watched, `/command?replay=ID` (2026-12-28) |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ✅ 5-letter code + invite link `/multiplayer?code=` (Konstantin, 2026-12-23) |
-| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23) |
+| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23); you can also play against the computer, without an account too (2026-12-28) |
 | FR-13 | M4 Multi | Spectators and move history | ✅ watch with the code (guests too), move history, saved in `game_events` (Konstantin, 2026-12-23) |
 | FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |

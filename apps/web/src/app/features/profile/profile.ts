@@ -26,14 +26,14 @@ export interface ScenarioRunRecord {
 /** One finished multiplayer game, as GET /api/multiplayer/mine returns it (apps/server/src/multiplayer/played-games.ts). */
 export interface PlayedGame {
   id: string;
-  mode: 'versus' | 'audience';
+  mode: 'versus' | 'computer' | 'audience';
   pathogen: string | null;
   createdAt: string;
   side: 'ministry' | 'virus';
   score: number;
   /** null in audience mode. */
   won: boolean | null;
-  /** The other player's name; null in audience mode or when that account is gone. */
+  /** The other player's name; null in audience mode, for the computer and when that account is gone. */
   opponent: string | null;
   /** Audience mode: the most people who voted in one count. */
   voters: number | null;

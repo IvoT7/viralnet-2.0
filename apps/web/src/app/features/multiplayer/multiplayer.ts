@@ -60,6 +60,11 @@ export class Multiplayer {
   protected readonly originId = signal('skopje');
   protected readonly difficulty = signal<Difficulty>('normal');
   protected readonly side = signal<Side>('ministry');
+  private readonly wantsComputer = signal(false);
+  /** Without an account you can only play against the computer. */
+  protected readonly computer = computed(() => this.wantsComputer() || !this.auth.isLoggedIn());
+  /** From this R₀ the Ministry has almost no chance, whatever it does (measles, Disease X). */
+  protected readonly tooFast = computed(() => (this.diseases.find(this.pathogenId())?.r0 ?? 0) >= 4.5);
   protected readonly joinCode = signal('');
   protected readonly busy = signal(false);
   /** The city the Virus picked, on the map or in the list (a keyboard can't click the map). */
@@ -84,15 +89,21 @@ export class Multiplayer {
       if (this.finished()) window.scrollTo(0, 0);
     });
     effect(() => {
+      if (this.versus.lost()) this.toast.show(this.i18n.t('mp.lost'), 'danger', 6000);
+    });
+    effect(() => {
       const code = this.code();
       if (code) this.joinCode.set(code.toUpperCase().slice(0, 5));
     });
   }
 
+  protected chooseOpponent(computer: boolean): void {
+    this.wantsComputer.set(computer);
+  }
+
   protected async create(): Promise<void> {
-    await this.run(() =>
-      this.versus.create({ pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() }, this.side()),
-    );
+    const setup = { pathogenId: this.pathogenId(), originCityId: this.originId(), difficulty: this.difficulty() };
+    await this.run(() => this.versus.create(setup, this.side(), this.computer()));
   }
 
   protected async join(): Promise<void> {
@@ -156,7 +167,12 @@ export class Multiplayer {
         : a.type === 'outbreak'
           ? this.i18n.t('mp.h.outbreak', { city: this.i18n.pick(this.cityName(a.cityId)) })
           : this.i18n.t('mp.h.mutate', { variant: this.i18n.t(`variant.${a.kind}`) });
-    return `${h.name}: ${what}`;
+    return `${this.playerName(h.side, h.name)}: ${what}`;
+  }
+
+  /** The computer and guests have no name on the server, so it is written here in the right language. */
+  protected playerName(side: Side, name: string | undefined): string {
+    return this.state()?.computer === side ? this.i18n.t('mp.computer') : name || this.i18n.t('mp.guest');
   }
 
   protected cityName(id: string) {

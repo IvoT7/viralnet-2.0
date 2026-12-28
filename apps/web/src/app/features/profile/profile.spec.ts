@@ -157,10 +157,13 @@ describe('Profile page (/profile)', () => {
       { ...game, id: 'a', mode: 'audience', score: 700, won: null, voters: 28 },
       { ...game, id: 'b', mode: 'versus', score: 640, won: true, opponent: 'Ivo' },
       { ...game, id: 'c', mode: 'versus', side: 'virus', score: 360, won: false },
+      { ...game, id: 'd', mode: 'computer', score: 610, won: true },
     ]);
     await settle(fixture);
     const rows = [...el.querySelectorAll('.game')].map((r) => r.textContent!.replace(/\s+/g, ' '));
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
+    expect(rows[3]).toContain('Won against the computer');
+    expect(rows[3]).toContain('Ministry');
     expect(rows[0]).toContain('Audience mode');
     expect(rows[0]).toContain('most voters: 28');
     expect(rows[1]).toContain('Won against Ivo');

@@ -74,6 +74,19 @@ describe('Virus vs Ministry (FR-12)', () => {
     expect(score.winner).toBe(score.ministry >= score.virus ? 'ministry' : 'virus');
   });
 
+  it('gives the win to the Virus when the government falls, so losing on purpose does not pay', () => {
+    const v = createVersus(config);
+    for (const policyId of ['lockdown', 'masks', 'distancing', 'schools', 'travel'] as const) {
+      applyVersusAction(v, { side: 'ministry', type: 'policy', policyId });
+    }
+    playUntil(v, 999);
+    expect(v.game.endReason).toBe('trust');
+    expect(v.game.world.day).toBeLessThan(60);
+    const score = scoreVersus(v);
+    expect(score.winner).toBe('virus');
+    expect(score.ministry + score.virus).toBe(1000);
+  });
+
   it('an active Virus does better than a passive one against the same Ministry', () => {
     const passive = createVersus(config);
     const active = createVersus(config);

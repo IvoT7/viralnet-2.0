@@ -141,7 +141,7 @@
                 } @else {
                   <span class="name">
                     <span [class.won]="g.won" [class.lost]="!g.won">{{ (g.won ? 'profile.won' : 'profile.lost') | t }}</span>
-                    {{ 'profile.against' | t: { name: g.opponent ?? ('profile.gone' | t) } }}
+                    {{ 'profile.against' | t: { name: g.opponent ?? ((g.mode === 'computer' ? 'profile.computer' : 'profile.gone') | t) } }}
                   </span>
                 }
                 <span class="meta mono">
@@ -149,7 +149,7 @@
                   @if (diseases.find(g.pathogen ?? ''); as p) {
                     · {{ p.name | loc }}
                   }
-                  @if (g.mode === 'versus') {
+                  @if (g.mode !== 'audience') {
                     · {{ 'mp.side.' + g.side | t }}
                   } @else {
                     · {{ 'profile.voters' | t: { count: g.voters ?? 0 } }}

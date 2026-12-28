@@ -33,10 +33,12 @@ describe('achievement rules', () => {
     expect(has([game({ livesSaved: 999 })])).not.toContain('lives_1000');
     expect(has([], 1)).toEqual(['first_scenario']);
     expect(has([], 5)).toEqual(['first_scenario', 'five_scenarios']);
-    expect(has([], 0, [{ won: true, voters: null }])).toEqual(['versus_win']);
-    expect(has([], 0, [{ won: false, voters: null }])).toEqual([]);
-    expect(has([], 0, [{ won: null, voters: 10 }])).toEqual(['full_room']);
-    expect(has([], 0, [{ won: null, voters: 9 }])).toEqual([]);
+    expect(has([], 0, [{ mode: 'versus', won: true, voters: null }])).toEqual(['versus_win']);
+    expect(has([], 0, [{ mode: 'versus', won: false, voters: null }])).toEqual([]);
+    // Winning against the computer is practice.
+    expect(has([], 0, [{ mode: 'computer', won: true, voters: null }])).toEqual([]);
+    expect(has([], 0, [{ mode: 'audience', won: null, voters: 10 }])).toEqual(['full_room']);
+    expect(has([], 0, [{ mode: 'audience', won: null, voters: 9 }])).toEqual([]);
   });
 
   it('needs a game with every disease for all_diseases', () => {

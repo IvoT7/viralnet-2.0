@@ -40,6 +40,9 @@
   align-items: center;
   gap: 8px;
 }
+.too-fast {
+  margin: 0 0 14px;
+}
 .code-input {
   font-size: 22px;
   letter-spacing: 0.3em;

@@ -3,6 +3,7 @@ import {
   applyVersusAction,
   CITIES,
   compliance,
+  createRng,
   createVersus,
   dailyCost,
   DIFFICULTIES,
@@ -15,6 +16,7 @@ import {
   PATHOGENS,
   POLICIES,
   type PolicyId,
+  type Rng,
   scoreVersus,
   type Side,
   stepVersus,
@@ -23,6 +25,7 @@ import {
   type VersusState,
 } from '@viralnet/engine';
 import { randomInt } from 'node:crypto';
+import { computerMove } from './computer.js';
 import type { GameRecordStore } from './game-record.store.js';
 import { newCode } from './room-code.js';
 
@@ -30,6 +33,8 @@ import { newCode } from './room-code.js';
 export interface RoomUser {
   id: string;
   displayName: string;
+  /** Somebody without an account. They can only play against the computer, and the game is not saved. */
+  guest?: boolean;
 }
 
 export interface RoomSetup {
@@ -48,6 +53,7 @@ export type ClientAction =
 export interface HistoryEntry {
   day: number;
   side: Side;
+  /** Empty for the computer and for a guest: the website has those words in both languages. */
   name: string;
   action: ClientAction;
   /** For a measure: true when it was switched on, false when off. */
@@ -87,6 +93,12 @@ interface Room {
   seed: number;
   hostId: string;
   seats: Record<Side, Seat | null>;
+  /** The side the computer plays, or null when both players are people. */
+  computer: Side | null;
+  /** The computer's own random numbers, so its choices don't change the epidemic. */
+  computerRng: Rng;
+  /** The host has no account. */
+  guest: boolean;
   status: 'lobby' | 'running' | 'finished';
   versus: VersusState | null;
   history: HistoryEntry[];
@@ -108,6 +120,7 @@ export interface RoomState {
   disease: Pathogen['name'];
   hostSide: Side | null;
   seats: Record<Side, { name: string; connected: boolean } | null>;
+  computer: Side | null;
   spectators: number;
   game: null | {
     day: number;
@@ -147,6 +160,10 @@ export interface RoomState {
 }
 
 export const MAX_ROOMS = 100;
+/** Guests can't fill all the rooms, so there is always place for people with an account. */
+export const MAX_GUEST_ROOMS = 40;
+/** No account can have this id: real ones are UUIDs. */
+const COMPUTER_ID = 'computer';
 const HISTORY_SHOWN = 50;
 /** Lobbies and finished games are removed after this much quiet time. */
 const IDLE_MS = 30 * 60 * 1000;
@@ -173,18 +190,28 @@ export class RoomManager {
     this.listener = listener;
   }
 
-  /** `pathogens`: what the host may choose from (the gateway adds the diseases from the admin page). */
-  create(user: RoomUser, setup: unknown, side: unknown, pathogens: readonly Pathogen[] = PATHOGENS): string {
+  /**
+   * `pathogens`: what the host may choose from (the gateway adds the diseases from the admin page).
+   * With `computer`, the computer takes the other side and the host can start at once.
+   */
+  create(user: RoomUser, setup: unknown, side: unknown, pathogens: readonly Pathogen[] = PATHOGENS, computer = false): string {
+    if (user.guest && !computer) throw new RoomError('login');
     const parsed = parseSetup(setup, pathogens);
     const seat = parseSide(side);
-    if (this.rooms.size >= MAX_ROOMS) throw new RoomError('too_many_rooms');
+    const guests = [...this.rooms.values()].filter((r) => r.guest).length;
+    if (this.rooms.size >= MAX_ROOMS || (user.guest && guests >= MAX_GUEST_ROOMS)) throw new RoomError('too_many_rooms');
+    const other: Side = seat === 'ministry' ? 'virus' : 'ministry';
+    const seed = randomInt(1_000_000);
     const code = newCode((c) => this.rooms.has(c));
     const room: Room = {
       code,
       ...parsed,
-      seed: randomInt(1_000_000),
+      seed,
       hostId: user.id,
       seats: { ministry: null, virus: null },
+      computer: computer ? other : null,
+      computerRng: createRng(seed + 1),
+      guest: user.guest ?? false,
       status: 'lobby',
       versus: null,
       history: [],
@@ -196,6 +223,7 @@ export class RoomManager {
       lastActivity: Date.now(),
     };
     room.seats[seat] = { userId: user.id, displayName: user.displayName, connected: true };
+    if (computer) room.seats[other] = { userId: COMPUTER_ID, displayName: '', connected: true };
     this.rooms.set(code, room);
     return code;
   }
@@ -232,11 +260,18 @@ export class RoomManager {
     if (!room) return;
     room.spectators.delete(socketId);
     const side = userId ? this.seatOf(room, userId) : null;
+    if (side && room.guest) {
+      // A guest can't come back without an account, so nobody is playing any more.
+      if (room.timer) clearInterval(room.timer);
+      this.rooms.delete(code);
+      return;
+    }
     if (side) {
       if (room.status === 'lobby') room.seats[side] = null;
       else room.seats[side]!.connected = false;
     }
-    if (room.status === 'lobby' && !room.seats.ministry && !room.seats.virus) {
+    const people = (['ministry', 'virus'] as const).filter((s) => room.seats[s] && s !== room.computer);
+    if (room.status === 'lobby' && people.length === 0) {
       this.rooms.delete(code);
       return;
     }
@@ -253,18 +288,18 @@ export class RoomManager {
     room.versus = createVersus({
       disease: room.disease,
       originCityId: room.setup.originCityId,
-      difficulty: room.setup.difficulty,
+      difficulty: ministryDifficulty(room),
       seed: room.seed,
     });
     room.status = 'running';
     room.news = [...room.versus.game.log];
-    void this.store
-      .start(room.setup.pathogenId, [
-        { userId: ministry.userId, side: 'ministry' },
-        { userId: virus.userId, side: 'virus' },
-      ])
-      .then((id) => (room.sessionId = id))
-      .catch((error) => this.logger.error(`Could not save the game: ${String(error)}`));
+    // Only accounts can be saved: a game against the computer has one player, a guest's game has none.
+    if (!room.guest) {
+      void this.store
+        .start(room.setup.pathogenId, accounts(room), room.computer ? 'computer' : 'versus')
+        .then((id) => (room.sessionId = id))
+        .catch((error) => this.logger.error(`Could not save the game: ${String(error)}`));
+    }
     room.timer = setInterval(() => this.tick(room), this.dayMs);
     this.touch(room);
   }
@@ -275,19 +310,37 @@ export class RoomManager {
     if (!side) throw new RoomError('not_player');
     if (room.status !== 'running' || !room.versus) throw new RoomError('refused_over');
     const action = parseAction(input);
-    const full = { side, ...action } as VersusAction;
     if ((side === 'ministry') !== (action.type === 'policy')) throw new RoomError('bad_request');
-    const result = applyVersusAction(room.versus, full);
+    this.apply(room, room.versus, side, action);
+    this.touch(room);
+  }
+
+  /** One move, by a person or by the computer. The engine checks both the same way. */
+  private apply(room: Room, versus: VersusState, side: Side, action: ClientAction): void {
+    const result = applyVersusAction(versus, { side, ...action } as VersusAction);
     if (!result.ok) throw new RoomError(`refused_${result.reason}`);
-    const day = room.versus.game.world.day;
-    const entry: HistoryEntry = { day, side, name: room.seats[side]!.displayName, action };
-    if (action.type === 'policy') entry.on = room.versus.game.active[action.policyId];
+    const { userId, displayName } = room.seats[side]!;
+    const day = versus.game.world.day;
+    const entry: HistoryEntry = { day, side, name: displayName, action };
+    if (action.type === 'policy') entry.on = versus.game.active[action.policyId];
     room.history.push(entry);
     room.news.push(...result.events);
     if (room.sessionId) {
       void this.store.addEvent(room.sessionId, day, { side, userId, ...action }).catch(() => undefined);
     }
-    this.touch(room);
+  }
+
+  private computerTurn(room: Room, versus: VersusState): void {
+    if (!room.computer) return;
+    const move = computerMove(versus, room.computer, room.setup.difficulty, room.computerRng);
+    if (!move) return;
+    try {
+      const { side, ...action } = move;
+      this.apply(room, versus, side, action);
+    } catch (error) {
+      // It should only choose moves that are possible. If not, it misses a turn and the game goes on.
+      this.logger.warn(`The computer tried a move that is not possible: ${String(error)}`);
+    }
   }
 
   state(code: string): RoomState {
@@ -318,13 +371,14 @@ export class RoomManager {
   private tick(room: Room): void {
     const v = room.versus;
     if (!v || room.status !== 'running') return;
+    this.computerTurn(room, v);
     room.news.push(...stepVersus(v));
     if (v.game.status === 'over') {
       if (room.timer) clearInterval(room.timer);
       room.timer = null;
       room.status = 'finished';
       room.result = scoreVersus(v);
-      const scores = (['ministry', 'virus'] as const).map((s) => ({ userId: room.seats[s]!.userId, score: room.result![s] }));
+      const scores = accounts(room).map((p) => ({ userId: p.userId, score: room.result![p.side] }));
       if (room.sessionId) void this.store.finish(room.sessionId, scores).catch(() => undefined);
     }
     this.touch(room);
@@ -359,6 +413,7 @@ export class RoomManager {
       disease: room.disease.name,
       hostSide: this.seatOf(room, room.hostId),
       seats: { ministry: seat(room.seats.ministry), virus: seat(room.seats.virus) },
+      computer: room.computer,
       spectators: room.spectators.size,
       game: v && {
         day: v.game.world.day,
@@ -382,6 +437,20 @@ export class RoomManager {
       result: room.result,
     };
   }
+}
+
+/** The players with an account, for the database. */
+function accounts(room: Room): { userId: string; side: Side }[] {
+  return (['ministry', 'virus'] as const).filter((s) => s !== room.computer).map((s) => ({ userId: room.seats[s]!.userId, side: s }));
+}
+
+/**
+ * The difficulty says how much money and trust the Ministry starts with. Against the computer it means
+ * how hard the game is for you, so when you are the Virus, "hard" gives the Ministry the easy start.
+ */
+function ministryDifficulty(room: Room): Difficulty {
+  if (room.computer !== 'ministry') return room.setup.difficulty;
+  return ({ easy: 'hard', normal: 'normal', hard: 'easy' } as const)[room.setup.difficulty];
 }
 
 function parseSide(value: unknown): Side {
