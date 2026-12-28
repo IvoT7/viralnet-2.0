@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-28 — Watching a leaderboard game, and continuing your own
+Built by Konstantin.
+- **Every game on the leaderboard can be watched** on the map, day by day, with pause, speed and a slider to jump to any day (`/command?replay=ID`, a link that can be shared). Nothing changed in the database: the seed and the moves were already saved, and the browser plays the game again with the engine.
+- **Other players' games of today's challenge can be watched from tomorrow.** Otherwise anybody could copy the best game of the day. In ordinary games every player gets another outbreak.
+- **A game from before a rule change is not shown.** The same moves would give another result now, so the server first plays the game itself and answers 410 when the score is different. This happens to old games whenever the engine, the diseases or the populations change.
+- **A game in the Command Center survives a refresh.** The browser saves the setup, the seed, the moves and the day, and plays them again. A finished game waits too, so somebody who has to log in first can still submit it. It is only in that browser, and only the last game is kept. *(Active)*
+
 ### 2026-12-27 — Account settings
 Built by Konstantin. Until now nobody could change their name or password, or delete their account.
 - **`/profile/settings`** has three forms: the name, the password, and deleting the account. The last two ask for the current password, so nobody can do it on a computer you left open.
