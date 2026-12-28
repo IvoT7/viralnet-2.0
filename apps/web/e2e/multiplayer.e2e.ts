@@ -1,3 +1,4 @@
+import type { WebSocketRoute } from '@playwright/test';
 import { checkBothThemes, expectNoAxeProblems } from './axe';
 import { expect, expectNoSidewaysScroll, test, type Page } from './fixtures';
 
@@ -61,4 +62,60 @@ test('two players play a whole game, the Virus with only a keyboard', async ({ p
   await checkBothThemes(ministry);
   await expectNoSidewaysScroll(virus);
   await context.close();
+});
+
+test('a guest plays against the computer on a phone, without logging in', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/multiplayer');
+  await expect(page.getByRole('button', { name: 'Play against the computer' })).toBeVisible();
+  await checkBothThemes(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Virus', exact: true }).click();
+  await page.getByRole('button', { name: 'Play against the computer' }).click();
+  await expect(page.getByRole('heading', { name: 'Ministry · Computer' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Virus · Guest' })).toBeVisible();
+  await page.getByLabel('Target city').selectOption({ label: 'Ohrid' });
+  await page.getByRole('button', { name: /Outbreak/ }).click();
+  await expect(page.locator('.history')).toContainText('Guest: outbreak in Ohrid');
+  await expect(page.locator('.history')).toContainText('Computer: Face masks on');
+  await expectNoSidewaysScroll(page);
+  await expect(page.getByRole('heading', { name: /wins/ })).toBeInViewport({ timeout: 70_000 });
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('button', { name: 'Play against the computer' })).toBeVisible();
+});
+
+test('a lost connection: a player with an account gets the game back, a guest hears that it is over', async ({ page, browser }) => {
+  test.slow();
+  const play = async (who: Page) => {
+    let connection: WebSocketRoute | undefined;
+    await who.routeWebSocket(/socket\.io/, (ws) => {
+      connection = ws;
+      ws.connectToServer();
+    });
+    return () => connection!.close();
+  };
+  const day = async (who: Page) => parseInt(await who.locator('.hud b').first().innerText(), 10);
+
+  const cutPlayer = await play(page);
+  await openAs(page, process.env['E2E_PLAYER_TOKEN']!, '/multiplayer');
+  await page.getByRole('button', { name: 'Computer', exact: true }).click();
+  await page.getByRole('button', { name: 'Play against the computer' }).click();
+  await expect.poll(() => day(page)).toBeGreaterThan(2);
+  await cutPlayer();
+  const before = await day(page);
+  await expect.poll(() => day(page), { timeout: 20_000 }).toBeGreaterThan(before + 10);
+  await page.getByRole('button', { name: /Testing/ }).click();
+  await expect(page.locator('.history')).toContainText('Axe: Testing');
+
+  const guest = await (await browser.newContext()).newPage();
+  const cutGuest = await play(guest);
+  await guest.addInitScript(() => localStorage.setItem('viralnet-lang', 'en'));
+  await guest.goto('/multiplayer');
+  await guest.getByRole('button', { name: 'Play against the computer' }).click();
+  await expect.poll(() => day(guest)).toBeGreaterThan(2);
+  await cutGuest();
+  await expect(guest.getByText('The connection was lost and the game can not go on.')).toBeVisible({ timeout: 20_000 });
+  await expect(guest.getByRole('button', { name: 'Play against the computer' })).toBeVisible();
+  await guest.context().close();
 });

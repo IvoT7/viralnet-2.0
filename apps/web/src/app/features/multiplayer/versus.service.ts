@@ -19,6 +19,7 @@ export type VersusMove =
 export interface HistoryEntry {
   day: number;
   side: Side;
+  /** Empty for the computer and for a guest. */
   name: string;
   action: VersusMove;
   /** For a measure: switched on (true) or off (false). */
@@ -33,6 +34,8 @@ export interface RoomState {
   disease: LocalizedText;
   hostSide: Side | null;
   seats: Record<Side, { name: string; connected: boolean } | null>;
+  /** The side the computer plays; null when both players are people. */
+  computer: Side | null;
   spectators: number;
   game: null | {
     day: number;
@@ -74,6 +77,8 @@ export class VersusService {
   readonly state = signal<RoomState | null>(null);
   /** Your seat, or null when you watch. */
   readonly side = signal<Side | null>(null);
+  /** True when the connection broke and the room could not be opened again. */
+  readonly lost = signal(false);
   /** News items so far, newest first (the server sends only the new ones each time). */
   readonly news = signal<(GameEvent & { id: number })[]>([]);
   readonly isHost = computed(() => {
@@ -89,7 +94,10 @@ export class VersusService {
   private connect(): Socket {
     if (this.socket) return this.socket;
     const socket = openGameSocket(this.apiUrl, 'versus', this.auth.token());
-    socket.on('connect', () => this.connected.set(true));
+    socket.on('connect', () => {
+      this.connected.set(true);
+      void this.comeBack();
+    });
     socket.on('disconnect', () => this.connected.set(false));
     socket.on('state', (state: RoomState) => {
       if (state.news.length) {
@@ -106,8 +114,20 @@ export class VersusService {
     return ask<Extract<Ack, { ok: true }>>(this.connect(), event, body);
   }
 
-  async create(setup: RoomSetup, side: Side): Promise<Ack> {
-    const ack = await this.send('create', { setup, side });
+  /** After a lost connection the server doesn't know this socket yet: take the seat (or the place to watch) again. */
+  private async comeBack(): Promise<void> {
+    const room = this.state();
+    if (!room) return;
+    const ack = await this.send(this.side() ? 'join' : 'watch', { code: room.code });
+    if (ack.ok || ack.error === 'server') return;
+    this.clear();
+    this.lost.set(true);
+  }
+
+  /** With `computer` the game starts at once, and it also works without an account. */
+  async create(setup: RoomSetup, side: Side, computer = false): Promise<Ack> {
+    this.lost.set(false);
+    const ack = await this.send('create', { setup, side, computer });
     if (ack.ok) this.side.set(ack.side ?? side);
     return ack;
   }
@@ -134,6 +154,10 @@ export class VersusService {
 
   async leave(): Promise<void> {
     if (this.socket) await this.send('leave');
+    this.clear();
+  }
+
+  private clear(): void {
     this.state.set(null);
     this.side.set(null);
     this.news.set([]);
