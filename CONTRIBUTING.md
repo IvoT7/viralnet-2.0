@@ -4,7 +4,7 @@
 
 ## 1. Никогаш директно на `master`
 
-`master` секогаш мора да работи (од него Netlify автоматски го објавува демото на https://viralnet-mk.netlify.app). Секоја промена оди преку своја гранка и pull request.
+`master` секогаш мора да работи (од него Render автоматски го објавува сајтот на https://viralnet-mk.onrender.com). Секоја промена оди преку своја гранка и pull request.
 
 ```bash
 git checkout master

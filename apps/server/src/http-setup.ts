@@ -9,8 +9,9 @@ const LOCAL_ORIGINS: RegExp[] = [
 /**
  * Websites allowed to call the API from the browser (CORS).
  * CORS_ORIGINS is a comma-separated list, e.g.
- *   "https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app"
- * A `*` matches one part of a host name, so the second entry allows Netlify deploy previews.
+ *   "https://viralnet-mk.onrender.com,https://viralnet-mk-pr-*.onrender.com"
+ * A `*` matches one part of a host name (or a piece of it), so the second entry allows the
+ * previews that Render makes for pull requests.
  */
 export function corsOrigins(
   env: NodeJS.ProcessEnv = process.env,

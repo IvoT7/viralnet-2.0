@@ -1,6 +1,6 @@
 name: Deploy demo to GitHub Pages
 
-# Manual only: the live site is hosted on Netlify (https://viralnet-mk.netlify.app).
+# Manual only: the live site is hosted on Render (https://viralnet-mk.onrender.com).
 # Run this from the Actions tab if you also want a copy on GitHub Pages:
 # https://<github-user>.github.io/<repo-name>/
 # One-time setup for that: repo Settings → Pages → Source: "GitHub Actions".

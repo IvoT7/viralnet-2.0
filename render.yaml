@@ -1,4 +1,4 @@
-# Render Blueprint: hosts the ViralNet API (apps/server) on Render's free plan.
+# Render Blueprint: hosts the ViralNet API (apps/server) and the website (apps/web) on Render's free plan.
 # The database is not on Render (free Render databases are deleted after 30 days):
 # it is a free Neon PostgreSQL project, and its connection string goes in DATABASE_URL.
 # Set up once in the Render dashboard: New → Blueprint → this repository (see README, "Hosting").
@@ -8,7 +8,7 @@ services:
     name: viralnet-api
     runtime: node
     plan: free
-    region: frankfurt # closest Render region to North Macedonia; Neon is also in Frankfurt
+    region: frankfurt # closest Render region to Macedonia; Neon is also in Frankfurt
     branch: master
     # The whole monorepo is installed because the API uses the shared engine (packages/engine).
     # --include=dev: the Nest CLI and Prisma CLI are dev dependencies and NODE_ENV is production.
@@ -38,10 +38,36 @@ services:
       # Comma-separated emails that become admins when they register. Asked for when the Blueprint is created.
       - key: ADMIN_EMAILS
         sync: false
-      # The live site and its Netlify deploy previews may call the API.
+      # Websites that may call the API: the live site and its PR previews on Render, and the old Netlify site.
       - key: CORS_ORIGINS
-        value: https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app
+        value: https://viralnet-mk.onrender.com,https://viralnet-mk-pr-*.onrender.com,https://viralnet-mk.netlify.app,https://*--viralnet-mk.netlify.app
       # The login rate limit counts per visitor using Cloudflare's CF-Connecting-IP header, which visitors
       # cannot fake. Not X-Forwarded-For: Render and Cloudflare keep whatever the visitor sends there.
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip
+
+  # The website: static files on Render's CDN. Free, and it never sleeps (only the API does).
+  - type: web
+    name: viralnet-mk
+    runtime: static
+    branch: master
+    buildCommand: npm ci --include=dev && npm run build -w @viralnet/web
+    staticPublishPath: ./apps/web/dist/web/browser
+    autoDeployTrigger: commit
+    # The website uses the engine's source, so engine changes rebuild it too. Docs and server changes don't.
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/engine/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+        - .nvmrc
+    # Every pull request that changes the website gets its own preview link.
+    previews:
+      generation: automatic
+    # Deep links (/lab, /command…) open the Angular app. Files that exist are served as they are.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
