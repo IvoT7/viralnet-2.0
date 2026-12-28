@@ -56,7 +56,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 - Our simulation of that wave next to what really happened, with "what if" sliders (R₀, share of infections reported, already immune) and a button to open it in the Lab
 - **Deaths:** the model's weekly deaths (with an IFR slider) against the reported deaths
 
-**Virus vs Ministry** (`/multiplayer`) — two players in real time
+**Virus vs Ministry** (`/multiplayer`) — two players in real time, or you against the computer (also without an account)
 - One player is the Ministry (the 9 measures), the other is the Virus: it earns points from the people it infects and spends them on new outbreaks in a city it picks on the map or in a list, or on mutations it chooses
 - The server runs the game with the same engine and checks every move, over Socket.IO, so nobody can cheat
 - Rooms with a 5-letter invite code or link; anyone with the code can watch, even without an account; a list of every move; the winner and both scores at the end
@@ -177,7 +177,7 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 | GET | `/api/leaderboard/mine` | All of your own Command Center games, newest first (logged in) |
 | POST | `/api/leaderboard` | `{ pathogenId, originCityId, difficulty, seed, moves }` (logged in): the server replays the game with the engine and saves its own score |
 | GET | `/api/leaderboard/daily?date=2026-12-27` | The list of the daily challenge for that day (today by default) |
-| GET | `/api/multiplayer/mine` | Your finished Virus vs Ministry and audience games, newest first (logged in) |
+| GET | `/api/multiplayer/mine` | Your finished Virus vs Ministry games (also against the computer) and audience games, newest first (logged in) |
 | GET | `/api/achievements/mine` | Your achievements (logged in): every one, whether you have it and since when, and which ones are new |
 | GET | `/api/covid` | Countries with real data (now `MKD`) |
 | GET | `/api/covid/MKD` | Weekly reported cases and deaths, with source and licence |
@@ -186,11 +186,11 @@ The schema (12 tables from the specification, §7) is in `apps/server/prisma/sch
 
 ### Multiplayer (Socket.IO, namespace `/versus`)
 
-Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/versus` with its JWT in the handshake (`auth: { token }`); playing needs a login, watching does not. Every message gets an answer `{ ok: true, … }` or `{ ok: false, error }`, and everyone in a room gets the new `state` after every day and every move.
+Virus vs Ministry runs on the server over Socket.IO. The browser connects to `/versus` with its JWT in the handshake (`auth: { token }`); playing with people needs a login, watching and playing against the computer do not. Every message gets an answer `{ ok: true, … }` or `{ ok: false, error }`, and everyone in a room gets the new `state` after every day and every move.
 
 | Message | Body | What it does |
 | --- | --- | --- |
-| `create` | `{ setup: { pathogenId, originCityId, difficulty }, side }` | New room with a 5-letter code; you take `ministry` or `virus` |
+| `create` | `{ setup: { pathogenId, originCityId, difficulty }, side, computer? }` | New room with a 5-letter code; you take `ministry` or `virus`. With `computer: true` the computer takes the other side and the game starts at once |
 | `join` | `{ code, side? }` | Take the free seat (joining again after a disconnect gives you your seat back) |
 | `watch` | `{ code }` | Watch as a spectator |
 | `start` | – | The host starts the game once both seats are taken |
@@ -219,7 +219,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | `linkedSignal` (a signal that starts from another one and can then be changed) | `features/leaderboard/leaderboard.ts` (the open list starts from `?daily=`, then follows the tabs) |
 | New control flow `@if` / `@for` / `@switch` / `@empty` | all templates |
 | Router: lazy `loadComponent`, view transitions, component input binding (`?s=` / `?id=` / `?code=` links, `/audience/:code`, route `data` → `mode` input) | `app.routes.ts`, `app.config.ts`, `lab.ts`, `auth-page.ts`, `multiplayer.ts`, `audience-phone.ts` |
-| WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals), `features/audience/audience.service.ts` (also takes its seat back after a lost connection); shared helpers in `core/api/game-socket.ts` |
+| WebSocket (Socket.IO) wrapped in a component-provided service with signals | `features/multiplayer/versus.service.ts` (state, side, news as signals), `features/audience/audience.service.ts`; both take their seat back after a lost connection; shared helpers in `core/api/game-socket.ts` |
 | Small reusable component with required inputs | `shared/qr-code.ts` (`vn-qr`: a link as an SVG QR code) |
 | Route guards (functional `CanActivateFn`) | `authGuard`, `adminGuard`, `guestGuard` in `core/auth/auth.guards.ts` |
 | HTTP interceptor (functional) | `core/auth/auth.interceptor.ts` adds the JWT, logs out on 401 |

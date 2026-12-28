@@ -22,7 +22,7 @@ Important decisions and their reasons are in `docs/decisions.md`; the approved s
 | --- | --- | --- |
 | **Command Center** — 3D map game: you are the Ministry of Health for 180 days | `/command` | ✅ playable |
 | **Simulation Lab** — build scenarios, measures on a timeline, 50 stochastic runs, compare, share | `/lab` | ✅ working |
-| **Multiplayer "Virus vs Ministry"** (1v1 in real time, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
+| **Multiplayer "Virus vs Ministry"** (1v1 in real time or against the computer, spectators) | `/multiplayer` | ✅ working (Dec 2026) |
 | **Audience mode** (whole classroom joins by QR) | `/audience` | ✅ working (Dec 2026) |
 | **Real data** — COVID-19 in Macedonia vs our simulation | `/data` | ✅ working (Dec 2026) |
 
@@ -112,6 +112,7 @@ viralnet/
 │             achievements/ (FR-02: 10 rules from games, multiplayer games + saved scenarios, AchievementStore: Prisma or in-memory),
 │             admin/ (M6: GET /admin/activity, PathogenStore + RegionStore CRUD under /admin/…, engine rows read-only),
 │             multiplayer/ (M4: VersusGateway on Socket.IO /versus, RoomManager runs the games, GameRecordStore → game_* tables, GET /multiplayer/mine;
+│                          computer.ts = the computer player (guests can play it too, their games are not saved);
 │                          audience mode: AudienceGateway on /audience + AudienceManager; socket-common.ts is shared by both gateways),
 │             covid/ (M5: CovidStore Prisma/in-memory, OWID CSV parser, weekly series, β estimate, import on start),
 │             regions/ (fills regions + region_links from the engine on start), generated/ (git-ignored)
@@ -148,7 +149,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 122 unit + 32 API + 38 database, web 84, browser (Playwright) 110. Never lower it; add tests with new logic.
+Current test count: engine 57, server 129 unit + 33 API + 38 database, web 86, browser (Playwright) 112. Never lower it; add tests with new logic.
 
 ---
 
@@ -234,7 +235,7 @@ Current test count: engine 56, server 122 unit + 32 API + 38 database, web 84, b
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
 | FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ✅ 5-letter code + invite link `/multiplayer?code=` (Konstantin, 2026-12-23) |
-| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23) |
+| FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23); you can also play against the computer, without an account too (2026-12-28) |
 | FR-13 | M4 Multi | Spectators and move history | ✅ watch with the code (guests too), move history, saved in `game_events` (Konstantin, 2026-12-23) |
 | FR-14 | M5 Data | Import COVID-19 data for Macedonia (Our World in Data) | ✅ OWID snapshot imported into `covid_daily` on start (Dec 2026) |
 | FR-15 | M5 Data | Estimate β from real data; simulation vs reality chart | ✅ `/data`: β/R₀ from a wave's growth (API + engine `fit.ts`), simulation vs reality, "already immune" share for later waves (R₀ = Rₜ/(1−immune)), deaths vs the model's deaths (Dec 2026) |
