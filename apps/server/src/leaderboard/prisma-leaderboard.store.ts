@@ -1,8 +1,9 @@
-import type { Difficulty, EndReason, Grade } from '@viralnet/engine';
+import type { Difficulty, EndReason, GameMove, Grade } from '@viralnet/engine';
 import type { PrismaClient } from '../database/prisma.js';
 import type { LeaderboardEntry as Row, Prisma } from '../generated/prisma/client.js';
 import {
   bestPerPlayer,
+  type GameReplay,
   type LeaderboardEntry,
   type LeaderboardStore,
   type NewLeaderboardEntry,
@@ -35,6 +36,12 @@ export class PrismaLeaderboardStore implements LeaderboardStore {
       include: WITH_NAME,
     });
     return bestPerPlayer(rows.map(toEntry), limit);
+  }
+
+  async find(id: string): Promise<GameReplay | null> {
+    if (!UUID.test(id)) return null;
+    const row = await this.prisma.leaderboardEntry.findUnique({ where: { id }, include: WITH_NAME });
+    return row && { ...toEntry(row), moves: row.moves as unknown as GameMove[] };
   }
 
   async listByUser(userId: string): Promise<LeaderboardEntry[]> {
