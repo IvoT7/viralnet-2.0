@@ -11,7 +11,8 @@ interface Fixtures {
 
 /**
  * Our `test`: like Playwright's, plus two safety nets for every test.
- * - The site starts in English (tests read better), unless a test sets another language.
+ * - The site starts in English (tests read better), unless a test sets another language, and
+ *   without the guide of the first game.
  * - Any error in the browser console or any uncaught exception fails the test.
  */
 export const test = base.extend<Fixtures>({
@@ -33,6 +34,8 @@ export const test = base.extend<Fixtures>({
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('viralnet-lang')) localStorage.setItem('viralnet-lang', 'en');
+      // The Command Center's guide pauses a first game; guide.e2e.ts turns it on again.
+      if (!localStorage.getItem('viralnet.guide')) localStorage.setItem('viralnet.guide', 'seen');
     });
     await use(page);
   },

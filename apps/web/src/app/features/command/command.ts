@@ -1,5 +1,16 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   CITIES,
@@ -18,12 +29,13 @@ import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { LocalizedPipe, NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ColorScheme } from '../../core/color-scheme';
-import { STATE_COLORS, withAlpha } from '../../core/theme';
+import { prefersReducedMotion, STATE_COLORS, withAlpha } from '../../core/theme';
 import { Chart, type ChartOptions } from '../../shared/chart';
 import { CountUpDirective } from '../../shared/count-up.directive';
 import { ToastService } from '../../shared/toast';
 import { GameService, type Speed } from './game.service';
 import { AchievementsApi } from '../profile/achievements-api';
+import { Guide, guideSeen, type GuideTarget, rememberGuide } from './guide';
 import { type GameReplay, LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
 import { newsText } from './news-text';
@@ -37,7 +49,7 @@ const GOOD_NEWS = new Set(['vaccine_ready', 'peak_passed', 'hospitals_recovered'
 @Component({
   selector: 'vn-command',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, MapView3d, Chart, CountUpDirective],
+  imports: [RouterLink, TranslatePipe, LocalizedPipe, NumberPipe, MapView3d, Chart, CountUpDirective, Guide],
   providers: [GameService, Diseases],
   templateUrl: './command.html',
   styleUrl: './command.css',
@@ -94,9 +106,20 @@ export class Command {
 
   protected readonly snapshot = this.game.snapshot;
 
+  /** The part of the screen the guide is explaining; null when the guide is closed. */
+  protected readonly guide = signal<GuideTarget | null>(null);
+  private speedBeforeGuide: Speed = 1;
+
   protected readonly savedCity = computed(() => CITIES.find((c) => c.id === this.game.saved()?.setup.originCityId)?.name);
 
   constructor() {
+    // On a phone the panels are below each other, so the guide scrolls to the one it explains.
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(() => {
+      if (!this.guide() || !matchMedia('(max-width: 900px)').matches) return;
+      page.querySelector('.guided')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    });
+
     // Follows the address: a game to watch starts when it has loaded, and without ?replay= it ends.
     effect(() => {
       const wanted = this.replay();
@@ -173,11 +196,13 @@ export class Command {
     const pathogenId = this.pathogenId();
     const setup = { pathogenId, originCityId: this.originId(), difficulty: this.difficulty() };
     this.game.start(setup, undefined, this.diseases.find(pathogenId));
+    this.guideFirstGame();
   }
 
   protected continueSaved(): void {
     this.resetSubmit();
-    if (!this.game.continueSaved()) this.toast.show(this.i18n.t('cmd.savedTooOld'), 'danger');
+    if (this.game.continueSaved()) this.guideFirstGame();
+    else this.toast.show(this.i18n.t('cmd.savedTooOld'), 'danger');
   }
 
   protected watchAgain(): void {
@@ -193,6 +218,26 @@ export class Command {
     this.resetSubmit();
     const { pathogenId, originCityId, difficulty, seed } = this.daily;
     this.game.start({ pathogenId, originCityId, difficulty }, seed);
+    this.guideFirstGame();
+  }
+
+  private guideFirstGame(): void {
+    this.guide.set(null);
+    if (!guideSeen()) this.openGuide();
+  }
+
+  /** The clock stands still while you read. */
+  protected openGuide(): void {
+    this.speedBeforeGuide = this.game.speed();
+    this.game.setSpeed(0);
+    this.guide.set('goal');
+  }
+
+  protected closeGuide(): void {
+    rememberGuide();
+    this.guide.set(null);
+    // Unless the player already started the clock during the guide.
+    if (this.game.speed() === 0) this.game.setSpeed(this.speedBeforeGuide);
   }
 
   private resetSubmit(): void {
@@ -246,7 +291,8 @@ export class Command {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    if (this.game.phase() !== 'playing') return;
+    // The guide has its own keys: Space presses its buttons and Escape closes it.
+    if (this.game.phase() !== 'playing' || this.guide()) return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
     if (event.code === 'Space') {
