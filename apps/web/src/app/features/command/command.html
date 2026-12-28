@@ -1,5 +1,6 @@
 <div class="cc">
   <vn-map-view
+    [class.guided]="guide() === 'map'"
     [cities]="mapCities()"
     [tick]="game.tick()"
     [selectedId]="mapSelection()"
@@ -15,18 +16,21 @@
     }
     <!-- ===== Top HUD ===== -->
     <header class="hud panel">
-      <div class="hud-day">
+      <div class="hud-day" [class.guided]="guide() === 'goal'">
         <span class="hud-label">{{ 'cmd.day' | t }}</span>
         <span class="hud-day-value mono">{{ s.day }}<span class="faint"> / {{ s.maxDays }}</span></span>
         <div class="progress"><span [style.width.%]="(s.day / s.maxDays) * 100"></span></div>
       </div>
 
-      <div class="hud-speed seg seg-sm" role="group" [attr.aria-label]="'cmd.speed' | t">
+      <div class="hud-speed seg seg-sm" [class.guided]="guide() === 'speed'" role="group" [attr.aria-label]="'cmd.speed' | t">
         <button type="button" [class.on]="game.speed() === 0" (click)="game.setSpeed(0)" [attr.aria-label]="'cmd.pause' | t" [attr.title]="'cmd.pause' | t">❚❚</button>
         @for (sp of speeds; track sp) {
           <button type="button" [class.on]="game.speed() === sp" (click)="game.setSpeed(sp)">{{ sp }}×</button>
         }
       </div>
+      @if (!game.watching()) {
+        <button type="button" class="btn btn-sm hud-help" (click)="openGuide()" [attr.aria-label]="'guide.open' | t" [attr.title]="'guide.open' | t">?</button>
+      }
 
       <div class="hud-stats">
         <div class="hud-stat">
@@ -47,7 +51,7 @@
         </div>
       </div>
 
-      <div class="hud-meters">
+      <div class="hud-meters" [class.guided]="guide() === 'money'">
         <div class="meter">
           <div class="meter-row">
             <span class="hud-label">💰 {{ 'cmd.budget' | t }}</span>
@@ -84,7 +88,7 @@
     }
 
     <!-- ===== Policies ===== -->
-    <aside class="policies panel" [attr.aria-label]="'cmd.measures' | t">
+    <aside class="policies panel" [class.guided]="guide() === 'measures'" [attr.aria-label]="'cmd.measures' | t">
       <div class="side-head">
         <h2 class="panel-title">{{ 'cmd.measures' | t }}</h2>
         <span class="faint mono small">{{ 'cmd.dailyCost' | t }}: <b class="cost">{{ s.dailyCost | num }}</b>{{ 'cmd.perDay' | t }}</span>
@@ -212,6 +216,10 @@
         }
       </div>
     </div>
+
+    @if (guide() && game.phase() === 'playing' && !game.watching()) {
+      <vn-guide [(target)]="guide" (closed)="closeGuide()" />
+    }
 
     <p class="map-legend faint">{{ 'cmd.legend' | t }} · <span class="mono">Space</span> {{ 'cmd.pause' | t }} · <span class="mono">1 2 3</span> {{ 'cmd.speed' | t }}</p>
   }

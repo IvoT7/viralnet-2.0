@@ -139,6 +139,28 @@
   font-weight: 700;
 }
 
+/* ===== Guide ===== */
+.hud-help {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  font-weight: 700;
+}
+/* The part the guide is explaining. */
+.guided {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+  border-radius: 10px;
+  scroll-margin-top: 14px;
+}
+.guided.panel {
+  outline-offset: 0;
+  border-radius: var(--radius);
+}
+vn-map-view.guided {
+  outline-offset: -3px;
+}
+
 /* ===== Watching a leaderboard game ===== */
 .replay {
   position: absolute;

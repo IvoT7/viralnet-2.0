@@ -168,6 +168,8 @@ describe('Auth + ownership (e2e)', () => {
     expect(typeof res.body.scenarios.total).toBe('number');
     expect(res.body).toHaveProperty('games.lastWeek');
     expect(res.body).toHaveProperty('achievements.total');
+    expect(res.body.days).toHaveLength(30);
+    expect(res.body.days[29].users).toBeGreaterThanOrEqual(2);
   });
 
   it('lets admins add, change and delete diseases, but not the presets (FR-16)', async () => {

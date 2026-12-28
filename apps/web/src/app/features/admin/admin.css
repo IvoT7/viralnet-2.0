@@ -47,12 +47,12 @@ td {
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
 }
-/* Same height as the tiles, so the page does not jump when they arrive. */
+/* About as high as the tiles and charts, so the page does not jump when they arrive. */
 .kpi-placeholder {
-  min-height: 96px;
+  min-height: 380px;
   margin: 0;
 }
 .kpi-grid .kpi-sub {

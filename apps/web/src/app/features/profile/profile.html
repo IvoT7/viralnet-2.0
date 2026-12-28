@@ -94,6 +94,7 @@
       } @else if (games.isLoading() && !games.hasValue()) {
         <p class="muted">{{ 'profile.loading' | t }}</p>
       } @else {
+        <vn-profile-stats [games]="games.value()" />
         <ul class="list">
           @for (g of games.value(); track g.id) {
             <li class="game">

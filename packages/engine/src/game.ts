@@ -399,6 +399,11 @@ export function stepGame(game: GameState): GameEvent[] {
 
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
+/** The grade for a score from 0 to 1000. A game that ends without public trust gets F instead. */
+export function gradeOf(score: number): Grade {
+  return score >= 850 ? 'S' : score >= 700 ? 'A' : score >= 550 ? 'B' : score >= 400 ? 'C' : 'D';
+}
+
 export interface GameScore {
   score: number;
   grade: Grade;
@@ -422,8 +427,7 @@ export function scoreGame(game: GameState): GameScore {
   const budgetRatio = game.budget / game.startBudget;
   let score = savedRatio * 600 + game.trust * 2 + budgetRatio * 200 + (game.endReason === 'contained' ? 100 : 0);
   score = Math.round(Math.min(1000, score));
-  let grade: Grade = score >= 850 ? 'S' : score >= 700 ? 'A' : score >= 550 ? 'B' : score >= 400 ? 'C' : 'D';
-  if (game.endReason === 'trust') grade = 'F';
+  const grade: Grade = game.endReason === 'trust' ? 'F' : gradeOf(score);
   return {
     score,
     grade,

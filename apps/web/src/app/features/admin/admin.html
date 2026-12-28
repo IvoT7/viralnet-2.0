@@ -25,6 +25,9 @@
           </div>
         }
       </div>
+      @if (a.days; as days) {
+        <vn-activity-charts [days]="days" />
+      }
     } @else {
       <p class="muted kpi-placeholder">{{ 'profile.loading' | t }}</p>
     }

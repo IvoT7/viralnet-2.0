@@ -156,3 +156,9 @@ export function withAlpha(hex: string, alpha: number): string {
 export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** Two series next to each other in one chart. Checked for colour blindness and contrast on both panels. */
+export const PAIR_COLORS: Record<'dark' | 'light', readonly [string, string]> = {
+  dark: ['#4c8dff', '#c98500'],
+  light: ['#2f6fe0', '#c2620a'],
+};
