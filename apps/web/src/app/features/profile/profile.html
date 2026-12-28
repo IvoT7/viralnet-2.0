@@ -108,6 +108,9 @@
                 <b>{{ g.livesSaved | num }}</b>
                 <span class="meta">{{ 'end.livesSaved' | t }}</span>
               </span>
+              <a class="btn btn-sm" routerLink="/command" [queryParams]="{ replay: g.id }"
+                >{{ 'replay.watch' | t }}<span class="sr-only">: {{ g.createdAt | date: 'dd.MM.yyyy HH:mm' }}</span></a
+              >
             </li>
           } @empty {
             <li class="empty muted">

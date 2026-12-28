@@ -31,6 +31,11 @@ export interface LeaderboardEntry {
   createdAt: string;
 }
 
+/** A saved game with its moves, to watch it. */
+export interface GameReplay extends LeaderboardEntry {
+  moves: GameMove[];
+}
+
 export interface SubmitResult {
   entry: LeaderboardEntry;
   /** Place of the player's best game (1 = first). */
@@ -58,6 +63,11 @@ export class LeaderboardApi {
   /** URL of the list for one day's challenge ("2026-12-27"). */
   dailyUrl(date: string): string {
     return `${this.baseUrl}/leaderboard/daily?date=${date}`;
+  }
+
+  /** URL of one game with its moves. */
+  replayUrl(id: string): string {
+    return `${this.baseUrl}/leaderboard/${encodeURIComponent(id)}`;
   }
 
   /** URL of the list, for httpResource on the leaderboard page. */

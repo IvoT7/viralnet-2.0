@@ -6,6 +6,13 @@ Format: **date — decision.** Why. *(Status)*
 
 ---
 
+### 2026-12-28 — Watching a leaderboard game, and continuing your own
+Built by Konstantin.
+- **Every game on the leaderboard can be watched** on the map, day by day, with pause, speed and a slider to jump to any day (`/command?replay=ID`, a link that can be shared). Nothing changed in the database: the seed and the moves were already saved, and the browser plays the game again with the engine.
+- **Other players' games of today's challenge can be watched from tomorrow.** Otherwise anybody could copy the best game of the day. In ordinary games every player gets another outbreak.
+- **A game from before a rule change is not shown.** The same moves would give another result now, so the server first plays the game itself and answers 410 when the score is different. This happens to old games whenever the engine, the diseases or the populations change.
+- **A game in the Command Center survives a refresh.** The browser saves the setup, the seed, the moves and the day, and plays them again. A finished game waits too, so somebody who has to log in first can still submit it. It is only in that browser, and only the last game is kept. *(Active)*
+
 ### 2026-12-28 — The website moves from Netlify to Render, next to the API
 - **Why:** Netlify's free plan gives 300 credits a month and every live update costs 15, so about 20 updates. We merged 21 pull requests in 10 days, the credits ran out on 27 December, and the live site stayed on PR 20 while `master` was at PR 23. New credits come only in the middle of January.
 - **Choice (Ivo):** a free static site on Ivo's Render account, in the same `render.yaml` as the API. Render has no price per update: the free workspace has 500 build minutes a month, and one build takes a minute or two. The new address is https://viralnet-mk.onrender.com.

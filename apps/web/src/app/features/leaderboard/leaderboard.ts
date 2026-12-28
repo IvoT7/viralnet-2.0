@@ -54,6 +54,17 @@ export class Leaderboard {
     return CITIES.find((c) => c.id === id)?.name ?? { mk: id, en: id };
   }
 
+  /** Today's challenge is still open, so the server shows its games only to the player who made them. */
+  protected canWatch(entry: LeaderboardEntry): boolean {
+    const c = dailyChallenge(this.today);
+    const sameGame =
+      entry.seed === c.seed &&
+      entry.pathogen === c.pathogenId &&
+      entry.originCityId === c.originCityId &&
+      entry.difficulty === c.difficulty;
+    return !sameGame || this.isMe(entry);
+  }
+
   protected isMe(entry: LeaderboardEntry): boolean {
     return entry.userId === this.auth.user()?.id;
   }

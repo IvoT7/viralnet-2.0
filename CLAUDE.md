@@ -59,7 +59,7 @@ Node: **22.22+ or 24.15+** (Angular 22 requirement). `.nvmrc` says 24.
 viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
-│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
+│   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump)
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
 │   ├── public/
 │   │   ├── _redirects              SPA fallback for the old Netlify site: /*  /index.html  200   (on Render: `routes` in render.yaml)
@@ -87,7 +87,7 @@ viralnet/
 │               │                   pdf-report.ts (jsPDF), share-link.ts (?s= encode/decode)
 │               ├── data/           /data real COVID-19 data: data.ts/html/css, covid-model.ts (API types, comparison scenario),
 │               │                   data-charts.ts (ECharts options), waves.ts (preset waves)
-│               ├── command/        command.ts/html/css, game.service.ts (game clock + news + recorded moves), map-view.ts (deck.gl),
+│               ├── command/        command.ts/html/css, game.service.ts (game clock + news + recorded moves; also watches a leaderboard game and continues a saved one), saved-game.ts (localStorage), map-view.ts (deck.gl),
 │               │                   leaderboard-api.ts (submit a game, list URL)
 │               ├── leaderboard/    /leaderboard: best game per player, tabs per difficulty (httpResource)
 │               ├── auth/           auth-page (login + register, one component, mode from route data)
@@ -148,7 +148,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-Current test count: engine 56, server 122 unit + 32 API + 38 database, web 84, browser (Playwright) 110. Never lower it; add tests with new logic.
+Current test count: engine 56, server 124 unit + 33 API + 39 database, web 88, browser (Playwright) 117. Never lower it; add tests with new logic.
 
 ---
 
@@ -232,7 +232,7 @@ Current test count: engine 56, server 122 unit + 32 API + 38 database, web 84, b
 | FR-07 | M2 Lab | Save, share by link, export CSV and PDF | ✅ share link, CSV, PDF, save to server + short link `/lab?id=CODE` (Dec 2026) |
 | FR-08 | M3 Command | Map by municipality with real population and links | ✅ 20 cities with official 2021 census populations, 76% of the country (Konstantin, 2026-12-26); travel links are estimated from size and distance; the other municipalities are not on the map |
 | FR-09 | M3 Command | Budget, measures, virus mutations, hospital capacity per city | ✅ mutations added by Konstantin (2026-12-14); the escape variant really takes vaccine protection away (2026-12-23) |
-| FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game |
+| FR-10 | M3 Command | End of game with result and leaderboard | ✅ leaderboard added by Konstantin (2026-12-23): the server replays every submitted game; any game on the list can be watched, `/command?replay=ID` (2026-12-28) |
 | FR-11 | M4 Multi | Lobby and rooms with invite code | ✅ 5-letter code + invite link `/multiplayer?code=` (Konstantin, 2026-12-23) |
 | FR-12 | M4 Multi | 1v1 real time, server runs the simulation | ✅ Virus vs Ministry over Socket.IO; the server runs the engine and checks every move (Konstantin, 2026-12-23) |
 | FR-13 | M4 Multi | Spectators and move history | ✅ watch with the code (guests too), move history, saved in `game_events` (Konstantin, 2026-12-23) |

@@ -23,6 +23,9 @@ export type NewLeaderboardEntry = Omit<LeaderboardEntry, 'id' | 'displayName' | 
   moves: GameMove[];
 };
 
+/** A saved game with its moves: enough to show the whole game again. */
+export type GameReplay = LeaderboardEntry & { moves: GameMove[] };
+
 /** One exact outbreak: everybody who plays it gets the same disease, city and random numbers. */
 export type SameGame = Pick<LeaderboardEntry, 'pathogen' | 'originCityId' | 'seed'>;
 
@@ -38,6 +41,8 @@ export interface LeaderboardStore {
    * deaths, then the earlier game. With `game`, only games of that exact outbreak (daily challenge).
    */
   top(difficulty: Difficulty, limit: number, game?: SameGame): Promise<LeaderboardEntry[]>;
+  /** One game with its moves, or null when it doesn't exist. */
+  find(id: string): Promise<GameReplay | null>;
   /** Every game of one player, newest first (profile history, achievements). */
   listByUser(userId: string): Promise<LeaderboardEntry[]>;
   /** Every game of every player, newest first (admin activity overview). */
@@ -68,12 +73,13 @@ export function bestPerPlayer(sorted: LeaderboardEntry[], limit: number): Leader
 export class InMemoryLeaderboardStore implements LeaderboardStore {
   readonly kind = 'memory' as const;
   private readonly entries: LeaderboardEntry[] = [];
+  private readonly moves = new Map<string, GameMove[]>();
 
   /** In memory there is no users table, so the display name comes from the caller. */
   constructor(private readonly displayName: (userId: string) => Promise<string>) {}
 
   async insert(entry: NewLeaderboardEntry): Promise<LeaderboardEntry> {
-    const { moves: _moves, ...rest } = entry;
+    const { moves, ...rest } = entry;
     const stored: LeaderboardEntry = {
       id: randomUUID(),
       ...rest,
@@ -81,6 +87,7 @@ export class InMemoryLeaderboardStore implements LeaderboardStore {
       createdAt: new Date().toISOString(),
     };
     this.entries.push(stored);
+    this.moves.set(stored.id, moves);
     return stored;
   }
 
@@ -89,6 +96,11 @@ export class InMemoryLeaderboardStore implements LeaderboardStore {
       !game || (e.pathogen === game.pathogen && e.originCityId === game.originCityId && e.seed === game.seed);
     const sorted = this.entries.filter((e) => e.difficulty === difficulty && same(e)).sort(compareEntries);
     return bestPerPlayer(sorted, limit);
+  }
+
+  async find(id: string): Promise<GameReplay | null> {
+    const entry = this.entries.find((e) => e.id === id);
+    return entry ? { ...entry, moves: this.moves.get(id) ?? [] } : null;
   }
 
   async listByUser(userId: string): Promise<LeaderboardEntry[]> {
@@ -102,5 +114,6 @@ export class InMemoryLeaderboardStore implements LeaderboardStore {
   async delete(id: string): Promise<void> {
     const index = this.entries.findIndex((e) => e.id === id);
     if (index >= 0) this.entries.splice(index, 1);
+    this.moves.delete(id);
   }
 }

@@ -110,6 +110,22 @@ describe('Leaderboard (e2e)', () => {
     await request(app.getHttpServer()).get('/api/leaderboard/daily?date=tomorrow').expect(400);
   });
 
+  it('lets anyone watch a game, but keeps the games of today\'s challenge closed', async () => {
+    const filip = await register('filip@leaderboard.test', 'Филип');
+    const send = async (body: object) =>
+      (await request(app.getHttpServer()).post('/api/leaderboard').set('Authorization', `Bearer ${filip}`).send(body).expect(201)).body
+        .entry.id as string;
+    const id = await send(game);
+    const watched = await request(app.getHttpServer()).get(`/api/leaderboard/${id}`).expect(200);
+    expect(watched.body).toMatchObject({ id, displayName: 'Филип', seed: 99, moves: game.moves });
+    await request(app.getHttpServer()).get('/api/leaderboard/nothing').expect(404);
+
+    const { date: _date, ...today } = dailyChallenge(dailyDate(new Date()));
+    const dailyId = await send({ ...today, moves: [] });
+    await request(app.getHttpServer()).get(`/api/leaderboard/${dailyId}`).expect(403);
+    await request(app.getHttpServer()).get(`/api/leaderboard/${dailyId}`).set('Authorization', `Bearer ${filip}`).expect(200);
+  });
+
   it('rejects games that could not have been played', async () => {
     const vesna = await register('vesna@leaderboard.test', 'Весна');
     const res = await request(app.getHttpServer())
