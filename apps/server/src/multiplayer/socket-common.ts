@@ -94,6 +94,11 @@ export function needUser(user: RoomUser | undefined): RoomUser {
   return user;
 }
 
+/** The account, or a guest who is only known by this connection. */
+export function playerOf(client: Socket): RoomUser {
+  return (client.data as SocketData).user ?? { id: `guest:${client.id}`, displayName: '', guest: true };
+}
+
 export function roomOf(client: Socket): string {
   const code = (client.data as SocketData).code;
   if (!code) throw new RoomError('not_found');

@@ -14,12 +14,12 @@ import type { Namespace, Socket } from 'socket.io';
 import { PATHOGEN_STORE, type PathogenStore } from '../admin/pathogen.store.js';
 import { USER_STORE, type UserStore } from '../users/user.store.js';
 import { RoomManager, type RoomUser } from './rooms.js';
-import { type Ack, answer, codeOf, gatewayCors, greet, needUser, pathogensFor, roomOf, type SocketData } from './socket-common.js';
+import { type Ack, answer, codeOf, gatewayCors, greet, needUser, pathogensFor, playerOf, roomOf, type SocketData } from './socket-common.js';
 
 /**
  * Virus vs Ministry over Socket.IO (FR-11–13), namespace /versus.
  * The browser sends its JWT in the handshake (`auth: { token }`). Playing needs a login;
- * watching does not. Every message is answered with { ok, … } or { ok: false, error }.
+ * watching and a game against the computer do not. Every message is answered with { ok, … } or { ok: false, error }.
  */
 @WebSocketGateway({
   namespace: '/versus',
@@ -54,15 +54,19 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   handleDisconnect(client: Socket): void {
     const data = client.data as SocketData;
-    if (data.code) this.rooms.disconnect(data.code, client.id, data.user?.id);
+    if (data.code) this.rooms.disconnect(data.code, client.id, playerOf(client).id);
   }
 
   @SubscribeMessage('create')
-  create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown; side?: unknown }): Promise<Ack> {
+  create(@ConnectedSocket() client: Socket, @MessageBody() body: { setup?: unknown; side?: unknown; computer?: unknown }): Promise<Ack> {
     return this.handle(client, async (user) => {
-      const host = needUser(user);
-      const code = this.rooms.create(host, body?.setup, body?.side, await pathogensFor(client, this.pathogens));
-      return this.enter(client, code, { side: this.rooms.sideOf(code, host.id) });
+      const computer = body?.computer === true;
+      const host = computer ? playerOf(client) : needUser(user);
+      const code = this.rooms.create(host, body?.setup, body?.side, await pathogensFor(client, this.pathogens), computer);
+      const ack = this.enter(client, code, { side: this.rooms.sideOf(code, host.id) });
+      // Nobody to wait for.
+      if (computer) this.rooms.start(code, host.id);
+      return ack;
     });
   }
 
@@ -94,8 +98,8 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   @SubscribeMessage('act')
   act(@ConnectedSocket() client: Socket, @MessageBody() body: unknown): Promise<Ack> {
-    return this.handle(client, (user) => {
-      this.rooms.act(roomOf(client), needUser(user).id, body);
+    return this.handle(client, () => {
+      this.rooms.act(roomOf(client), playerOf(client).id, body);
       return { ok: true };
     });
   }
@@ -105,7 +109,7 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const data = client.data as SocketData;
     if (data.code) {
       void client.leave(data.code);
-      this.rooms.disconnect(data.code, client.id, data.user?.id);
+      this.rooms.disconnect(data.code, client.id, playerOf(client).id);
       data.code = undefined;
     }
     return { ok: true };
@@ -116,7 +120,7 @@ export class VersusGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const data = client.data as SocketData;
     if (data.code && data.code !== code) {
       void client.leave(data.code);
-      this.rooms.disconnect(data.code, client.id, data.user?.id);
+      this.rooms.disconnect(data.code, client.id, playerOf(client).id);
     }
     data.code = code;
     void client.join(code);

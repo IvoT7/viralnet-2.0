@@ -30,6 +30,11 @@ describe('viewFor (multiplayer games on the profile)', () => {
     expect(viewFor('boris', { ...game, players: game.players.slice(1) })).toMatchObject({ won: true, opponent: null });
   });
 
+  it('has a result but no opponent against the computer', () => {
+    const game = versus(640, { mode: 'computer' });
+    expect(viewFor('ana', { ...game, players: game.players.slice(0, 1) })).toMatchObject({ mode: 'computer', won: true, opponent: null, voters: null });
+  });
+
   it('has voters instead of a winner in audience mode', () => {
     const game = versus(700, { mode: 'audience', voters: 28 });
     expect(viewFor('ana', { ...game, players: game.players.slice(0, 1) })).toMatchObject({ won: null, opponent: null, voters: 28, score: 700 });

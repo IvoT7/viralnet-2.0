@@ -6,7 +6,7 @@ import type { PlayedGameView } from '../multiplayer/played-games.js';
 export interface PlayerStats {
   games: Pick<LeaderboardEntry, 'difficulty' | 'pathogen' | 'grade' | 'livesSaved' | 'endReason'>[];
   scenarios: number;
-  multiplayer: Pick<PlayedGameView, 'won' | 'voters'>[];
+  multiplayer: Pick<PlayedGameView, 'mode' | 'won' | 'voters'>[];
 }
 
 /** How many people have to vote in an audience game for "full_room". */
@@ -38,7 +38,7 @@ export const ACHIEVEMENTS: readonly { id: AchievementId; earned: (s: PlayerStats
   { id: 'all_diseases', earned: (s) => PATHOGENS.every((p) => s.games.some((g) => g.pathogen === p.id)) },
   { id: 'first_scenario', earned: (s) => s.scenarios >= 1 },
   { id: 'five_scenarios', earned: (s) => s.scenarios >= 5 },
-  { id: 'versus_win', earned: (s) => s.multiplayer.some((g) => g.won === true) },
+  { id: 'versus_win', earned: (s) => s.multiplayer.some((g) => g.mode === 'versus' && g.won === true) },
   { id: 'full_room', earned: (s) => s.multiplayer.some((g) => (g.voters ?? 0) >= FULL_ROOM) },
 ];
 
