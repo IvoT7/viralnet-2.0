@@ -623,6 +623,12 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
     mk: 'Буџет {budget} мил. ден. · {cases} почетни случаи',
     en: 'Budget {budget}M MKD · {cases} initial cases',
   },
+  'cmd.savedTitle': { mk: 'Твојата последна игра', en: 'Your last game' },
+  'cmd.continue': { mk: 'Продолжи', en: 'Continue' },
+  'cmd.savedTooOld': {
+    mk: 'Правилата се сменија во меѓувреме, па оваа игра не може да продолжи.',
+    en: 'The rules have changed since then, so this game can not be continued.',
+  },
   'cmd.start': { mk: 'Започни', en: 'Start' },
   'cmd.tips': {
     mk: 'Space = пауза · 1/2/3 = брзина · кликни на град за детали',
@@ -900,6 +906,27 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'daily.yesterday': { mk: 'Вчера', en: 'Yesterday' },
   'daily.empty': { mk: 'Сè уште нема игри за овој ден.', en: 'No games for this day yet.' },
 
+  // ----- Watching a leaderboard game -----
+  'replay.title': { mk: 'Снимка од игра', en: 'Game replay' },
+  'replay.watch': { mk: 'Гледај', en: 'Watch' },
+  'replay.loading': { mk: 'Играта се вчитува…', en: 'Loading the game…' },
+  'replay.leave': { mk: 'Кон ранг-листата', en: 'To the leaderboard' },
+  'replay.again': { mk: 'Гледај пак', en: 'Watch again' },
+  'replay.playYourself': { mk: 'Играј и ти', en: 'Play yourself' },
+  'replay.fromTomorrow': {
+    mk: 'Туѓите игри од денес може да се гледаат од утре.',
+    en: "Other players' games from today can be watched from tomorrow.",
+  },
+  'replay.errToday': {
+    mk: 'Ова е игра од денешниот предизвик. Ќе може да се гледа од утре.',
+    en: "This is a game from today's challenge. You can watch it from tomorrow.",
+  },
+  'replay.errMissing': { mk: 'Оваа игра не постои.', en: 'There is no such game.' },
+  'replay.errOld': {
+    mk: 'Оваа игра е играна со постари правила, па повеќе не може да се прикаже.',
+    en: 'This game was played with older rules, so it can not be shown any more.',
+  },
+
   'lead.eyebrow': { mk: 'Командна сала', en: 'Command Center' },
   'lead.title': { mk: 'Ранг-листа', en: 'Leaderboard' },
   'lead.sub': {
@@ -935,8 +962,8 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'lead.newBest': { mk: 'Нов личен рекорд!', en: 'New personal best!' },
   'lead.notBest': { mk: 'Твојот рекорд од порано е подобар.', en: 'Your earlier best is still higher.' },
   'lead.loginHint': {
-    mk: 'Најави се и следната игра ќе можеш да ја објавиш на ранг-листата.',
-    en: 'Log in to put your next game on the leaderboard.',
+    mk: 'Играта е зачувана тука. Најави се, врати се и продолжи ја за да ја објавиш.',
+    en: 'This game is saved here. Log in, come back and continue it to submit it.',
   },
   'lead.errFailed': { mk: 'Играта не е зачувана. Обиди се повторно.', en: 'The game was not saved. Try again.' },
   'end.playAgain': { mk: 'Играј повторно', en: 'Play again' },

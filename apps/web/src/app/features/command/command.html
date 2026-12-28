@@ -65,6 +65,24 @@
       </div>
     </header>
 
+    <!-- ===== Watching a leaderboard game ===== -->
+    @if (game.watching(); as w) {
+      <section class="replay panel" [attr.aria-label]="'replay.title' | t">
+        <p class="replay-who">👁 {{ 'replay.title' | t }}: <b>{{ w.displayName }}</b> · {{ w.score | num }} ({{ w.grade }})</p>
+        <input
+          type="range"
+          min="0"
+          step="1"
+          [max]="w.days"
+          [value]="s.day"
+          [style.--fill.%]="(s.day / w.days) * 100"
+          [attr.aria-label]="'cmd.day' | t"
+          (input)="seek($event)"
+        />
+        <a class="btn btn-sm" routerLink="/leaderboard">{{ 'replay.leave' | t }}</a>
+      </section>
+    }
+
     <!-- ===== Policies ===== -->
     <aside class="policies panel" [attr.aria-label]="'cmd.measures' | t">
       <div class="side-head">
@@ -79,6 +97,7 @@
             [class.on]="s.active[p.id]"
             [class.locked]="!s.unlocked[p.id]"
             [attr.aria-pressed]="s.active[p.id]"
+            [attr.aria-disabled]="game.watching() ? true : null"
             (click)="togglePolicy(p)"
           >
             <span class="policy-icon" aria-hidden="true">{{ icons[p.id] }}</span>
@@ -197,13 +216,35 @@
     <p class="map-legend faint">{{ 'cmd.legend' | t }} · <span class="mono">Space</span> {{ 'cmd.pause' | t }} · <span class="mono">1 2 3</span> {{ 'cmd.speed' | t }}</p>
   }
 
-  <!-- ===== Setup ===== -->
-  @if (game.phase() === 'setup') {
+  <!-- ===== Loading a game to watch ===== -->
+  @if (replay() && !game.watching()) {
+    <div class="overlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="replay-title">
+        <h1 id="replay-title" class="modal-title">{{ 'replay.title' | t }}</h1>
+        <p class="muted" role="status">{{ replayError() ?? 'replay.loading' | t }}</p>
+        <div class="modal-actions">
+          <a class="btn" routerLink="/leaderboard">{{ 'replay.leave' | t }}</a>
+        </div>
+      </div>
+    </div>
+  } @else if (game.phase() === 'setup') {
+    <!-- ===== Setup ===== -->
     <div class="overlay">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
         <p class="eyebrow modal-eyebrow">{{ 'cmd.eyebrow' | t }}</p>
         <h1 id="setup-title" class="modal-title">{{ 'cmd.setupTitle' | t }}</h1>
         <p class="muted">{{ 'cmd.setupSub' | t }}</p>
+
+        @if (game.saved(); as g) {
+          <section class="daily" aria-labelledby="saved-title">
+            <div class="daily-info">
+              <h2 id="saved-title" class="daily-title">💾 {{ 'cmd.savedTitle' | t }}</h2>
+              <p><b>{{ g.disease.name | loc }} · {{ savedCity() | loc }}</b></p>
+              <p class="muted small">{{ 'diff.' + g.setup.difficulty | t }} · {{ 'cmd.day' | t }} {{ g.day }}</p>
+            </div>
+            <button type="button" class="btn" (click)="continueSaved()">{{ 'cmd.continue' | t }}</button>
+          </section>
+        }
 
         @if (leaderboard.enabled) {
           <section class="daily" aria-labelledby="daily-title">
@@ -270,7 +311,12 @@
         <div class="end-top">
           <div class="grade" [style.--g]="gradeColor(sc.grade)">{{ sc.grade }}</div>
           <div>
-            <p class="eyebrow">{{ 'end.eyebrow' | t }}</p>
+            <p class="eyebrow">
+              {{ 'end.eyebrow' | t }}
+              @if (game.watching(); as w) {
+                · {{ w.displayName }}
+              }
+            </p>
             <h1 id="end-title" class="modal-title">{{ 'end.title.' + snapshot()?.endReason | t }}</h1>
             <p class="muted">{{ 'end.text.' + snapshot()?.endReason | t }}</p>
             <p class="end-score mono">
@@ -308,7 +354,7 @@
           <vn-chart class="end-chart" [options]="opts" [label]="'cmd.trendTitle' | t" />
         }
 
-        @if (leaderboard.enabled) {
+        @if (leaderboard.enabled && !game.watching()) {
           <div class="end-board" aria-live="polite">
             @if (!game.ranked()) {
               <p class="muted small">{{ 'cmd.customDisease' | t }}</p>
@@ -342,8 +388,14 @@
         }
 
         <div class="modal-actions">
-          <button type="button" class="btn btn-primary btn-lg" (click)="game.backToSetup()">↻ {{ 'end.playAgain' | t }}</button>
-          <a class="btn btn-lg" routerLink="/lab">{{ 'end.openLab' | t }}</a>
+          @if (game.watching()) {
+            <button type="button" class="btn btn-primary btn-lg" (click)="watchAgain()">↻ {{ 'replay.again' | t }}</button>
+            <a class="btn btn-lg" routerLink="/command">{{ 'replay.playYourself' | t }}</a>
+            <a class="btn btn-lg" routerLink="/leaderboard">{{ 'replay.leave' | t }}</a>
+          } @else {
+            <button type="button" class="btn btn-primary btn-lg" (click)="game.backToSetup()">↻ {{ 'end.playAgain' | t }}</button>
+            <a class="btn btn-lg" routerLink="/lab">{{ 'end.openLab' | t }}</a>
+          }
         </div>
       </div>
     </div>

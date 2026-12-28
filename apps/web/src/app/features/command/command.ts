@@ -1,5 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   CITIES,
@@ -24,7 +24,7 @@ import { CountUpDirective } from '../../shared/count-up.directive';
 import { ToastService } from '../../shared/toast';
 import { GameService, type Speed } from './game.service';
 import { AchievementsApi } from '../profile/achievements-api';
-import { LeaderboardApi, type SubmitResult } from './leaderboard-api';
+import { type GameReplay, LeaderboardApi, type SubmitResult } from './leaderboard-api';
 import { MapView3d } from './map-view';
 import { newsText } from './news-text';
 import { POLICY_ICONS, VARIANT_ICONS } from './policy-icons';
@@ -51,6 +51,20 @@ export class Command {
   protected readonly auth = inject(Auth);
   protected readonly leaderboard = inject(LeaderboardApi);
   private readonly achievements = inject(AchievementsApi);
+
+  /** ?replay=ID from the address: the leaderboard game to watch (component input binding). */
+  readonly replay = input<string>();
+  protected readonly replayGame = httpResource<GameReplay>(() => {
+    const id = this.replay();
+    return id && this.leaderboard.enabled ? this.leaderboard.replayUrl(id) : undefined;
+  });
+  protected readonly replayError = computed(() => {
+    if (!this.leaderboard.enabled) return 'lead.noServer';
+    const error = this.replayGame.error();
+    if (!error) return null;
+    const status = error instanceof HttpErrorResponse ? error.status : 0;
+    return { 403: 'replay.errToday', 404: 'replay.errMissing', 410: 'replay.errOld' }[status] ?? 'auth.errServer';
+  });
 
   /** Leaderboard on the end screen: idle → sending → done, or error (can try again). */
   protected readonly submitState = signal<'idle' | 'sending' | 'done' | 'error'>('idle');
@@ -79,6 +93,20 @@ export class Command {
   protected readonly dailyCity = CITIES.find((c) => c.id === this.daily.originCityId)!;
 
   protected readonly snapshot = this.game.snapshot;
+
+  protected readonly savedCity = computed(() => CITIES.find((c) => c.id === this.game.saved()?.setup.originCityId)?.name);
+
+  constructor() {
+    // Follows the address: a game to watch starts when it has loaded, and without ?replay= it ends.
+    effect(() => {
+      const wanted = this.replay();
+      const loaded = this.replayGame.hasValue() ? this.replayGame.value() : null;
+      untracked(() => {
+        if (wanted && loaded) this.game.watch(loaded);
+        else if (this.game.watching()) this.game.backToSetup();
+      });
+    });
+  }
 
   /** Before the game starts, the map shows the country at rest. */
   private readonly previewCities = computed(
@@ -147,6 +175,20 @@ export class Command {
     this.game.start(setup, undefined, this.diseases.find(pathogenId));
   }
 
+  protected continueSaved(): void {
+    this.resetSubmit();
+    if (!this.game.continueSaved()) this.toast.show(this.i18n.t('cmd.savedTooOld'), 'danger');
+  }
+
+  protected watchAgain(): void {
+    this.game.setSpeed(1);
+    this.game.seek(0);
+  }
+
+  protected seek(event: Event): void {
+    this.game.seek(Number((event.target as HTMLInputElement).value));
+  }
+
   protected startDaily(): void {
     this.resetSubmit();
     const { pathogenId, originCityId, difficulty, seed } = this.daily;
@@ -167,6 +209,7 @@ export class Command {
       next: (result) => {
         this.submitResult.set(result);
         this.submitState.set('done');
+        this.game.forgetSaved();
         this.announceAchievements();
       },
       error: (err: unknown) => {
