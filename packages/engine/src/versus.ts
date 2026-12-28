@@ -119,10 +119,13 @@ export interface VersusScore {
 
 /**
  * The Ministry gets the solo game's score (0–1000); the Virus gets the rest. A tie goes to the
- * Ministry, which has the harder job of the two.
+ * Ministry, which has the harder job of the two. When the government falls, the Virus wins: the
+ * game ends early then, with few deaths, so a full score would reward losing all trust on purpose.
+ * Without trust the solo score is at most 800, so half of it is always less than the Virus has.
  */
 export function scoreVersus(v: VersusState): VersusScore {
-  const ministry = scoreGame(v.game).score;
+  const score = scoreGame(v.game).score;
+  const ministry = v.game.endReason === 'trust' ? Math.round(score / 2) : score;
   const virus = 1000 - ministry;
   return { ministry, virus, winner: ministry >= virus ? 'ministry' : 'virus' };
 }
