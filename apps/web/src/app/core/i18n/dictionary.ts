@@ -716,6 +716,10 @@ export const DICTIONARY: Record<string, { mk: string; en: string }> = {
   'cmd.topCities': { mk: 'Најпогодени градови', en: 'Most affected cities' },
   'cmd.trendTitle': { mk: 'Тек на епидемијата', en: 'Epidemic curve' },
   'cmd.news': { mk: 'ВЕСТИ', en: 'NEWS' },
+  'map.noWebgl': {
+    mk: 'Мапата не може да се прикаже, бидејќи прелистувачот нема WebGL2. Играта работи и без неа.',
+    en: 'The map can not be shown, because this browser has no WebGL2. The game works without it.',
+  },
   'cmd.legend': {
     mk: 'Висина = активни случаи · Боја = % заразени · Точки = патници',
     en: 'Height = active cases · Colour = % infected · Dots = travellers',

@@ -1,5 +1,21 @@
 import { expect, test, waitForLabResult } from './fixtures';
 
+/** For example Firefox on a computer without a graphics card, like the ones GitHub runs the tests on. */
+test('without WebGL there is a message instead of the map, and the game still works', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, ...rest]);
+    } as typeof original;
+  });
+  await page.goto('/command');
+  await page.locator('.modal .btn-primary').click();
+  await expect(page.locator('.map-failed')).toContainText('no WebGL2');
+  await expect(page.locator('.hud-day-value')).toContainText(/^\s*([2-9]|\d\d)/);
+  await page.locator('.top-city').first().click();
+  await expect(page.locator('.detail-title')).toHaveText('Skopje');
+});
+
 /** What people see when the server is asleep, broken or gone. The pages must stay usable. */
 test.describe('When the server does not answer', () => {
   test.use({ allowedConsole: [/Failed to load resource/] });
