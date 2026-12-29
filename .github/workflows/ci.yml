@@ -5,10 +5,20 @@ on:
     branches: [master]
   pull_request:
 
+# A new push to a pull request stops the checks of the old one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
+  # The branch protection of master waits for a check with exactly this name.
   build-and-test:
     name: Build & test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -23,10 +33,12 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      DATABASE_URL: postgresql://viralnet:viralnet@localhost:5432/viralnet
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -34,27 +46,28 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Engine tests
-        run: npm run test -w @viralnet/engine
+      - name: Engine tests + coverage
+        run: npm run test:cov -w @viralnet/engine
 
       - name: Build engine
         run: npm run build:engine
 
-      - name: Server unit tests
-        run: npm run test -w @viralnet/server
+      - name: Database migrations (PostgreSQL)
+        run: npm run db:deploy -w @viralnet/server
 
-      - name: Server API tests
-        run: npm run test:e2e -w @viralnet/server
+      # Unit tests, API tests (in memory) and database tests in one run, so the coverage counts all of them.
+      - name: Server tests + coverage
+        run: npm run test:cov -w @viralnet/server
 
-      - name: Database migrations + tests (PostgreSQL)
-        env:
-          DATABASE_URL: postgresql://viralnet:viralnet@localhost:5432/viralnet
+      - name: Lint and types
         run: |
-          npm run db:deploy -w @viralnet/server
-          npm run test:db -w @viralnet/server
+          npm run lint -w @viralnet/server
+          npx tsc --noEmit -p apps/server/tsconfig.json
+          npx tsc --noEmit -p packages/engine/tsconfig.json
+          npx tsc --noEmit -p apps/web/e2e/tsconfig.json
 
-      - name: Web tests
-        run: npm run test -w @viralnet/web
+      - name: Web tests + coverage
+        run: npm run test:cov -w @viralnet/web
 
       - name: Build web
         run: npm run build -w @viralnet/web
@@ -62,13 +75,40 @@ jobs:
       - name: Build server
         run: npm run build -w @viralnet/server
 
-  browser-tests:
-    name: Browser tests (Playwright)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+      - name: Coverage on the summary page
+        if: always()
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v4
+      - name: Upload the coverage reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage
+          path: |
+            packages/engine/coverage/
+            apps/server/coverage/
+            apps/web/coverage/
+          retention-days: 7
+
+  browser-tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      # One broken browser should not hide the result of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Browser tests (Playwright)
+            install: chromium
+            script: e2e
+          - name: Smoke tests in Firefox, Safari and iPhone
+            install: firefox webkit
+            script: e2e:browsers
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -79,19 +119,26 @@ jobs:
       - name: Build engine + API
         run: npm run build:server
 
-      - name: Install Chromium for Playwright
+      - name: Keep the browsers between runs
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.script }}-${{ hashFiles('package-lock.json') }}
+
+      # Downloads only what the cache doesn't have.
+      - name: Install the browsers
         working-directory: apps/web
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.install }}
 
       # Starts the API (in memory) and the Angular dev server, then runs apps/web/e2e/*.e2e.ts.
       - name: Browser tests
-        run: npm run e2e -w @viralnet/web
+        run: npm run ${{ matrix.script }} -w @viralnet/web
 
       - name: Upload the report (only when a test failed)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: |
             apps/web/playwright-report/
             apps/web/test-results/

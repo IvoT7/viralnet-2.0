@@ -1,0 +1,48 @@
+name: Security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Monday morning: new problems are also found in code that didn't change.
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (security problems in our code)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, actions
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+
+  dependencies:
+    name: Known problems in the packages we use
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # The whole list is on the summary page. Only a critical one stops a pull request: the others
+      # often wait for a new version of a package that we don't control.
+      - name: npm audit
+        run: |
+          { echo '```'; npm audit --omit=dev || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=critical
