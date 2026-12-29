@@ -32,6 +32,13 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
   page: async ({ page }, use) => {
+    // The production build knows only the address of the real API. The tests must not touch that one.
+    if (process.env['E2E_BUILD']) {
+      await page.route('https://viralnet-api.onrender.com/**', async (route) => {
+        const url = route.request().url().replace('https://viralnet-api.onrender.com', 'http://localhost:3001');
+        await route.fulfill({ response: await route.fetch({ url }) });
+      });
+    }
     await page.addInitScript(() => {
       if (!localStorage.getItem('viralnet-lang')) localStorage.setItem('viralnet-lang', 'en');
       // The Command Center's guide pauses a first game; guide.e2e.ts turns it on again.
@@ -71,8 +78,8 @@ export function parseShown(text: string | null): number {
 
 /** The page is not wider than the screen (no sideways scrolling). */
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow, 'page is wider than the screen').toBeLessThanOrEqual(0);
+  // Not innerWidth: a phone (`isMobile`) zooms out until the page fits, and then innerWidth grows with it.
+  const screen = page.viewportSize()!.width;
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width, 'page is wider than the screen').toBeLessThanOrEqual(screen);
 }

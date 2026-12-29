@@ -561,3 +561,10 @@
 .audience-open {
   margin-top: 18px;
 }
+/* Two cards next to each other are too narrow for their words on a phone. */
+@media (max-width: 480px) {
+  .modes,
+  .diseases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
