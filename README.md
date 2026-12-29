@@ -86,7 +86,7 @@ ViralNet is an epidemic simulation platform built with **Angular 22**, a **NestJ
 | Backend | NestJS 12 (Express), REST API |
 | Database | PostgreSQL 17 (Docker) + Prisma 7 |
 | Tests | Vitest (engine, server, web), Supertest (API), Playwright (browser tests) + axe-core (accessibility) |
-| CI/CD | GitHub Actions (unit + API tests and browser tests on every push and PR), Render (auto-deploy from `master`) |
+| CI/CD | GitHub Actions (all tests with coverage limits, browser tests in 4 browsers, lint, CodeQL, daily check of the live site), Render (auto-deploy from `master`) |
 | Auth | JWT + bcrypt, roles (user/admin), rate-limited login |
 | Real time | Socket.IO (Virus vs Ministry, audience mode): NestJS gateways + socket.io-client; `uqr` draws the QR code |
 
@@ -126,11 +126,26 @@ npm test             # all tests: engine, server, web
 npm run build        # production builds
 ```
 
+### Tests
+
+| What | Where | Command |
+| --- | --- | --- |
+| Engine: examples and **property tests** (hundreds of random epidemics and games follow the same rules) | `packages/engine/src/*.spec.ts` | `npm run test:engine` |
+| Server: units, the API over HTTP and Socket.IO, **security** (who may use each route, changed tokens, random input) | `apps/server/src/**/*.spec.ts`, `apps/server/test/` | `npm test`, `npm run test:e2e -w @viralnet/server` |
+| Database: the same rules for the stores in memory and in PostgreSQL, and the whole API with PostgreSQL | `*.db-spec.ts` | `npm run test:db` |
+| Web: components, services, guards, pipes and directives with `TestBed` | `apps/web/src/**/*.spec.ts` | `npm run test -w @viralnet/web` |
+| Browser: whole games, accounts, accessibility, themes, phones, a server that is down | `apps/web/e2e/` | `npm run e2e` |
+| Main pages in **Firefox, Safari's engine and iPhone size** | `apps/web/e2e/smoke.e2e.ts` | `npm run e2e:browsers` |
+
+`npm run test:cov` shows how much of the code the tests use and fails below the limit (it needs the database, see below). CI runs all of this for every pull request and shows the coverage on the summary page of the run, next to lint, type checks, CodeQL and a check of the packages. Every morning the smoke tests also open the live site.
+
 ### Browser tests (Playwright)
 
 ```powershell
 cd apps/web; npx playwright install chromium; cd ../..   # once per computer: downloads Chromium for the tests
 npm run e2e                                              # builds the API, starts API + web, runs every browser test
+cd apps/web; npx playwright install firefox webkit; cd ../..   # once, for the other browsers
+npm run e2e:browsers                                     # the main pages in Firefox, Safari's engine and iPhone size
 ```
 
 Playwright starts the API (in memory, no database needed) on port 3001 and the web app on 4200 by itself, and stops them at the end. If `npm run dev` and `npm run dev:server` are already running, it uses those. The tests fail on any error in the browser console. In CI a failed run uploads a report with screenshots and a trace.
@@ -244,7 +259,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | Lazy `import()` of a library | jsPDF is loaded only when you press PDF (`pdf-report.ts`); ECharts after the page's text is on screen (`shared/chart.ts` → `shared/echarts.ts`) |
 | RxJS | `valueChanges` + `debounceTime`, router events → `toSignal`, `finalize` on HTTP saves, `forkJoin` + `toObservable` (the Lab's server check waits for the server run **and** the Web Worker, `lab.ts`) |
 | Web Worker | `features/lab/simulation.worker.ts` |
-| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components, `TestBed.overrideComponent` to swap the chart for a stub (`features/data/data.spec.ts`) |
+| Unit tests | `*.spec.ts` (Vitest), `HttpTestingController` for HTTP, `TestBed.createComponent` for components, `TestBed.overrideComponent` to swap the chart and the map for stubs (`src/testing/stubs.ts`), `RouterTestingHarness` for the guards (`core/auth/auth.guards.spec.ts`), a fake Socket.IO connection (`src/testing/fake-socket.ts`) |
 | Accessibility (keyboard, ARIA) | roving `tabindex` + arrow keys for the disease `radiogroup` (`lab.ts` `pathogenKey`), skip link, `role="img"` charts, `.sr-only` text; checked by axe in `e2e/a11y.e2e.ts` |
 | Browser (end-to-end) tests | Playwright in `apps/web/e2e/` with our own fixture that fails a test on any console error (`fixtures.ts`) |
 

@@ -24,6 +24,7 @@
     "test:engine": "npm run test -w @viralnet/engine",
     "e2e": "npm run build:server && npm run e2e -w @viralnet/web",
     "format": "prettier --write \"apps/*/src/**/*.{ts,html,css}\" \"packages/*/src/**/*.ts\"",
+    "e2e:browsers": "npm run build:server && npm run e2e:browsers -w @viralnet/web",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w @viralnet/server",

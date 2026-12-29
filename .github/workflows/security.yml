@@ -6,7 +6,7 @@ on:
   pull_request:
   schedule:
     # Monday morning: new problems are also found in code that didn't change.
-    - cron: '17 6 * * 1'
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read

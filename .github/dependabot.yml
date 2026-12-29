@@ -11,8 +11,8 @@ updates:
       small-updates:
         update-types: [minor, patch]
     ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major']
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -20,4 +20,4 @@ updates:
       interval: monthly
     groups:
       actions:
-        patterns: ['*']
+        patterns: ["*"]
