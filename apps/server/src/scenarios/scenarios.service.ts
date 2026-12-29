@@ -81,7 +81,8 @@ export class ScenariosService {
 }
 
 function num(value: unknown, field: string): number {
-  const n = Number(value);
+  // Number() itself fails on objects like { "toString": 0 }.
+  const n = value !== null && typeof value === 'object' ? NaN : Number(value);
   if (!Number.isFinite(n)) throw new BadRequestException(`"${field}" must be a number`);
   return n;
 }
