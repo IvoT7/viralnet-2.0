@@ -134,10 +134,12 @@ npm run build        # production builds
 | Server: units, the API over HTTP and Socket.IO, **security** (who may use each route, changed tokens, random input) | `apps/server/src/**/*.spec.ts`, `apps/server/test/` | `npm test`, `npm run test:e2e -w @viralnet/server` |
 | Database: the same rules for the stores in memory and in PostgreSQL, and the whole API with PostgreSQL | `*.db-spec.ts` | `npm run test:db` |
 | Web: components, services, guards, pipes and directives with `TestBed` | `apps/web/src/**/*.spec.ts` | `npm run test -w @viralnet/web` |
-| Browser: whole games, accounts, accessibility, themes, phones, a server that is down | `apps/web/e2e/` | `npm run e2e` |
+| Browser: whole games, accounts, admin, accessibility, themes, every page on five screen sizes, a server that is down | `apps/web/e2e/` | `npm run e2e` |
 | Main pages in **Firefox, Safari's engine and iPhone size** | `apps/web/e2e/smoke.e2e.ts` | `npm run e2e:browsers` |
+| The same main pages in the **finished production build**, the files Render publishes | `apps/web/playwright.build.config.ts` | `npm run e2e:build` |
+| Every text exists in both languages; every **requirement** (FR, NFR) has a test | `scripts/` | `npm run check` |
 
-`npm run test:cov` shows how much of the code the tests use and fails below the limit (it needs the database, see below). CI runs all of this for every pull request and shows the coverage on the summary page of the run, next to lint, type checks, CodeQL and a check of the packages. Every morning the smoke tests also open the live site.
+`npm run test:cov` shows how much of the code the tests use and fails below the limit (it needs the database, see below). CI runs all of this for every pull request and shows the coverage and a table with the tests of every requirement on the summary page of the run, next to lint, type checks, CodeQL and a check of the packages. Every morning the smoke tests also open the live site.
 
 ### Browser tests (Playwright)
 
@@ -247,7 +249,7 @@ The host needs a login, phones don't. Answers and `state` work as above; `closed
 | Theming with signals + CSS custom properties (`<html data-theme>`) | `core/color-scheme.ts` (light/dark, saved in localStorage), tokens in `styles.css` |
 | Custom `TitleStrategy` (translated tab titles) | `core/i18n/title-strategy.ts` |
 | Dependency injection: root services + component-scoped providers | `I18n`, `ToastService`, `Auth`, `GameService`, `SimulationService` |
-| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts`, `features/profile/settings.ts` (`passwordsMatch` in `core/auth/password.ts`) |
+| Reactive Forms: `FormGroup`, `FormArray`, cross-field validators | `features/lab/lab.ts`, `features/auth/auth-page.ts`, `features/profile/settings.ts` (`passwordsMatch` in `core/auth/password.ts`); our own validator `minTrimmedLength` in `shared/validators.ts` |
 | Custom form control (`ControlValueAccessor`) | `shared/slider-field.ts` (also reads its value out to screen readers with `aria-valuetext`) |
 | Custom pipes | `t`, `loc`, `num` in `core/i18n/pipes.ts` |
 | Custom directives | `vnCountUp` (animated numbers), `vnReveal` (scroll reveal) |

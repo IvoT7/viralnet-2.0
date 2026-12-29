@@ -60,7 +60,8 @@ viralnet/
 ├── apps/web/                       Angular app (@viralnet/web)
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
 │   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump),
-│   │                               guide (the first game; other tests start with it already seen), statistics (profile + admin charts)
+│   │                               guide (the first game; other tests start with it already seen), statistics (profile + admin charts),
+│   │                               admin (regions, roles), layout (every page on five screen sizes); serve-build.mjs serves the production build for playwright.build.config.ts
 │   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium (and smoke.e2e.ts in Firefox, WebKit and iPhone size)
 │   ├── public/
 │   │   ├── _redirects              SPA fallback for the old Netlify site: /*  /index.html  200   (on Render: `routes` in render.yaml)
@@ -147,6 +148,8 @@ npm run e2e            # browser tests (Playwright): builds the API, starts API 
 npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
 npm run e2e:browsers   # smoke.e2e.ts in Firefox, WebKit and iPhone size
+npm run e2e:build      # smoke.e2e.ts on the finished production build (port 4300), like Render publishes it
+npm run check          # every text is in both languages and used; every FR/NFR has a test (table)
 npm run test:cov       # all unit, API and database tests with coverage; fails below the limits (needs the database)
 npm run test:db        # Prisma store tests against the real database
 npm run db:down        # stop PostgreSQL
@@ -154,7 +157,7 @@ npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-The number of tests is not written here on purpose: that line caused a merge conflict in almost every PR. The commands above print it. Never remove a test to make a change pass; add tests with new logic. Coverage has lower limits (`vitest.config.ts` in the engine, `vitest.config.coverage.ts` in the server, `angular.json` in the web app): don't lower them, raise them when the coverage grows. A new API route must be added to the `ACCESS` list in `apps/server/test/security.e2e-spec.ts`. The CI job must stay named **Build & test**: the branch protection waits for that name.
+The number of tests is not written here on purpose: that line caused a merge conflict in almost every PR. The commands above print it. Never remove a test to make a change pass; add tests with new logic. Coverage has lower limits (`vitest.config.ts` in the engine, `vitest.config.coverage.ts` in the server, `angular.json` in the web app): don't lower them, raise them when the coverage grows. A new API route must be added to the `ACCESS` list in `apps/server/test/security.e2e-spec.ts`, a new page to `apps/web/e2e/layout.e2e.ts` and `a11y.e2e.ts`, and a new limit in a form to `apps/server/src/limits.spec.ts`. Put the requirement in the name of a test group (`describe('Leaderboard (FR-10)'`): `scripts/requirements.mjs` reads it, and CI fails when a requirement has no test. CI also fails when `schema.prisma` was changed without a migration (`db:check`). The CI job must stay named **Build & test**: the branch protection waits for that name.
 
 ---
 
