@@ -12,6 +12,8 @@ import { ToastService } from '../../shared/toast';
 import { immuneCount, Lab } from './lab';
 import { decodeShared, encodeShared, type SharedScenario } from './share-link';
 
+vi.mock('jspdf', () => ({ jsPDF: vi.fn() }));
+
 const small: SharedScenario = {
   p: 'influenza',
   r0: 1.6,
@@ -233,6 +235,41 @@ describe('Simulation Lab (FR-03–07)', () => {
       expect(leftAfter(403)).toBe(1);
       expect(toast()).toBe(t('saved.notOwner'));
     });
+  });
+
+  it('sets the population with a button and rolls a new seed', async () => {
+    await open();
+    await click('Skopje');
+    expect(lab().form.getRawValue().population).toBeGreaterThan(500_000);
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    await click(t('lab.newSeed'));
+    expect(lab().form.getRawValue().seed).toBe(50_000);
+  });
+
+  it('does not save wrong input, and says when the server is away', async () => {
+    await open();
+    lab().form.controls.population.setValue(1);
+    lab().saveToServer('Mine');
+    http.expectNone(`${API}/scenarios`);
+    expect(toast()).toBe(t('lab.fixErrors'));
+
+    lab().form.controls.population.setValue(5000);
+    lab().saveToServer('Mine');
+    expect(lab().saving()).toBe(true);
+    http.expectOne(`${API}/scenarios`).error(new ProgressEvent('error'));
+    expect(lab().saving()).toBe(false);
+    expect(toast()).toBe(t('saved.offline'));
+    expect(lab().myScenarios.items()).toEqual([]);
+  });
+
+  it('says when the PDF could not be made, and lets you try again', async () => {
+    await open();
+    await simulated();
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+    await lab().exportPdf();
+    expect(toast()).toBe(t('pdf.failed'));
+    expect(lab().exporting()).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it('counts immune people as whole persons', () => {

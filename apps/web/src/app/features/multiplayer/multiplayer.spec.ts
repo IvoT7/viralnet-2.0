@@ -2,9 +2,11 @@ import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
+import { MUTATION_RULES, VIRUS_RULES } from '@viralnet/engine';
 import { API_URL } from '../../core/api/api-url';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
+import { ToastService } from '../../shared/toast';
 import { MapView3d } from '../command/map-view';
 import { Multiplayer } from './multiplayer';
 import { type RoomState, VersusService } from './versus.service';
@@ -206,5 +208,92 @@ describe('Virus vs Ministry page (/multiplayer)', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('The Ministry wins!');
     expect(el.textContent).toContain('640');
+  });
+
+  it('joins with a code typed in small letters', async () => {
+    const { fixture, fake, el } = setup();
+    const code = el.querySelector<HTMLInputElement>('.code-input')!;
+    code.value = 'abcde';
+    code.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Play')!.click();
+    await fixture.whenStable();
+    expect(fake.calls).toEqual([['join', 'ABCDE']]);
+  });
+
+  it.each([
+    ['full', 'mp.err.full'],
+    ['something new', 'mp.err.server'],
+  ])('explains why the server refused (%s)', async (error, key) => {
+    const { fixture, fake, el } = setup();
+    fake.create = async () => ({ ok: false, error }) as never;
+    button(el, 'Create a room').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(ToastService).toasts().at(-1)).toMatchObject({ tone: 'danger', text: TestBed.inject(I18n).t(key) });
+    fixture.detectChanges();
+    expect(button(el, 'Create a room').disabled).toBe(false);
+  });
+
+  it('keeps the chosen city when an outbreak was refused, and forgets it after a good one', async () => {
+    const { fixture, fake } = setup();
+    fake.side.set('virus');
+    fake.state.set(runningState());
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    const accept = fake.act;
+    page.selectCity('ohrid');
+    fake.act = async () => ({ ok: false, error: 'not_enough' }) as never;
+    await page.move({ type: 'outbreak', cityId: 'ohrid' });
+    expect(page.target()).toBe('ohrid');
+    fake.act = accept;
+    await page.move({ type: 'outbreak', cityId: 'ohrid' });
+    expect(page.target()).toBeNull();
+  });
+
+  it('only the Virus can choose a city', () => {
+    const { fixture, fake } = setup();
+    fake.side.set('ministry');
+    fake.state.set(runningState());
+    const page = fixture.componentInstance as any;
+    page.selectCity('ohrid');
+    expect(page.target()).toBeNull();
+  });
+
+  it('lets the Virus mutate only from the first possible day, with enough points and once per kind', () => {
+    const { fake, fixture } = setup();
+    const can = (side: 'virus' | 'ministry', change: object) => {
+      fake.side.set(side);
+      const state = runningState();
+      fake.state.set({ ...state, game: { ...state.game!, day: MUTATION_RULES.firstDay, virusPoints: VIRUS_RULES.mutationCost, ...change } });
+      return (fixture.componentInstance as any).canMutate('deadly');
+    };
+    expect(can('virus', {})).toBe(true);
+    expect(can('ministry', {})).toBe(false);
+    expect(can('virus', { day: MUTATION_RULES.firstDay - 1 })).toBe(false);
+    expect(can('virus', { virusPoints: VIRUS_RULES.mutationCost - 1 })).toBe(false);
+    expect(can('virus', { variants: [{ kind: 'deadly' }] })).toBe(false);
+    expect(can('virus', { variants: [{ kind: 'escape' }] })).toBe(true);
+  });
+
+  it('copies the invite link, or shows it when the browser does not allow that', async () => {
+    const { fixture } = setup();
+    const last = () => TestBed.inject(ToastService).toasts().at(-1)?.text;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const link = `${location.origin}/multiplayer?code=ABCDE`;
+    await (fixture.componentInstance as any).copyLink('ABCDE');
+    expect(writeText).toHaveBeenCalledWith(link);
+    expect(last()).not.toBe(link);
+    writeText.mockRejectedValue(new Error('not allowed'));
+    await (fixture.componentInstance as any).copyLink('ABCDE');
+    expect(last()).toBe(link);
+    vi.unstubAllGlobals();
+  });
+
+  it('says so when the game is lost with the connection', () => {
+    const { fixture, fake } = setup();
+    fake.lost.set(true);
+    fixture.detectChanges();
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.text).toBe(TestBed.inject(I18n).t('mp.lost'));
   });
 });

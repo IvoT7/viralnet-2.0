@@ -2,14 +2,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { API_URL } from '../../core/api/api-url';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
+import { ToastService } from '../../shared/toast';
 import { Profile } from './profile';
 
 const API = 'http://api.test/api';
 const summary = (median: number) => ({ low: median, median, high: median });
+
+const logout = vi.fn();
 
 function setup() {
   TestBed.configureTestingModule({
@@ -23,7 +26,7 @@ function setup() {
         useValue: {
           user: signal({ id: 'me', email: 'me@viralnet.test', displayName: 'Konstantin', role: 'user', createdAt: '2026-12-01' }),
           isAdmin: signal(false),
-          logout: () => undefined,
+          logout,
         },
       },
     ],
@@ -170,5 +173,58 @@ describe('Profile page (/profile)', () => {
     expect(rows[2]).toContain('Lost against a deleted player');
     expect(rows[2]).toContain('Virus');
     http.verify();
+  });
+
+  describe('buttons', () => {
+    const scenario = {
+      id: 's1',
+      name: 'Masks early',
+      shareCode: 'abc12345',
+      pathogen: 'covid19',
+      config: { days: 120, disease: { r0: 2.8 } },
+      createdAt: '2026-12-20T10:00:00.000Z',
+    };
+    async function open() {
+      const page = setup();
+      await settle(page.fixture);
+      page.http.expectOne(`${API}/scenarios/mine`).flush([scenario]);
+      for (const url of ['leaderboard/mine', 'multiplayer/mine', 'pathogens', 'achievements/mine']) page.http.expectOne(`${API}/${url}`).flush([]);
+      await settle(page.fixture);
+      const click = async (text: string) => {
+        [...page.el.querySelectorAll('button')].find((b) => b.textContent?.includes(text) || b.getAttribute('aria-label')?.startsWith(text))!.click();
+        await settle(page.fixture);
+      };
+      return { ...page, click, toast: () => TestBed.inject(ToastService).toasts().at(-1)?.tone };
+    }
+
+    it('deletes a scenario and loads the list again', async () => {
+      const { http, el, click, toast, fixture } = await open();
+      await click('Delete');
+      http.expectOne({ method: 'DELETE', url: `${API}/scenarios/s1` }).flush(null);
+      await settle(fixture);
+      expect(toast()).toBe('success');
+      http.expectOne(`${API}/scenarios/mine`).flush([]);
+      await settle(fixture);
+      expect(el.textContent).not.toContain('Masks early');
+      http.verify();
+    });
+
+    it('keeps the scenario when the server does not answer', async () => {
+      const { http, el, click, toast } = await open();
+      await click('Delete');
+      http.expectOne(`${API}/scenarios/s1`).error(new ProgressEvent('error'));
+      expect(toast()).toBe('danger');
+      expect(el.textContent).toContain('Masks early');
+      http.verify();
+    });
+
+    it('logs out and goes to the home page', async () => {
+      const { click } = await open();
+      const goTo = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      logout.mockReset();
+      await click('Log out');
+      expect(logout).toHaveBeenCalledOnce();
+      expect(goTo).toHaveBeenCalledWith('/');
+    });
   });
 });
