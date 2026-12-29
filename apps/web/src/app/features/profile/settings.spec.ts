@@ -43,6 +43,7 @@ describe('Account settings (/profile/settings)', () => {
     const { auth, http, el, submit } = setup();
     expect(el.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!.value).toBe('Ana');
     submit(0, { displayName: 'A' });
+    expect(submit(0, { displayName: '   ' }).querySelector('.field-error')).not.toBeNull();
     submit(0, { displayName: ' Marija ' });
     const req = http.expectOne({ method: 'PATCH', url: `${API}/auth/me` });
     expect(req.request.body).toEqual({ displayName: 'Marija' });

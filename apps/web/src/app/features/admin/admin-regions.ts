@@ -5,6 +5,7 @@ import { API_URL } from '../../core/api/api-url';
 import { I18n } from '../../core/i18n/i18n';
 import { NumberPipe, TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
+import { minTrimmedLength } from '../../shared/validators';
 
 /** A row of `regions` (see apps/server/src/admin/region.store.ts). */
 export interface RegionRow {
@@ -38,7 +39,7 @@ export class AdminRegions {
   protected readonly saving = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
+    name: ['', [Validators.required, minTrimmedLength(2), Validators.maxLength(60)]],
     population: [5000, [Validators.required, Validators.min(100), Validators.max(5_000_000), Validators.pattern(/^\d+$/)]],
     hospitalBeds: [6, [Validators.required, Validators.min(0), Validators.max(100_000), Validators.pattern(/^\d+$/)]],
   });

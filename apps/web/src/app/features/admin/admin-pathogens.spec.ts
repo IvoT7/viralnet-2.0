@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { API_URL } from '../../core/api/api-url';
 import { I18n } from '../../core/i18n/i18n';
+import { ToastService } from '../../shared/toast';
 import { AdminPathogens, type PathogenRow } from './admin-pathogens';
 
 const API = 'http://api.test/api';
@@ -96,5 +97,83 @@ describe('Admin: diseases (FR-16)', () => {
     await settle(fixture);
     http.expectOne(`${API}/admin/pathogens`).flush([covid, { ...zombie, beta: 0.9 }]);
     http.verify();
+  });
+
+  describe('deleting and errors', () => {
+    const toast = () => TestBed.inject(ToastService).toasts().at(-1);
+    async function open() {
+      const page = setup();
+      await settle(page.fixture);
+      page.http.expectOne(`${API}/admin/pathogens`).flush([covid, zombie]);
+      await settle(page.fixture);
+      return page;
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it('deletes only after a yes, and closes the form if it was open there', async () => {
+      const { fixture, http, el } = await open();
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      button(el, 'Delete').click();
+      http.expectNone(`${API}/admin/pathogens/${zombie.id}`);
+      expect(ask.mock.calls[0][0]).toContain(zombie.name);
+
+      ask.mockReturnValue(true);
+      button(el, 'Edit').click();
+      await settle(fixture);
+      expect(el.textContent).toContain(`Editing: ${zombie.name}`);
+      button(el, 'Delete').click();
+      http.expectOne({ method: 'DELETE', url: `${API}/admin/pathogens/${zombie.id}` }).flush(null);
+      await settle(fixture);
+      expect(toast()).toMatchObject({ tone: 'success', text: expect.stringContaining(zombie.name) });
+      expect(el.textContent).not.toContain('Editing:');
+      http.expectOne(`${API}/admin/pathogens`).flush([covid]);
+      await settle(fixture);
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
+      http.verify();
+    });
+
+    it('keeps the row when deleting did not work', async () => {
+      const { fixture, http, el } = await open();
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      button(el, 'Delete').click();
+      http.expectOne(`${API}/admin/pathogens/${zombie.id}`).flush(null, { status: 500, statusText: 'x' });
+      await settle(fixture);
+      expect(toast()).toMatchObject({ tone: 'danger', text: 'That did not work. Try again.' });
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
+      http.verify();
+    });
+
+    it.each([
+      [409, 'That name already exists.'],
+      [500, 'That did not work. Try again.'],
+    ])('explains why it was not saved and keeps what was typed (%i)', async (status, text) => {
+      const { fixture, http, el } = await open();
+      type(el, 'name', 'Taken');
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      http.expectOne({ method: 'POST', url: `${API}/admin/pathogens` }).flush(null, { status, statusText: 'x' });
+      await settle(fixture);
+      expect(toast()).toMatchObject({ tone: 'danger', text });
+      expect(el.querySelector<HTMLInputElement>('[formcontrolname="name"]')!.value).toBe('Taken');
+      expect(button(el, 'Save').disabled).toBe(false);
+    });
+
+    it('does not take spaces as a name', async () => {
+      const { fixture, http, el } = await open();
+      type(el, 'name', '    ');
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+      expect(el.querySelectorAll('.field-error')).toHaveLength(1);
+      http.verify();
+    });
+
+    it('cancel empties the form for a new one', async () => {
+      const { fixture, el } = await open();
+      button(el, 'Edit').click();
+      await settle(fixture);
+      button(el, 'Cancel').click();
+      await settle(fixture);
+      expect(el.querySelector<HTMLInputElement>('[formcontrolname="name"]')!.value).toBe('');
+      expect(el.textContent).not.toContain('Editing:');
+    });
   });
 });

@@ -7,6 +7,7 @@ import { passwordsMatch } from '../../core/auth/password';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
+import { minTrimmedLength } from '../../shared/validators';
 
 type Section = 'name' | 'password' | 'delete';
 
@@ -39,7 +40,7 @@ export class Settings {
   protected readonly error = signal<{ section: Section; key: string } | null>(null);
 
   protected readonly nameForm = this.fb.group({
-    displayName: [this.auth.user()?.displayName ?? '', [Validators.required, Validators.minLength(2), Validators.maxLength(40)]],
+    displayName: [this.auth.user()?.displayName ?? '', [Validators.required, minTrimmedLength(2), Validators.maxLength(40)]],
   });
   protected readonly passwordForm = this.fb.group(
     {
