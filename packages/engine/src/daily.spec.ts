@@ -36,6 +36,8 @@ describe('daily challenge', () => {
   it('knows the day before and which dates are real', () => {
     expect(dayBefore('2027-01-01')).toBe('2026-12-31');
     expect(isDailyDate('2026-12-27')).toBe(true);
-    for (const bad of ['2026-02-30', '2026-13-01', '27.12.2026', '', undefined, 20261227]) expect(isDailyDate(bad)).toBe(false);
+    for (const bad of ['2026-02-30', '2026-13-01', '27.12.2026', '', undefined, 20261227, ['2026-12-27'], '2026-12-27T00:00:00.000Z']) {
+      expect(isDailyDate(bad), JSON.stringify(bad)).toBe(false);
+    }
   });
 });

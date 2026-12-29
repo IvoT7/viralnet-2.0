@@ -58,7 +58,7 @@ const game = fc.record({
 /** A plan of what a player tries to do: [day, measure]. Many of these moves will be refused. */
 const plan = fc.array(fc.tuple(fc.integer({ min: 0, max: 179 }), policyId), { maxLength: 25 });
 
-describe('Properties of the epidemic model', () => {
+describe('Properties of the epidemic model (FR-03–05, NFR-06)', () => {
   it('never creates or loses people, and never counts below zero', () => {
     fc.assert(
       fc.property(scenario, (config) => {
@@ -156,7 +156,7 @@ describe('Properties of the random numbers', () => {
   });
 });
 
-describe('Properties of the games', () => {
+describe('Properties of the games (FR-09, FR-12)', () => {
   it('whatever the player does, the country, the budget, the trust and the score stay possible', () => {
     fc.assert(
       fc.property(game, plan, (config, moves) => {
@@ -233,7 +233,7 @@ describe('Properties of the games', () => {
   });
 });
 
-describe('Travel links on the map', () => {
+describe('Travel links on the map (FR-08)', () => {
   it('draws each road once and gives every city at least one', () => {
     const links = topConnections(CITIES, 2);
     const roads = links.map((l) => [l.from, l.to].sort((a, b) => a - b).join('-'));

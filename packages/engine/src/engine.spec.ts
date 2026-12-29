@@ -69,7 +69,7 @@ describe('random numbers', () => {
   });
 });
 
-describe('SEIR model', () => {
+describe('SEIR model (FR-03, FR-04)', () => {
   it('never creates or loses people', () => {
     const result = simulate(scenario());
     for (let day = 0; day <= result.days; day++) {
@@ -149,7 +149,7 @@ describe('SEIR model', () => {
   });
 });
 
-describe('ensemble', () => {
+describe('ensemble (FR-05)', () => {
   it('keeps low <= median <= high', () => {
     const result = runEnsemble(scenario({ days: 120 }), { runs: 25 });
     for (let day = 0; day <= 120; day++) {
@@ -165,7 +165,7 @@ describe('ensemble', () => {
   });
 });
 
-describe('cities and travel', () => {
+describe('cities and travel (FR-08)', () => {
   it('uses the resident population from the 2021 census', () => {
     const total = CITIES.reduce((sum, c) => sum + c.population, 0);
     expect(CITIES).toHaveLength(20);
@@ -190,7 +190,7 @@ describe('cities and travel', () => {
   });
 });
 
-describe('vaccine efficacy', () => {
+describe('vaccine efficacy (FR-09)', () => {
   /** Thirty days of vaccination with no virus around, so only the vaccine moves people. */
   function vaccinate(efficacy: number) {
     const world = createWorld({ disease: covid, originCityId: 'skopje', initialInfected: 0 });
@@ -216,7 +216,7 @@ describe('vaccine efficacy', () => {
   });
 });
 
-describe('Command Center game', () => {
+describe('Command Center game (FR-09, FR-10)', () => {
   const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 11 };
 
   it('charges the budget for active measures', () => {
@@ -332,7 +332,7 @@ describe('Command Center game', () => {
   });
 });
 
-describe('game replay', () => {
+describe('game replay (FR-10)', () => {
   const config = { disease: covid, originCityId: 'skopje', difficulty: 'normal' as const, seed: 42 };
   const plan: GameMove[] = [
     { day: 0, policyId: 'masks' },

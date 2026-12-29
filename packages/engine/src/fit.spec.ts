@@ -13,7 +13,7 @@ import {
 
 const covid = getPathogen('covid19');
 
-describe('fitting the engine to real data', () => {
+describe('fitting the engine to real data (FR-15)', () => {
   it('finds the growth rate of a clean exponential curve', () => {
     const fit = fitGrowthRate([100, 200, 400, 800, 1600], 7);
     expect(fit.points).toBe(5);
