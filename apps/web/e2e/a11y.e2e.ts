@@ -232,7 +232,7 @@ for (const theme of ['dark', 'light'] as const) {
   }
 }
 
-test.describe('Keyboard', () => {
+test.describe('Keyboard (NFR-04)', () => {
   test('"Skip to content" jumps over the menu and stays on the same page', async ({ page }) => {
     await page.goto('/lab');
     await waitForLabResult(page);

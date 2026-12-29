@@ -4,7 +4,7 @@ import { expect, expectNoSidewaysScroll, test, waitForLabResult } from './fixtur
  * The most important things, once per page. They run in every browser (Chromium, Firefox, Safari's
  * WebKit and an iPhone size), and every day against the live site. So they never save anything.
  */
-test.describe('Smoke', () => {
+test.describe('Smoke (NFR-06, NFR-07)', () => {
   test('the home page opens the other pages', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Simulate the');

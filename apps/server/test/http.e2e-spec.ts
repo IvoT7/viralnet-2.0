@@ -5,7 +5,7 @@ import { AppModule } from './../src/app.module.js';
 import { configureHttp } from './../src/http-setup.js';
 
 /** The hosting settings from main.ts: CORS_ORIGINS and TRUST_PROXY. */
-describe('HTTP setup for hosting (e2e)', () => {
+describe('HTTP setup for hosting (e2e, NFR-05, NFR-07)', () => {
   let app: NestExpressApplication;
 
   async function start(env: NodeJS.ProcessEnv): Promise<void> {

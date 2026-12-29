@@ -15,7 +15,7 @@ describe('Macedonian number format', () => {
   });
 });
 
-describe('Dictionary', () => {
+describe('Dictionary (NFR-03)', () => {
   it('has both languages for every key', () => {
     for (const [key, entry] of Object.entries(DICTIONARY)) {
       expect(entry.mk.trim(), `${key} (mk)`).not.toBe('');
@@ -34,7 +34,7 @@ describe('Dictionary', () => {
   });
 });
 
-describe('I18n service', () => {
+describe('I18n service (NFR-03)', () => {
   let i18n: I18n;
 
   beforeEach(() => {

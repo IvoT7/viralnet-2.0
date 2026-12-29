@@ -55,6 +55,10 @@ jobs:
       - name: Database migrations (PostgreSQL)
         run: npm run db:deploy -w @viralnet/server
 
+      # Fails when schema.prisma was changed and nobody made the migration.
+      - name: The migrations give the same tables as the schema
+        run: npm run db:check -w @viralnet/server
+
       # Unit tests, API tests (in memory) and database tests in one run, so the coverage counts all of them.
       - name: Server tests + coverage
         run: npm run test:cov -w @viralnet/server
@@ -65,6 +69,12 @@ jobs:
           npx tsc --noEmit -p apps/server/tsconfig.json
           npx tsc --noEmit -p packages/engine/tsconfig.json
           npx tsc --noEmit -p apps/web/e2e/tsconfig.json
+
+      - name: Every text exists in both languages and is used
+        run: node scripts/check-i18n.mjs
+
+      - name: Every requirement of the specification has a test
+        run: node scripts/requirements.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Web tests + coverage
         run: npm run test:cov -w @viralnet/web
@@ -105,6 +115,9 @@ jobs:
           - name: Smoke tests in Firefox, Safari and iPhone
             install: firefox webkit
             script: e2e:browsers
+          - name: Smoke tests on the production build
+            install: chromium
+            script: e2e:build
     steps:
       - uses: actions/checkout@v6
 
@@ -119,6 +132,10 @@ jobs:
       - name: Build engine + API
         run: npm run build:server
 
+      - name: Build the website
+        if: matrix.script == 'e2e:build'
+        run: npm run build -w @viralnet/web
+
       - name: Keep the browsers between runs
         uses: actions/cache@v5
         with:
@@ -130,7 +147,7 @@ jobs:
         working-directory: apps/web
         run: npx playwright install --with-deps ${{ matrix.install }}
 
-      # Starts the API (in memory) and the Angular dev server, then runs apps/web/e2e/*.e2e.ts.
+      # Starts the API (in memory) and the Angular dev server (or the finished build), then runs apps/web/e2e/*.e2e.ts.
       - name: Browser tests
         run: npm run ${{ matrix.script }} -w @viralnet/web
 

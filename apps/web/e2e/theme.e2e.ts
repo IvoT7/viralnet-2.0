@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-test.describe('Light and dark theme', () => {
+test.describe('Light and dark theme (NFR-03)', () => {
   test('starts dark, switches to light, and remembers it', async ({ page }) => {
     await page.goto('/lab');
     const html = page.locator('html');

@@ -11,7 +11,7 @@ const config: ScenarioConfig = {
   disease: { r0: 2, incubationDays: 3, infectiousDays: 5, ifr: 0.01 },
 };
 
-describe('SimulationService', () => {
+describe('SimulationService (NFR-01)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   describe('with a Web Worker', () => {

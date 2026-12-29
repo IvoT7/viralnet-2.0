@@ -27,7 +27,7 @@ function playedScore(list: GameMove[]) {
   return scoreGame(game);
 }
 
-describe('LeaderboardService', () => {
+describe('LeaderboardService (FR-10)', () => {
   let service: LeaderboardService;
   let store: InMemoryLeaderboardStore;
   beforeEach(() => {

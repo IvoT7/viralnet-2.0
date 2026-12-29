@@ -56,7 +56,7 @@ interface Layer {
   route?: { path: string; methods: Record<string, boolean> };
 }
 
-describe('Security of the API (e2e)', () => {
+describe('Security of the API (e2e, NFR-05)', () => {
   let app: NestExpressApplication;
   let account: { token: string; user: { id: string; email: string } };
 

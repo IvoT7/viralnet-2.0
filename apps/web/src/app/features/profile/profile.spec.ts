@@ -44,7 +44,7 @@ async function settle(fixture: ReturnType<typeof setup>['fixture']) {
   fixture.detectChanges();
 }
 
-describe('Profile page (/profile)', () => {
+describe('Profile page (/profile) (FR-02)', () => {
   it('shows your games and loads a scenario’s server runs only when it is opened', async () => {
     const { fixture, http, el } = setup();
     await settle(fixture);

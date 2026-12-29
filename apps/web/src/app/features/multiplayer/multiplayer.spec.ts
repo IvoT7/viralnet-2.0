@@ -90,7 +90,7 @@ function setup(loggedIn = true) {
 const button = (el: HTMLElement, text: string) =>
   [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
 
-describe('Virus vs Ministry page (/multiplayer)', () => {
+describe('Virus vs Ministry page (/multiplayer) (FR-11–13)', () => {
   it('creates a room with the chosen setup and side', async () => {
     const { fixture, fake, el } = setup();
     button(el, 'Virus').click();

@@ -17,7 +17,7 @@ const game = (patch: Partial<Game> = {}): Game => ({
   ...patch,
 });
 
-describe('achievement rules', () => {
+describe('achievement rules (FR-02)', () => {
   it('a new player has none', () => {
     expect(earnedIds({ games: [], scenarios: 0, multiplayer: [] })).toEqual([]);
   });
@@ -48,7 +48,7 @@ describe('achievement rules', () => {
   });
 });
 
-describe('AchievementsService', () => {
+describe('AchievementsService (FR-02)', () => {
   const entry = (userId: string, patch: Partial<NewLeaderboardEntry> = {}): NewLeaderboardEntry => ({
     userId,
     difficulty: 'normal',

@@ -1,7 +1,7 @@
 import { CITIES, DEFAULT_MOBILITY } from '@viralnet/engine';
 import { regionLinkRows, regionRows } from './regions.js';
 
-describe('regions from the engine', () => {
+describe('regions from the engine (FR-08)', () => {
   it('has one row per city with hospital beds like the game', () => {
     const rows = regionRows();
     expect(rows).toHaveLength(CITIES.length);

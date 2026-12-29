@@ -1,6 +1,6 @@
 import { clientIp, clientIpHeader, clientIpSource } from './client-ip.js';
 
-describe('clientIp (rate-limit key)', () => {
+describe('clientIp (rate-limit key) (NFR-05)', () => {
   const env = { CLIENT_IP_HEADER: 'CF-Connecting-IP ' };
 
   it('reads the header name from CLIENT_IP_HEADER, in lower case', () => {

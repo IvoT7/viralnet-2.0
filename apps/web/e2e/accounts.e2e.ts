@@ -1,6 +1,6 @@
 import { expect, test, waitForLabResult } from './fixtures';
 
-test.describe('Accounts (with the Lab)', () => {
+test.describe('Accounts (with the Lab) (FR-01, FR-02, FR-07)', () => {
   test('register, save a scenario as your own, see it on the profile, log out', async ({
     page,
   }) => {

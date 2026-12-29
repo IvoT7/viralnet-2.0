@@ -16,7 +16,7 @@ const game = {
   ],
 };
 
-describe('Leaderboard (e2e)', () => {
+describe('Leaderboard (e2e, FR-10)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {

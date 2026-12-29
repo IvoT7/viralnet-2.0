@@ -38,7 +38,7 @@ function setup() {
   return { fixture, auth, http, el, submit };
 }
 
-describe('Account settings (/profile/settings)', () => {
+describe('Account settings (/profile/settings) (FR-01)', () => {
   it('starts with your name and saves a new one', () => {
     const { auth, http, el, submit } = setup();
     expect(el.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!.value).toBe('Ana');

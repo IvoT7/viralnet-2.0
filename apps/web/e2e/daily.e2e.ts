@@ -1,7 +1,7 @@
 import { expect, expectNoSidewaysScroll, test } from './fixtures';
 
 /** The daily challenge from start to finish. Days last 10 ms at 4×, so the game takes a few seconds. */
-test('play the daily challenge, submit it and find it on the list of the day', async ({ page }) => {
+test('play the daily challenge, submit it and find it on the list of the day (FR-10)', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((token) => {

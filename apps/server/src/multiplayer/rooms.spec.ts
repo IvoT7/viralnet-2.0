@@ -29,7 +29,7 @@ function setupRooms() {
 /** Lets the saved session id arrive (the store is async). */
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
-describe('RoomManager (Virus vs Ministry)', () => {
+describe('RoomManager (Virus vs Ministry) (FR-11–13)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 

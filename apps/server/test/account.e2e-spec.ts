@@ -5,7 +5,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
 /** Account settings: name, password, and deleting the account. */
-describe('Account settings (e2e)', () => {
+describe('Account settings (e2e, FR-01)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
