@@ -82,6 +82,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "isolate": true,
             "coverageInclude": ["src/app/**/*.ts"],
             "coverageExclude": ["src/testing/**", "src/app/core/i18n/dictionary.ts", "**/*.worker.ts"],
             "coverageReporters": ["text", "json-summary", "html"],
