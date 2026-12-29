@@ -7,7 +7,10 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
-    "e2e": "playwright test"
+    "test:cov": "ng test --watch=false --coverage",
+    "e2e": "playwright test --project=chromium",
+    "e2e:browsers": "playwright test --project=firefox --project=webkit --project=iphone",
+    "e2e:live": "playwright test smoke --project=chromium"
   },
   "private": true,
   "dependencies": {
@@ -35,6 +38,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

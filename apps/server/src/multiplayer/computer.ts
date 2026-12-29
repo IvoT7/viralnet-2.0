@@ -5,7 +5,6 @@ import {
   isUnlocked,
   type MutationKind,
   nationalTotals,
-  POLICIES,
   type PolicyId,
   type Rng,
   type Side,

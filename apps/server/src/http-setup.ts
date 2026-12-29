@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ZeroCharacterGuard } from './zero-character.guard.js';
 
 /** Local dev servers (Angular on 4200, tests on any port) may always call the API. */
 const LOCAL_ORIGINS: RegExp[] = [
@@ -49,6 +50,7 @@ export function configureHttp(
   env: NodeJS.ProcessEnv = process.env,
 ): void {
   app.setGlobalPrefix('api');
+  app.useGlobalGuards(new ZeroCharacterGuard());
   app.enableCors({ origin: corsOrigins(env) });
   const hops = trustProxyHops(env);
   if (hops > 0) app.set('trust proxy', hops);

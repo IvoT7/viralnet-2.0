@@ -1,0 +1,23 @@
+# Once a month one pull request with all small updates, and one for the GitHub Actions.
+# Not more often: every change to package-lock.json also uses Render's free build minutes.
+# Big (major) versions are a decision, so we do those by hand. Security updates always come.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,50 @@
+name: Live site check
+
+# Opens the real site every morning and tries the main pages (apps/web/e2e/smoke.e2e.ts).
+# Nothing is saved there. It can also be started by hand from the Actions tab, for example before a demo.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke tests on the live site
+    if: github.repository == 'IvoT7/viralnet-2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npm run build:engine
+          cd apps/web && npx playwright install --with-deps chromium
+
+      # The free API sleeps after 15 minutes and needs about a minute to start.
+      - name: Wake the API
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 120 https://viralnet-api.onrender.com/api/health
+
+      - name: Smoke tests
+        env:
+          E2E_URL: https://viralnet-mk.onrender.com
+        run: npm run e2e:live -w @viralnet/web
+
+      - name: Upload the report (only when a test failed)
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: live-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7

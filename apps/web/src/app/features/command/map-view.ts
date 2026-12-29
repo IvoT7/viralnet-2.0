@@ -17,6 +17,7 @@ import { ColumnLayer, GeoJsonLayer, LineLayer, ScatterplotLayer, TextLayer } fro
 import { CITIES, type City, type CityState, topConnections } from '@viralnet/engine';
 import { ColorScheme } from '../../core/color-scheme';
 import { formatMk, type Lang } from '../../core/i18n/i18n';
+import { TranslatePipe } from '../../core/i18n/pipes';
 import { hexToRgb, MAP_COLORS, prefersReducedMotion, STATE_COLORS } from '../../core/theme';
 
 type RGBA = [number, number, number, number];
@@ -58,6 +59,14 @@ function prevalenceColor(p: number, alpha = 255): RGBA {
   return [rgb[0], rgb[1], rgb[2], alpha];
 }
 
+/** Some browsers have no WebGL2: it is switched off, or the graphics card is too old. */
+function hasWebgl2(): boolean {
+  const context = document.createElement('canvas').getContext('webgl2');
+  // Browsers allow only a few contexts at a time, so give this one back.
+  context?.getExtension('WEBGL_lose_context')?.loseContext();
+  return context !== null;
+}
+
 /**
  * 3D map of Macedonia rendered with deck.gl (WebGL2): columns rise with
  * active infections, dots travel between cities, overloaded hospitals pulse.
@@ -65,16 +74,17 @@ function prevalenceColor(p: number, alpha = 255): RGBA {
 @Component({
   selector: 'vn-map-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div #host class="map-host"></div>
     @if (failed()) {
-      <div class="map-failed">WebGL2 is required for the map.</div>
+      <p class="map-failed">{{ 'map.noWebgl' | t }}</p>
     }
   `,
   styles: `
     :host { position: absolute; inset: 0; display: block; }
     .map-host { position: absolute; inset: 0; }
-    .map-failed { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); }
+    .map-failed { position: absolute; inset: 0; margin: 0; padding: 24px; display: grid; place-items: center; text-align: center; color: var(--text-2); }
   `,
 })
 export class MapView3d {
@@ -108,6 +118,11 @@ export class MapView3d {
     });
 
     afterNextRender(() => {
+      // Asked first, because deck.gl throws an error that can't be caught here when there is none.
+      if (!hasWebgl2()) {
+        this.failed.set(true);
+        return;
+      }
       const el = this.host().nativeElement;
       const narrow = el.clientWidth < 760;
       try {

@@ -61,7 +61,7 @@ viralnet/
 │   ├── e2e/                        Playwright browser tests (*.e2e.ts): fixtures.ts (fails on any console error), home, lab,
 │   │                               data, theme, phone (390 px), accounts, multiplayer + audience (whole games with several pages), daily (challenge from start to list), replay (watch a leaderboard game, continue after a refresh), diseases (admin adds one, the games offer it), a11y (axe WCAG 2.2 AA + keyboard), loading (pages don't jump),
 │   │                               guide (the first game; other tests start with it already seen), statistics (profile + admin charts)
-│   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium
+│   ├── playwright.config.ts        starts the API (in memory) on 3001 and ng serve on 4200, then runs Chromium (and smoke.e2e.ts in Firefox, WebKit and iPhone size)
 │   ├── public/
 │   │   ├── _redirects              SPA fallback for the old Netlify site: /*  /index.html  200   (on Render: `routes` in render.yaml)
 │   │   ├── data/mk-region.geo.json Macedonia + neighbours + lakes (Natural Earth, public domain)
@@ -125,7 +125,7 @@ viralnet/
 ├── docker-compose.yml              local PostgreSQL 17 (container viralnet-db)
 ├── render.yaml                     Render Blueprint: hosts the API (free plan), database on Neon
 ├── docs/                           specification.md, decisions/ (new decisions, one file each), decisions.md (older ones), screenshots/
-├── .github/                        ci.yml, deploy-pages.yml (manual only, Render is the host), PR + issue templates, CODEOWNERS
+├── .github/                        ci.yml, security.yml (CodeQL, npm audit), live-check.yml (smoke tests on the live site, daily), dependabot.yml, deploy-pages.yml (manual only, Render is the host), PR + issue templates, CODEOWNERS
 ├── CONTRIBUTING.md                 git workflow for the team (Macedonian)
 └── README.md                       overview + "Angular concepts → where we used them" table
 ```
@@ -146,13 +146,15 @@ npm run e2e            # browser tests (Playwright): builds the API, starts API 
                        # once per computer first: cd apps/web; npx playwright install chromium
 npm run db:up          # start PostgreSQL in Docker (docker-compose.yml), host port 5433
 npm run db:migrate     # prisma migrate dev: apply/create migrations (needs apps/server/.env)
+npm run e2e:browsers   # smoke.e2e.ts in Firefox, WebKit and iPhone size
+npm run test:cov       # all unit, API and database tests with coverage; fails below the limits (needs the database)
 npm run test:db        # Prisma store tests against the real database
 npm run db:down        # stop PostgreSQL
 npm run build:server   # engine + API production build (what Render runs)
 npm run start:server   # prisma migrate deploy, then the built API (what Render runs)
 ```
 
-The number of tests is not written here on purpose: that line caused a merge conflict in almost every PR. The commands above print it. Never remove a test to make a change pass; add tests with new logic.
+The number of tests is not written here on purpose: that line caused a merge conflict in almost every PR. The commands above print it. Never remove a test to make a change pass; add tests with new logic. Coverage has lower limits (`vitest.config.ts` in the engine, `vitest.config.coverage.ts` in the server, `angular.json` in the web app): don't lower them, raise them when the coverage grows. A new API route must be added to the `ACCESS` list in `apps/server/test/security.e2e-spec.ts`. The CI job must stay named **Build & test**: the branch protection waits for that name.
 
 ---
 
