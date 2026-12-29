@@ -1,6 +1,6 @@
 import { DIFFICULTIES, getPathogen, VIRUS_RULES } from '@viralnet/engine';
 import { InMemoryGameRecordStore } from './game-record.store.js';
-import { MAX_GUEST_ROOMS, parseAction, parseSetup, RoomManager, type RoomState } from './rooms.js';
+import { MAX_GUEST_ROOMS, MAX_ROOMS, parseAction, parseSetup, RoomManager, type RoomState } from './rooms.js';
 
 const setup = { pathogenId: 'covid19', originCityId: 'skopje', difficulty: 'normal' };
 const ana = { id: 'u-ana', displayName: 'Ana' };
@@ -202,7 +202,152 @@ describe('RoomManager (Virus vs Ministry)', () => {
     expect(rooms.create(ana, setup, 'virus')).toMatch(/^[A-Z]{5}$/);
   });
 
+  it('has room for a limited number of games, also for people with an account', () => {
+    const { rooms } = setupRooms();
+    const codes = Array.from({ length: MAX_ROOMS }, (_, i) => rooms.create({ ...ana, id: `u-${i}` }, setup, 'ministry'));
+    expect(new Set(codes).size).toBe(MAX_ROOMS);
+    expect(() => rooms.create(ana, setup, 'ministry')).toThrow('too_many_rooms');
+    rooms.disconnect(codes[0], 'socket', 'u-0');
+    expect(rooms.create(ana, setup, 'ministry')).toMatch(/^[A-Z]{5}$/);
+    expect(rooms.size).toBe(MAX_ROOMS);
+  });
+
+  it('can not be started twice, and nobody moves before the start', () => {
+    const { rooms } = setupRooms();
+    const code = rooms.create(ana, setup, 'ministry');
+    rooms.join(code, boris);
+    expect(() => rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' })).toThrow('refused_over');
+    rooms.start(code, ana.id);
+    vi.advanceTimersByTime(DAY_MS * 4);
+    expect(() => rooms.start(code, ana.id)).toThrow('running');
+    expect(rooms.state(code).game?.day).toBe(4);
+    rooms.stopAll();
+  });
+
+  it('tells everyone about every change, and each piece of news once', () => {
+    const { rooms, updates } = setupRooms();
+    const code = rooms.create(ana, setup, 'ministry');
+    const changes = (run: () => void) => {
+      const before = updates.length;
+      run();
+      return updates.length - before;
+    };
+    expect(changes(() => rooms.join(code, boris))).toBe(1);
+    expect(changes(() => rooms.watch(code, 'socket-1'))).toBe(1);
+    expect(changes(() => rooms.disconnect(code, 'socket-1'))).toBe(1);
+    expect(changes(() => rooms.disconnect('ZZZZZ', 'socket-1'))).toBe(0);
+    expect(changes(() => rooms.start(code, ana.id))).toBe(1);
+    expect(updates.at(-1)!.news.map((n) => n.type)).toEqual(['outbreak_start']);
+    expect(changes(() => rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' }))).toBe(1);
+    expect(updates.at(-1)!.news).toHaveLength(1);
+    expect(changes(() => rooms.join(code, boris))).toBe(1);
+    expect(updates.at(-1)!.news).toEqual([]);
+    rooms.stopAll();
+  });
+
+  it('gives out copies: changing what a browser gets does not change the game', () => {
+    const { rooms } = setupRooms();
+    const code = rooms.create(ana, setup, 'ministry');
+    rooms.join(code, boris);
+    rooms.start(code, ana.id);
+    const { game } = rooms.state(code);
+    expect(game!.cities[0]).not.toHaveProperty('history');
+    game!.cities[0].I = -5;
+    game!.active.lockdown = true;
+    expect(rooms.state(code).game!.cities[0].I).not.toBe(-5);
+    expect(rooms.state(code).game!.active.lockdown).toBe(false);
+    rooms.stopAll();
+  });
+
+  it('removes only rooms that are quiet for more than half an hour, and never a running game', () => {
+    const { rooms } = setupRooms();
+    const lobby = rooms.create(vesna, setup, 'ministry');
+    const running = rooms.create(ana, setup, 'ministry');
+    rooms.join(running, boris);
+    rooms.start(running, ana.id);
+    const minutes = (n: number) => Date.now() + n * 60 * 1000;
+    rooms.sweep(minutes(30));
+    expect(rooms.state(lobby).status).toBe('lobby');
+    rooms.sweep(minutes(30) + 1);
+    expect(() => rooms.state(lobby)).toThrow('not_found');
+    rooms.sweep(minutes(600));
+    expect(rooms.state(running).status).toBe('running');
+    rooms.stopAll();
+  });
+
+  it('leaves no clock behind when a game ends, a guest leaves or the server stops', () => {
+    const { rooms } = setupRooms();
+    const guest = { id: 'guest:1', displayName: '', guest: true };
+    const guestRoom = rooms.create(guest, setup, 'virus', undefined, true);
+    rooms.start(guestRoom, guest.id);
+    const code = rooms.create(ana, setup, 'ministry', undefined, true);
+    rooms.start(code, ana.id);
+    expect(vi.getTimerCount()).toBe(2);
+    rooms.disconnect(guestRoom, '1', guest.id);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(DAY_MS * 200);
+    expect(rooms.state(code).status).toBe('finished');
+    expect(vi.getTimerCount()).toBe(0);
+
+    const last = rooms.create(ana, setup, 'ministry', undefined, true);
+    rooms.start(last, ana.id);
+    rooms.stopAll();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('when the database is slow or away', () => {
+    async function play(start: (real: () => Promise<string>) => Promise<string>) {
+      const { rooms, store } = setupRooms();
+      const real = store.start.bind(store);
+      vi.spyOn(store, 'start').mockImplementation((...args) => start(() => real(...args)));
+      const code = rooms.create(ana, setup, 'ministry');
+      rooms.join(code, boris);
+      rooms.start(code, ana.id);
+      rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' });
+      await vi.advanceTimersByTimeAsync(DAY_MS * 2);
+      rooms.act(code, boris.id, { type: 'outbreak', cityId: 'ohrid' });
+      return { rooms, store, code };
+    }
+
+    it('still saves the moves that were made before it answered, in order', async () => {
+      const slow = new Promise((resolve) => setTimeout(resolve, DAY_MS * 5));
+      const { rooms, store } = await play((real) => slow.then(real));
+      expect(store.ids).toEqual([]);
+      await vi.advanceTimersByTimeAsync(DAY_MS * 5);
+      const record = await store.find(store.ids[0]);
+      expect(record?.events.map((e) => [e.day, (e.action as { type: string }).type])).toEqual([
+        [0, 'policy'],
+        [2, 'outbreak'],
+      ]);
+      rooms.stopAll();
+    });
+
+    it('goes on without saving when it never answers', async () => {
+      const { rooms, store, code } = await play(() => Promise.reject(new Error('no database')));
+      await vi.advanceTimersByTimeAsync(DAY_MS * 200);
+      expect(rooms.state(code)).toMatchObject({ status: 'finished', result: { winner: expect.any(String) } });
+      expect(store.ids).toEqual([]);
+    });
+
+    it('one move that could not be saved does not lose the others', async () => {
+      const { rooms, store } = setupRooms();
+      vi.spyOn(store, 'addEvent').mockRejectedValueOnce(new Error('hiccup'));
+      const code = rooms.create(ana, setup, 'ministry');
+      rooms.join(code, boris);
+      rooms.start(code, ana.id);
+      rooms.act(code, ana.id, { type: 'policy', policyId: 'masks' });
+      rooms.act(code, ana.id, { type: 'policy', policyId: 'testing' });
+      await vi.advanceTimersByTimeAsync(DAY_MS * 200);
+      const record = await store.find(store.ids[0]);
+      expect(record).toMatchObject({ status: 'finished', events: [{ day: 0, action: { policyId: 'testing' } }] });
+    });
+  });
+
   it('reads only known moves and setups', () => {
+    expect(() => parseAction({ type: 'dance', policyId: 'masks', cityId: 'ohrid', kind: 'deadly' })).toThrow('bad_request');
+    expect(() => parseAction({ type: 'mutate' })).toThrow('bad_request');
+    expect(() => parseSetup({ ...setup, originCityId: 'paris' })).toThrow('bad_request');
+    expect(() => parseSetup({ ...setup, difficulty: ['easy'] })).toThrow('bad_request');
     expect(parseAction({ type: 'mutate', kind: 'deadly' })).toEqual({ type: 'mutate', kind: 'deadly' });
     expect(() => parseAction({ type: 'mutate', kind: 'zombie' })).toThrow();
     expect(() => parseAction({ type: 'outbreak', cityId: 'paris' })).toThrow();

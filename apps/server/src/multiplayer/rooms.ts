@@ -27,6 +27,7 @@ import {
 import { randomInt } from 'node:crypto';
 import { computerMove } from './computer.js';
 import type { GameRecordStore } from './game-record.store.js';
+import { GameRecorder } from './game-recorder.js';
 import { newCode } from './room-code.js';
 
 /** Who is playing: from the JWT, with the name from the users table. */
@@ -106,7 +107,8 @@ interface Room {
   news: GameEvent[];
   spectators: Set<string>;
   timer: ReturnType<typeof setInterval> | null;
-  sessionId: string | null;
+  /** Null in the lobby, and for games that are not saved. */
+  recorder: GameRecorder | null;
   result: VersusScore | null;
   lastActivity: number;
 }
@@ -218,7 +220,7 @@ export class RoomManager {
       news: [],
       spectators: new Set(),
       timer: null,
-      sessionId: null,
+      recorder: null,
       result: null,
       lastActivity: Date.now(),
     };
@@ -295,10 +297,7 @@ export class RoomManager {
     room.news = [...room.versus.game.log];
     // Only accounts can be saved: a game against the computer has one player, a guest's game has none.
     if (!room.guest) {
-      void this.store
-        .start(room.setup.pathogenId, accounts(room), room.computer ? 'computer' : 'versus')
-        .then((id) => (room.sessionId = id))
-        .catch((error) => this.logger.error(`Could not save the game: ${String(error)}`));
+      room.recorder = new GameRecorder(this.store, this.logger, room.setup.pathogenId, accounts(room), room.computer ? 'computer' : 'versus');
     }
     room.timer = setInterval(() => this.tick(room), this.dayMs);
     this.touch(room);
@@ -325,9 +324,7 @@ export class RoomManager {
     if (action.type === 'policy') entry.on = versus.game.active[action.policyId];
     room.history.push(entry);
     room.news.push(...result.events);
-    if (room.sessionId) {
-      void this.store.addEvent(room.sessionId, day, { side, userId, ...action }).catch(() => undefined);
-    }
+    room.recorder?.addEvent(day, { side, userId, ...action });
   }
 
   private computerTurn(room: Room, versus: VersusState): void {
@@ -378,8 +375,7 @@ export class RoomManager {
       room.timer = null;
       room.status = 'finished';
       room.result = scoreVersus(v);
-      const scores = accounts(room).map((p) => ({ userId: p.userId, score: room.result![p.side] }));
-      if (room.sessionId) void this.store.finish(room.sessionId, scores).catch(() => undefined);
+      room.recorder?.finish(accounts(room).map((p) => ({ userId: p.userId, score: room.result![p.side] })));
     }
     this.touch(room);
   }
