@@ -36,9 +36,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://viralnet:viralnet@localhost:5432/viralnet
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -81,7 +81,7 @@ jobs:
 
       - name: Upload the coverage reports
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: |
@@ -106,9 +106,9 @@ jobs:
             install: firefox webkit
             script: e2e:browsers
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -120,7 +120,7 @@ jobs:
         run: npm run build:server
 
       - name: Keep the browsers between runs
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.script }}-${{ hashFiles('package-lock.json') }}
@@ -136,7 +136,7 @@ jobs:
 
       - name: Upload the report (only when a test failed)
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ strategy.job-index }}
           path: |
