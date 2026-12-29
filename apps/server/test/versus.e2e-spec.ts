@@ -13,7 +13,7 @@ import type { RoomState } from './../src/multiplayer/rooms.js';
  * Virus vs Ministry over real sockets: two players and a guest spectator, against the API on a
  * free port. VERSUS_DAY_MS=5 makes a whole game take about a second.
  */
-describe('Virus vs Ministry over Socket.IO (e2e)', () => {
+describe('Virus vs Ministry over Socket.IO (e2e, FR-11–13)', () => {
   let app: INestApplication;
   let url: string;
   const sockets: Socket[] = [];

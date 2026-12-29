@@ -50,7 +50,7 @@ async function settle(fixture: ReturnType<typeof setup>['fixture']) {
   fixture.detectChanges();
 }
 
-describe('Leaderboard page (/leaderboard)', () => {
+describe('Leaderboard page (/leaderboard) (FR-10)', () => {
   it('lists the best games and highlights your own row', async () => {
     const { fixture, http, el } = setup();
     await settle(fixture);

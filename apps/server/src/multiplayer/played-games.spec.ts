@@ -14,7 +14,7 @@ const versus = (ministry: number, extra: Partial<PlayedGame> = {}): PlayedGame =
   ...extra,
 });
 
-describe('viewFor (multiplayer games on the profile)', () => {
+describe('viewFor (multiplayer games on the profile, FR-02)', () => {
   it('shows each player their own side, score, result and opponent', () => {
     expect(viewFor('ana', versus(640))).toMatchObject({ side: 'ministry', score: 640, won: true, opponent: 'Борис', voters: null });
     expect(viewFor('boris', versus(640))).toMatchObject({ side: 'virus', score: 360, won: false, opponent: 'Ана' });

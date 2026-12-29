@@ -10,7 +10,7 @@ const CSV = [
   '2020-03-04,North Macedonia,2,0,3,0,',
 ].join('\r\n');
 
-describe('Our World in Data CSV', () => {
+describe('Our World in Data CSV (FR-14)', () => {
   it('keeps the rows of one location, sorted, and carries the total over empty cells', () => {
     const days = parseOwidCsv(CSV, 'North Macedonia', 'MKD');
     expect(days.map((d) => d.date)).toEqual(['2020-02-23', '2020-03-01', '2020-03-02', '2020-03-04', '2020-03-08']);

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { MUTATION_RULES } from '@viralnet/engine';
 import { DICTIONARY } from './dictionary';
 import { formatMk, I18n } from './i18n';
 import { TranslatePipe } from './pipes';
@@ -14,16 +15,26 @@ describe('Macedonian number format', () => {
   });
 });
 
-describe('Dictionary', () => {
+describe('Dictionary (NFR-03)', () => {
   it('has both languages for every key', () => {
     for (const [key, entry] of Object.entries(DICTIONARY)) {
       expect(entry.mk.trim(), `${key} (mk)`).not.toBe('');
       expect(entry.en.trim(), `${key} (en)`).not.toBe('');
     }
   });
+
+  it('puts the same values in both languages', () => {
+    const values = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
+    for (const [key, entry] of Object.entries(DICTIONARY)) expect(values(entry.mk), key).toEqual(values(entry.en));
+  });
+
+  it('names the day from which the Virus can really mutate', () => {
+    const { mk, en } = DICTIONARY['mp.err.refused_too_early'];
+    expect([mk, en].map((text) => text.match(/\d+/)![0])).toEqual([String(MUTATION_RULES.firstDay), String(MUTATION_RULES.firstDay)]);
+  });
 });
 
-describe('I18n service', () => {
+describe('I18n service (NFR-03)', () => {
   let i18n: I18n;
 
   beforeEach(() => {

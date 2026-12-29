@@ -11,7 +11,7 @@ async function openAs(page: Page, token: string, address: string): Promise<void>
   await page.goto(address);
 }
 
-test('two players play a whole game, the Virus with only a keyboard', async ({ page: ministry, browser }) => {
+test('two players play a whole game, the Virus with only a keyboard (FR-11, FR-12, NFR-04)', async ({ page: ministry, browser }) => {
   test.slow();
   await openAs(ministry, process.env['E2E_HOST_TOKEN']!, '/multiplayer');
   await ministry.getByRole('button', { name: 'Create a room' }).click();

@@ -4,7 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
-describe('Real COVID-19 data (e2e)', () => {
+describe('Real COVID-19 data (e2e, FR-14, FR-15)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {

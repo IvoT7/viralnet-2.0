@@ -3,7 +3,7 @@ import { expect, kpiValue, test, waitForLabResult } from './fixtures';
 
 const r0Kpi = (page: Page) => kpiValue(page, 'R₀');
 
-test.describe('Real data (/data)', () => {
+test.describe('Real data (/data) (FR-14, FR-15)', () => {
   test('loads the COVID-19 numbers for Macedonia from the API', async ({ page }) => {
     await page.goto('/data');
     await expect(page).toHaveTitle('Real data · ViralNet');

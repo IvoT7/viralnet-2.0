@@ -6,7 +6,7 @@ import { AuthService } from './auth.service.js';
 import { jwtSecret } from './jwt-secret.js';
 import { accountOf } from './session.js';
 
-describe('AuthService', () => {
+describe('AuthService (FR-01, NFR-05)', () => {
   let auth: AuthService;
   let jwt: JwtService;
   let users: InMemoryUserStore;

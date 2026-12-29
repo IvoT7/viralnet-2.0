@@ -38,11 +38,12 @@ function setup() {
   return { fixture, auth, http, el, submit };
 }
 
-describe('Account settings (/profile/settings)', () => {
+describe('Account settings (/profile/settings) (FR-01)', () => {
   it('starts with your name and saves a new one', () => {
     const { auth, http, el, submit } = setup();
     expect(el.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!.value).toBe('Ana');
     submit(0, { displayName: 'A' });
+    expect(submit(0, { displayName: '   ' }).querySelector('.field-error')).not.toBeNull();
     submit(0, { displayName: ' Marija ' });
     const req = http.expectOne({ method: 'PATCH', url: `${API}/auth/me` });
     expect(req.request.body).toEqual({ displayName: 'Marija' });

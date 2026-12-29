@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CHART_COLORS } from './theme';
 import { ColorScheme } from './color-scheme';
 
-describe('ColorScheme (light/dark theme)', () => {
+describe('ColorScheme (light/dark theme) (NFR-03)', () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset['theme'];

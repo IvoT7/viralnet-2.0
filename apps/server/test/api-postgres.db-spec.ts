@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { getPathogen, replayGame, scoreGame } from '@viralnet/engine';
 import fc from 'fast-check';
 import request from 'supertest';
@@ -22,7 +23,11 @@ describe('API with PostgreSQL', () => {
   const asUser = (req: request.Test) => req.set('Authorization', `Bearer ${token}`);
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      // Hundreds of requests from one address; the limits are tested in http.e2e-spec.ts.
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureHttp(app);
     await app.init();

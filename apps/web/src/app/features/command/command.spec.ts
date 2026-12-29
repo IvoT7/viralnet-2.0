@@ -275,4 +275,11 @@ describe('Command Center (FR-08–10)', () => {
       expect(page.querySelector('[role="status"]')!.textContent).toContain(t(key));
     });
   });
+
+  it('says so when the saved game does not fit this version any more', async () => {
+    await open();
+    vi.spyOn(game(), 'continueSaved').mockReturnValue(false);
+    command().continueSaved();
+    expect(toasts()).toEqual([t('cmd.savedTooOld')]);
+  });
 });

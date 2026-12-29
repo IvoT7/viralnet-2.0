@@ -15,7 +15,7 @@ test('the profile shows how good your games were', async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
-test('the admin page shows the last 30 days as charts and as a table', async ({ page }) => {
+test('the admin page shows the last 30 days as charts and as a table (FR-18)', async ({ page }) => {
   await logIn(page, process.env['E2E_ADMIN_TOKEN']!);
   await page.goto('/admin');
   await expect(page.getByRole('img', { name: 'New users per day, last 30 days' })).toBeVisible();

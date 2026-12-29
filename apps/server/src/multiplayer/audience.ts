@@ -23,6 +23,7 @@ import {
 } from '@viralnet/engine';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { GameRecordStore } from './game-record.store.js';
+import { GameRecorder } from './game-recorder.js';
 import { newCode } from './room-code.js';
 import { parseSetup, RoomError, type RoomSetup, type RoomUser } from './rooms.js';
 
@@ -45,7 +46,8 @@ interface AudienceRoom {
   game: GameState | null;
   news: GameEvent[];
   timer: ReturnType<typeof setInterval> | null;
-  sessionId: string | null;
+  /** Null in the lobby, and for games that are not saved. */
+  recorder: GameRecorder | null;
   result: { score: GameScore; cities: CityRank[] } | null;
   lastActivity: number;
 }
@@ -127,7 +129,7 @@ export class AudienceManager {
       game: null,
       news: [],
       timer: null,
-      sessionId: null,
+      recorder: null,
       result: null,
       lastActivity: Date.now(),
     });
@@ -201,10 +203,7 @@ export class AudienceManager {
     });
     room.status = 'running';
     room.news = [...room.game.log];
-    void this.store
-      .start(room.setup.pathogenId, [{ userId: room.hostId, side: 'ministry' }], 'audience')
-      .then((id) => (room.sessionId = id))
-      .catch((error) => this.logger.error(`Could not save the game: ${String(error)}`));
+    room.recorder = new GameRecorder(this.store, this.logger, room.setup.pathogenId, [{ userId: room.hostId, side: 'ministry' }], 'audience');
     this.count(room);
     room.timer = setInterval(() => this.tick(room), this.dayMs);
     this.touch(room);
@@ -242,9 +241,7 @@ export class AudienceManager {
       room.timer = null;
       room.status = 'finished';
       room.result = { score: scoreGame(game), cities: rankCities(game.world) };
-      if (room.sessionId) {
-        void this.store.finish(room.sessionId, [{ userId: room.hostId, score: room.result.score.score }]).catch(() => undefined);
-      }
+      room.recorder?.finish([{ userId: room.hostId, score: room.result.score.score }]);
     } else if (isVoteDay(game.world.day)) {
       this.count(room);
     }
@@ -255,15 +252,15 @@ export class AudienceManager {
     const game = room.game!;
     const votes = countVotes(ballots(room));
     room.news.push(...applyVotes(game, votes));
-    if (!room.sessionId || votes.voters === 0) return;
+    if (votes.voters === 0) return;
     const on = POLICIES.filter((p) => game.active[p.id]).map((p) => p.id);
-    void this.store.addEvent(room.sessionId, game.world.day, { type: 'count', voters: votes.voters, on }).catch(() => undefined);
+    room.recorder?.addEvent(game.world.day, { type: 'count', voters: votes.voters, on });
   }
 
   private remove(room: AudienceRoom): void {
     if (room.timer) clearInterval(room.timer);
     // A game that was stopped in the middle has no result worth keeping.
-    if (room.status === 'running' && room.sessionId) void this.store.delete(room.sessionId).catch(() => undefined);
+    if (room.status === 'running') room.recorder?.delete();
     this.rooms.delete(room.code);
     this.onClosed(room.code);
   }

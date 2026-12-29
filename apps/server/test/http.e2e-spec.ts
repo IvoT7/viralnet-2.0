@@ -5,7 +5,7 @@ import { AppModule } from './../src/app.module.js';
 import { configureHttp } from './../src/http-setup.js';
 
 /** The hosting settings from main.ts: CORS_ORIGINS and TRUST_PROXY. */
-describe('HTTP setup for hosting (e2e)', () => {
+describe('HTTP setup for hosting (e2e, NFR-05, NFR-07)', () => {
   let app: NestExpressApplication;
 
   async function start(env: NodeJS.ProcessEnv): Promise<void> {
@@ -61,6 +61,22 @@ describe('HTTP setup for hosting (e2e)', () => {
     await login('203.0.113.1').expect(429);
     // Another visitor behind the same proxy is not blocked.
     await login('203.0.113.2').expect(401);
+  });
+
+  it('a guest can not keep the server busy with simulations', async () => {
+    await start({ TRUST_PROXY: '1' });
+    const post = (path: string, ip: string) => request(app.getHttpServer()).post(path).set('X-Forwarded-For', ip);
+    const scenario = {
+      name: 'Small',
+      config: { population: 100, initialInfected: 1, days: 5, disease: { r0: 2, incubationDays: 5, infectiousDays: 7, ifr: 0.01 } },
+    };
+    const { body } = await post('/api/scenarios', '203.0.113.1').send(scenario).expect(201);
+    for (let i = 0; i < 30; i++) await post(`/api/scenarios/${body.id}/run?runs=1`, '203.0.113.1').expect(201);
+    await post(`/api/scenarios/${body.id}/run?runs=1`, '203.0.113.1').expect(429);
+    await post(`/api/scenarios/${body.id}/run?runs=1`, '203.0.113.2').expect(201);
+
+    for (let i = 0; i < 29; i++) await post('/api/scenarios', '203.0.113.1').send(scenario).expect(201);
+    await post('/api/scenarios', '203.0.113.1').send(scenario).expect(429);
   });
 
   describe('with CLIENT_IP_HEADER (Render: Cloudflare sets cf-connecting-ip)', () => {

@@ -59,7 +59,7 @@ async function settle(fixture: ReturnType<typeof setupAdmin>['fixture']) {
   fixture.detectChanges();
 }
 
-describe('Admin page (/admin): users and roles', () => {
+describe('Admin page (/admin): users and roles (FR-17)', () => {
   it('changes another user’s role, but not your own', async () => {
     const { fixture, http, el } = setupAdmin();
     await settle(fixture);

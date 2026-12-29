@@ -13,7 +13,7 @@ const validBody = {
   },
 };
 
-describe('ScenariosService', () => {
+describe('ScenariosService (FR-03–05, FR-07)', () => {
   let service: ScenariosService;
 
   beforeEach(() => {

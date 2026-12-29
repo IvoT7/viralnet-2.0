@@ -46,6 +46,23 @@ describe('audience mode', () => {
     game.budget = 10;
     applyVotes(game, countVotes([['testing', 'hospitals'], ['testing', 'hospitals'], ['testing']]));
     expect(game.active).toMatchObject({ testing: true, hospitals: false });
+
+    // Masks alone would be cheap enough, but the hospitals have more votes and need all the money.
+    const poor = newGame();
+    poor.budget = 12;
+    const count = countVotes([['masks', 'hospitals'], ['masks', 'hospitals'], ['hospitals']]);
+    expect(applyVotes(poor, count).map((e) => e.policyId)).toEqual(['hospitals']);
+    // Starting both would make the country bankrupt the next day, and then everything stops.
+    expect(stepGame(poor).map((e) => e.type)).not.toContain('bankrupt');
+    expect(poor.active).toMatchObject({ hospitals: true, masks: false });
+  });
+
+  it('counts the votes on day 0, 10, 20…', () => {
+    expect([0, 1, 9, 10, 11, 20].map(isVoteDay)).toEqual([true, false, false, true, false, true]);
+  });
+
+  it('has a share of 0 for every measure when nobody has voted', () => {
+    expect(countVotes([]).measures.map((m) => m.share)).toEqual(Array(9).fill(0));
   });
 
   it('ranks the cities by the share of people infected', () => {
@@ -54,5 +71,13 @@ describe('audience mode', () => {
     // On day 0 only Skopje has cases, so the other 19 share first place.
     expect(skopje.rank).toBe(20);
     expect(rankCities(game.world).filter((r) => r.rank === 1)).toHaveLength(19);
+
+    // The same number of people is a bigger share of a small city.
+    const [big, small] = [...game.world.cities].sort((a, b) => b.population - a.population).filter((_, i, all) => i === 0 || i === all.length - 1);
+    for (const city of [big, small]) Object.assign(city, { cumulativeInfected: 1000, D: 7 });
+    expect(rankCities(game.world).slice(-2)).toEqual([
+      { cityId: big.id, rank: 19, infectedShare: 1000 / big.population, deaths: 7 },
+      { cityId: small.id, rank: 20, infectedShare: 1000 / small.population, deaths: 7 },
+    ]);
   });
 });

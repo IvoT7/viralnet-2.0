@@ -7,6 +7,7 @@ import { passwordsMatch } from '../../core/auth/password';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslatePipe } from '../../core/i18n/pipes';
 import { ToastService } from '../../shared/toast';
+import { minTrimmedLength } from '../../shared/validators';
 
 /** HTTP error → dictionary key with a message the user understands. */
 export function authErrorKey(status: number | undefined, mode: 'login' | 'register'): string {
@@ -42,7 +43,7 @@ export class AuthPage {
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
-      displayName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(40)]],
+      displayName: ['', [Validators.required, minTrimmedLength(2), Validators.maxLength(40)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       confirm: [''],

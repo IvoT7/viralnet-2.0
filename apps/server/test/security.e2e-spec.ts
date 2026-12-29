@@ -1,5 +1,6 @@
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import fc from 'fast-check';
 import request from 'supertest';
@@ -55,12 +56,16 @@ interface Layer {
   route?: { path: string; methods: Record<string, boolean> };
 }
 
-describe('Security of the API (e2e)', () => {
+describe('Security of the API (e2e, NFR-05)', () => {
   let app: NestExpressApplication;
   let account: { token: string; user: { id: string; email: string } };
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // Hundreds of requests from one address; the limits are tested in http.e2e-spec.ts.
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureHttp(app);
     await app.init();

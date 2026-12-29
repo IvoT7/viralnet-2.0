@@ -23,7 +23,7 @@ export default defineConfig({
       exclude: ['src/generated/**', 'src/main.ts', '**/*spec.ts'],
       reporter: ['text', 'json-summary', 'html'],
       // CI fails when a change brings the coverage below this.
-      thresholds: { lines: 96, functions: 95, branches: 87, statements: 94 },
+      thresholds: { lines: 97, functions: 97, branches: 90, statements: 95 },
     },
   },
 });

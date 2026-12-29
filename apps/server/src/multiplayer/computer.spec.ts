@@ -24,7 +24,7 @@ function play(computers: Partial<Record<Side, Difficulty>>, seed: number, pathog
 const average = (computers: Partial<Record<Side, Difficulty>>, side: Side) =>
   [1, 2, 3].reduce((sum, seed) => sum + play(computers, seed * 101)[side], 0) / 3;
 
-describe('The computer player', () => {
+describe('The computer player (FR-12)', () => {
   it('only makes moves that are possible, on every level and with every kind of disease', () => {
     for (const level of LEVELS) {
       for (const id of ['covid19', 'influenza', 'measles']) expect(play({ ministry: level, virus: level }, 7, id).moves.length).toBeGreaterThan(5);

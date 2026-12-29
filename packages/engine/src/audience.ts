@@ -1,4 +1,4 @@
-import { type GameEvent, type GameState, POLICIES, type PolicyId, togglePolicy } from './game.js';
+import { dailyCost, type GameEvent, type GameState, getPolicy, POLICIES, type PolicyId, togglePolicy } from './game.js';
 import type { WorldState } from './world.js';
 
 /**
@@ -50,6 +50,9 @@ export function applyVotes(game: GameState, count: VoteCount): GameEvent[] {
   const on = wanted.filter((m) => !game.active[m.policyId]);
   const events: GameEvent[] = [];
   for (const { policyId } of [...off, ...on]) {
+    // togglePolicy only asks for the price of this one measure, but they all have to be paid together.
+    const starts = !game.active[policyId];
+    if (starts && dailyCost(game.active) + getPolicy(policyId).costPerDay > game.budget) continue;
     const result = togglePolicy(game, policyId);
     if (result.ok) events.push(result.event);
   }

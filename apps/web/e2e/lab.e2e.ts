@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, kpiValue, parseShown, test, waitForLabResult } from './fixtures';
 
-test.describe('Simulation Lab', () => {
+test.describe('Simulation Lab (FR-03–07)', () => {
   test('runs 50 simulations in a Web Worker as soon as it opens', async ({ page }) => {
     await page.goto('/lab');
     await waitForLabResult(page);
@@ -9,6 +9,19 @@ test.describe('Simulation Lab', () => {
       await expect(kpiValue(page, kpi)).not.toHaveText('');
     }
     await expect(page.getByRole('img', { name: 'Epidemic chart' })).toBeVisible();
+  });
+
+  test('the simulation runs outside the page, so nothing freezes (NFR-01)', async ({ page }) => {
+    // Without a worker the Lab calculates in the page itself and shows the same numbers.
+    const started = page.waitForEvent('worker');
+    await page.goto('/lab');
+    const worker = await started;
+    await waitForLabResult(page);
+    expect(page.workers()).toContain(worker);
+
+    const closed = worker.waitForEvent('close');
+    await page.getByRole('link', { name: 'Command Center' }).first().click();
+    await closed;
   });
 
   test('a lockdown on the timeline runs again and lowers the peak', async ({ page }) => {

@@ -1,8 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
 import { JwtAuthGuard, OptionalJwtGuard } from '../auth/jwt-auth.guard.js';
 import { Roles, RolesGuard } from '../auth/roles.guard.js';
 import { ScenariosService } from './scenarios.service.js';
+
+/** Guests may save and run scenarios, and a run is real work for the server: at most 30 of each a minute per visitor. */
+const GUEST_LIMIT = { default: { limit: 30, ttl: 60_000 } };
 
 @Controller('scenarios')
 export class ScenariosController {
@@ -35,12 +39,15 @@ export class ScenariosController {
 
   /** Guests can save too; a logged-in user becomes the owner. */
   @Post()
-  @UseGuards(OptionalJwtGuard)
+  @UseGuards(ThrottlerGuard, OptionalJwtGuard)
+  @Throttle(GUEST_LIMIT)
   create(@Body() body: unknown, @CurrentUser() user?: AuthUser) {
     return this.scenarios.create(body, user?.id ?? null);
   }
 
   @Post(':id/run')
+  @UseGuards(ThrottlerGuard)
+  @Throttle(GUEST_LIMIT)
   run(@Param('id') id: string, @Query('runs') runs?: string) {
     return this.scenarios.run(id, runs ? Number(runs) : 50);
   }

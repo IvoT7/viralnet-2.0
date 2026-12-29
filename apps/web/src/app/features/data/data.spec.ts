@@ -127,6 +127,39 @@ describe('Real data page (/data)', () => {
     expect(run.mock.calls.map(([config]) => config.disease.r0)).toEqual([1.66]);
   });
 
+  it('takes your own dates, but not half-typed ones', async () => {
+    const { fixture, http, el } = setup();
+    await settle(fixture);
+    http.expectOne('http://api.test/api/covid/MKD').flush(series);
+    await settle(fixture);
+    http.expectOne((r) => r.url.endsWith('/estimate')).flush(estimate);
+    await settle(fixture);
+
+    const [from, to] = el.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    from.value = '';
+    from.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    http.verify();
+
+    from.value = '2020-10-04';
+    from.dispatchEvent(new Event('change'));
+    to.value = '2020-11-15';
+    to.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const { params } = http.expectOne((r) => r.url.endsWith('/estimate')).request;
+    expect([params.get('from'), params.get('to')]).toEqual(['2020-10-04', '2020-11-15']);
+    expect(el.querySelector('.waves [aria-pressed="true"]')).toBeNull();
+  });
+
+  it('writes the dates in the language of the page', async () => {
+    const { fixture } = setup();
+    const text = () => (fixture.componentInstance as any).chartText();
+    const dates = () => [text().date('2020-11-08'), text().month('2020-11-08'), text().day('2020-11-08')];
+    expect(dates()).toEqual(['8 Nov 2020', 'Nov 2020', '8 Nov']);
+    TestBed.inject(I18n).set('mk');
+    expect(dates()).toEqual(['08.11.2020', '11.2020', '08.11']);
+  });
+
   it('asks again for another wave and explains a window that is too short', async () => {
     const { fixture, http, el } = setup();
     await settle(fixture);

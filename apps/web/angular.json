@@ -86,7 +86,7 @@
             "coverageInclude": ["src/app/**/*.ts"],
             "coverageExclude": ["src/testing/**", "src/app/core/i18n/dictionary.ts", "**/*.worker.ts"],
             "coverageReporters": ["text", "json-summary", "html"],
-            "coverageThresholds": { "lines": 82, "functions": 80, "branches": 75, "statements": 81 }
+            "coverageThresholds": { "lines": 94, "functions": 90, "branches": 83, "statements": 91 }
           }
         }
       }
