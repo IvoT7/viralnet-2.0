@@ -80,6 +80,9 @@ export class ScenariosService {
   }
 }
 
+/** Every measure makes each day of a run slower: with 1,700 of them one run blocked the server for 30 seconds. */
+export const MAX_INTERVENTIONS = 50;
+
 function num(value: unknown, field: string): number {
   // Number() itself fails on objects like { "toString": 0 }.
   const n = value !== null && typeof value === 'object' ? NaN : Number(value);
@@ -102,6 +105,10 @@ export function parseCreateBody(body: unknown): { name: string; pathogen: string
   const c = (b['config'] ?? {}) as Record<string, unknown>;
   const d = (c['disease'] ?? {}) as Record<string, unknown>;
   const rawInterventions = Array.isArray(c['interventions']) ? c['interventions'] : [];
+
+  if (rawInterventions.length > MAX_INTERVENTIONS) {
+    throw new BadRequestException(`A scenario can have at most ${MAX_INTERVENTIONS} measures`);
+  }
 
   const config: ScenarioConfig = {
     population: num(c['population'], 'config.population'),
